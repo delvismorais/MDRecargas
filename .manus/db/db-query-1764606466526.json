@@ -1,0 +1,9 @@
+{
+  "query": "CREATE TABLE IF NOT EXISTS orderItems (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  orderId INT NOT NULL,\n  productId INT NOT NULL,\n  productName VARCHAR(200) NOT NULL,\n  productPrice INT NOT NULL,\n  quantity INT DEFAULT 1 NOT NULL,\n  gameName VARCHAR(100) NOT NULL,\n  playerId VARCHAR(100) NOT NULL,\n  playerNickname VARCHAR(100),\n  itemStatus ENUM('pending', 'processing', 'completed', 'cancelled') DEFAULT 'pending' NOT NULL,\n  createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  updatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL\n);",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2BZgavtBvC5PoDn.root --database BdySU8iE93wApjDP2oMeJw --execute CREATE TABLE IF NOT EXISTS orderItems (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  orderId INT NOT NULL,\n  productId INT NOT NULL,\n  productName VARCHAR(200) NOT NULL,\n  productPrice INT NOT NULL,\n  quantity INT DEFAULT 1 NOT NULL,\n  gameName VARCHAR(100) NOT NULL,\n  playerId VARCHAR(100) NOT NULL,\n  playerNickname VARCHAR(100),\n  itemStatus ENUM('pending', 'processing', 'completed', 'cancelled') DEFAULT 'pending' NOT NULL,\n  createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  updatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL\n);",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 218
+}

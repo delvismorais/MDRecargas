@@ -1,0 +1,9 @@
+{
+  "query": "CREATE TABLE IF NOT EXISTS `blogCommentReplies` (\n  `id` int AUTO_INCREMENT NOT NULL,\n  `commentId` int NOT NULL,\n  `authorName` varchar(100) NOT NULL,\n  `authorEmail` varchar(320) NOT NULL,\n  `content` text NOT NULL,\n  `isApproved` int unsigned NOT NULL DEFAULT 1,\n  `createdAt` timestamp DEFAULT CURRENT_TIMESTAMP,\n  `updatedAt` timestamp DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  FOREIGN KEY (`commentId`) REFERENCES `blogComments`(`id`) ON DELETE CASCADE\n);",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2BZgavtBvC5PoDn.root --database BdySU8iE93wApjDP2oMeJw --execute CREATE TABLE IF NOT EXISTS `blogCommentReplies` (\n  `id` int AUTO_INCREMENT NOT NULL,\n  `commentId` int NOT NULL,\n  `authorName` varchar(100) NOT NULL,\n  `authorEmail` varchar(320) NOT NULL,\n  `content` text NOT NULL,\n  `isApproved` int unsigned NOT NULL DEFAULT 1,\n  `createdAt` timestamp DEFAULT CURRENT_TIMESTAMP,\n  `updatedAt` timestamp DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n  PRIMARY KEY (`id`),\n  FOREIGN KEY (`commentId`) REFERENCES `blogComments`(`id`) ON DELETE CASCADE\n);",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 297
+}

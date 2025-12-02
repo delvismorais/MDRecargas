@@ -1,0 +1,9 @@
+{
+  "query": "CREATE TABLE IF NOT EXISTS blogCommentReactions (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  commentId INT,\n  replyId INT NOT NULL DEFAULT 0,\n  reactionType VARCHAR(50) NOT NULL,\n  createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,\n  FOREIGN KEY (commentId) REFERENCES blogComments(id) ON DELETE CASCADE\n);",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2BZgavtBvC5PoDn.root --database BdySU8iE93wApjDP2oMeJw --execute CREATE TABLE IF NOT EXISTS blogCommentReactions (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  commentId INT,\n  replyId INT NOT NULL DEFAULT 0,\n  reactionType VARCHAR(50) NOT NULL,\n  createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,\n  FOREIGN KEY (commentId) REFERENCES blogComments(id) ON DELETE CASCADE\n);",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 269
+}

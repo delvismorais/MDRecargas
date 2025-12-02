@@ -1,0 +1,65 @@
+    search: publicProcedure
+      .input(z.object({
+        query: z.string(),
+        category: z.string().optional(),
+        author: z.string().optional(),
+      }))
+      .query(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const { blogPosts } = await import("../drizzle/schema");
+        const { eq, like, and, or, desc } = await import("drizzle-orm");
+        const db = await getDb();
+        if (!db) return [];
+        
+        const searchTerm = `%${input.query}%`;
+        const conditions = [
+          eq(blogPosts.isPublished, 1),
+          or(
+            like(blogPosts.title, searchTerm),
+            like(blogPosts.content, searchTerm),
+            like(blogPosts.author, searchTerm)
+          )
+        ];
+        
+        if (input.category) {
+          conditions.push(eq(blogPosts.category, input.category));
+        }
+        
+        if (input.author) {
+          conditions.push(like(blogPosts.author, `%${input.author}%`));
+        }
+        
+        return db.select().from(blogPosts).where(and(...conditions)).orderBy(desc(blogPosts.createdAt));
+      }),
+
+    trending: publicProcedure
+      .input(z.object({
+        period: z.enum(["week", "month", "all"]).default("month"),
+      }))
+      .query(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const { blogPosts } = await import("../drizzle/schema");
+        const { eq, gte, desc } = await import("drizzle-orm");
+        const db = await getDb();
+        if (!db) return [];
+        
+        const now = new Date();
+        let startDate = new Date();
+        
+        if (input.period === "week") {
+          startDate.setDate(now.getDate() - 7);
+        } else if (input.period === "month") {
+          startDate.setMonth(now.getMonth() - 1);
+        } else {
+          startDate = new Date(0);
+        }
+        
+        return db.select().from(blogPosts)
+          .where(
+            and(
+              eq(blogPosts.isPublished, 1),
+              gte(blogPosts.createdAt, startDate)
+            )
+          )
+          .orderBy(desc(blogPosts.viewCount));
+      }),

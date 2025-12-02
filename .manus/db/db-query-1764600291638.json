@@ -1,0 +1,17 @@
+{
+  "query": "SELECT id, title, slug, videoUrl, imageUrl FROM blogPosts WHERE slug = 'video';",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2BZgavtBvC5PoDn.root --database BdySU8iE93wApjDP2oMeJw --execute SELECT id, title, slug, videoUrl, imageUrl FROM blogPosts WHERE slug = 'video';",
+  "rows": [
+    {
+      "id": "150010",
+      "title": "video",
+      "slug": "video",
+      "videoUrl": "NULL",
+      "imageUrl": ""
+    }
+  ],
+  "messages": [],
+  "stdout": "id\ttitle\tslug\tvideoUrl\timageUrl\n150010\tvideo\tvideo\tNULL\t\n",
+  "stderr": "",
+  "execution_time_ms": 55
+}

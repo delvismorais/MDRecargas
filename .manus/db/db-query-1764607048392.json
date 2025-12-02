@@ -1,0 +1,9 @@
+{
+  "query": "DROP TABLE IF EXISTS orders;\n\nCREATE TABLE orders (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  orderNumber VARCHAR(50) NOT NULL UNIQUE,\n  userId INT,\n  customerName VARCHAR(200) NOT NULL,\n  customerEmail VARCHAR(320),\n  customerPhone VARCHAR(50) NOT NULL,\n  totalAmount INT NOT NULL,\n  paymentMethod ENUM('express', 'paypay', 'unitel', 'iban_bai', 'iban_bfa', 'presencial', 'whatsapp') NOT NULL,\n  status ENUM('pending', 'paid', 'processing', 'completed', 'cancelled') DEFAULT 'pending' NOT NULL,\n  proofUrl TEXT,\n  proofFileKey TEXT,\n  notes TEXT,\n  adminNotes TEXT,\n  createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  updatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL\n);",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2BZgavtBvC5PoDn.root --database BdySU8iE93wApjDP2oMeJw --execute DROP TABLE IF EXISTS orders;\n\nCREATE TABLE orders (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  orderNumber VARCHAR(50) NOT NULL UNIQUE,\n  userId INT,\n  customerName VARCHAR(200) NOT NULL,\n  customerEmail VARCHAR(320),\n  customerPhone VARCHAR(50) NOT NULL,\n  totalAmount INT NOT NULL,\n  paymentMethod ENUM('express', 'paypay', 'unitel', 'iban_bai', 'iban_bfa', 'presencial', 'whatsapp') NOT NULL,\n  status ENUM('pending', 'paid', 'processing', 'completed', 'cancelled') DEFAULT 'pending' NOT NULL,\n  proofUrl TEXT,\n  proofFileKey TEXT,\n  notes TEXT,\n  adminNotes TEXT,\n  createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  updatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL\n);",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 529
+}

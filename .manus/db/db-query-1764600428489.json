@@ -1,0 +1,16 @@
+{
+  "query": "SELECT id, title, slug, videoUrl FROM blogPosts WHERE title LIKE '%Teste%' ORDER BY createdAt DESC;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2BZgavtBvC5PoDn.root --database BdySU8iE93wApjDP2oMeJw --execute SELECT id, title, slug, videoUrl FROM blogPosts WHERE title LIKE '%Teste%' ORDER BY createdAt DESC;",
+  "rows": [
+    {
+      "id": "150011",
+      "title": "Teste Vídeo",
+      "slug": "teste-v-deo",
+      "videoUrl": "NULL"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\ttitle\tslug\tvideoUrl\n150011\tTeste Vídeo\tteste-v-deo\tNULL\n",
+  "stderr": "",
+  "execution_time_ms": 63
+}

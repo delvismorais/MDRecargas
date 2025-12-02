@@ -1,0 +1,456 @@
+import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useCart } from "@/contexts/CartContext";
+import { formatPrice, PAYMENT_METHODS, getWhatsAppLink } from "@/const";
+import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
+
+type PaymentMethod = keyof typeof PAYMENT_METHODS;
+
+export default function Checkout() {
+  const [, setLocation] = useLocation();
+  const { items, totalAmount, clearCart } = useCart();
+  const { user } = useAuth();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const gameDataQuery = trpc.user.gameData.useQuery(undefined, { enabled: !!user });
+
+  const [formData, setFormData] = useState({
+    customerName: "",
+    customerEmail: "",
+    customerPhone: "",
+    paymentMethod: "express" as PaymentMethod,
+    notes: "",
+  });
+
+  const [gameDataByProduct, setGameDataByProduct] = useState<Record<number, { playerId: string; playerNickname: string }>>({});
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofPreview, setProofPreview] = useState<string | null>(null);
+
+  const createBatchMutation = (trpc.orders as any).createBatch?.useMutation() || trpc.orders.create.useMutation();
+  const uploadProofMutation = trpc.orders.uploadProof.useMutation();
+
+  const handleProofFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const isImage = file.type.startsWith('image/');
+      const isPdf = file.type === 'application/pdf';
+      if (!isImage && !isPdf) {
+        toast.error('Por favor, selecione uma imagem ou PDF valido');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error('O arquivo deve ter no maximo 5MB');
+        return;
+      }
+      setProofFile(file);
+      if (isImage) {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setProofPreview(reader.result as string);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        setProofPreview(null);
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (user) {
+      setFormData(prev => ({
+        ...prev,
+        customerName: prev.customerName || `${user.firstName || ""} ${user.lastName || ""}`.trim(),
+        customerEmail: prev.customerEmail || user.email || "",
+        customerPhone: prev.customerPhone || user.phone || "",
+      }));
+    }
+  }, [user]);
+
+  if (items.length === 0) {
+    setLocation("/carrinho");
+    return null;
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+
+    try {
+      for (const item of items) {
+        const gameData = gameDataByProduct[item.productId];
+        if (!gameData || !gameData.playerId) {
+          toast.error(`Por favor, preencha o ID do jogador para ${item.gameName}`);
+          setIsSubmitting(false);
+          return;
+        }
+      }
+      
+      let proofUrl: string | undefined;
+
+      if (proofFile) {
+        try {
+          const reader = new FileReader();
+          const fileDataPromise = new Promise<string>((resolve, reject) => {
+            reader.onloadend = () => {
+              const base64 = (reader.result as string).split(',')[1];
+              resolve(base64);
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(proofFile);
+          });
+          
+          const fileData = await fileDataPromise;
+          const uploadResult = await uploadProofMutation.mutateAsync({
+            orderNumber: `MD${Date.now()}${Math.floor(Math.random() * 1000)}`,
+            fileData,
+            fileName: proofFile.name,
+            mimeType: proofFile.type,
+          });
+          proofUrl = uploadResult.url;
+        } catch (uploadError) {
+          console.warn('Aviso ao fazer upload do comprovante:', uploadError);
+        }
+      }
+
+      // Preparar itens para o novo router createBatch
+      const batchItems = items.map(item => {
+        const gameData = gameDataByProduct[item.productId];
+        return {
+          productId: item.productId,
+          productName: item.productName,
+          productPrice: item.productPrice,
+          quantity: item.quantity,
+          gameName: item.gameName,
+          playerId: gameData.playerId,
+          playerNickname: gameData.playerNickname || undefined,
+        };
+      });
+
+      // Criar um unico pedido com multiplos itens
+      const result = await createBatchMutation.mutateAsync({
+        customerName: formData.customerName,
+        customerEmail: formData.customerEmail || undefined,
+        customerPhone: formData.customerPhone,
+        totalAmount: totalAmount,
+        paymentMethod: formData.paymentMethod,
+        notes: formData.notes || undefined,
+        proofUrl: proofUrl,
+        items: batchItems,
+      });
+
+      clearCart();
+      setProofFile(null);
+      setProofPreview(null);
+      setGameDataByProduct({});
+      toast.success("Pedido criado com sucesso!", {
+        description: `Codigo do pedido: ${result.orderNumber}`,
+      });
+
+      setLocation("/acompanhar-pedido");
+    } catch (error) {
+      toast.error("Erro ao criar pedido", {
+        description: "Por favor, tente novamente.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleWhatsAppCheckout = async () => {
+    setIsSubmitting(true);
+    try {
+    for (const item of items) {
+      const gameData = gameDataByProduct[item.productId];
+      if (!gameData || !gameData.playerId) {
+        toast.error(`Por favor, preencha o ID do jogador para ${item.gameName}`);
+        return;
+      }
+    }
+
+    const paymentInfo = PAYMENT_METHODS[formData.paymentMethod];
+    const orderNumber = `MD${Date.now()}${Math.floor(Math.random() * 1000)}`;
+    
+    let message = `*Novo Pedido - Morásio Digital*\n` +
+      `*Número do Pedido:* ${orderNumber}\n\n` +
+      `*Cliente:* ${formData.customerName}\n` +
+      `*Telefone:* ${formData.customerPhone}\n` +
+      `*Email:* ${formData.customerEmail || "N/A"}\n\n` +
+      `*Itens do Pedido:*\n`;
+
+    items.forEach((item) => {
+      const gameData = gameDataByProduct[item.productId];
+      message += `\n• ${item.gameName}\n` +
+        `  Produto: ${item.productName}\n` +
+        `  Quantidade: ${item.quantity}\n` +
+        `  ID do Jogador: ${gameData.playerId}\n` +
+        `  Nickname: ${gameData.playerNickname || "N/A"}\n` +
+        `  Valor: ${formatPrice(item.productPrice * item.quantity)}\n`;
+    });
+
+    message += `\n*Valor Total:* ${formatPrice(totalAmount)}\n` +
+      `*Método de Pagamento:* ${paymentInfo.name}\n` +
+      `${"number" in paymentInfo ? `*Número:* ${paymentInfo.number}\n` : ""}` +
+      `${formData.notes ? `\n*Observações:* ${formData.notes}` : ""}`;
+
+      window.open(getWhatsAppLink(message), "_blank");
+    } catch (error) {
+      toast.error("Erro ao criar pedido", {
+        description: "Por favor, tente novamente.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <Header />
+      
+      <main className="flex-1 py-12">
+        <div className="container max-w-4xl">
+          <h1 className="text-4xl font-bold mb-8">Finalizar Compra</h1>
+
+          <form onSubmit={handleSubmit} className="space-y-8">
+            {/* Customer Information */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Informações do Cliente</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="customerName">Nome Completo *</Label>
+                    <Input
+                      id="customerName"
+                      required
+                      value={formData.customerName}
+                      onChange={(e) => setFormData({ ...formData, customerName: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="customerPhone">Telefone *</Label>
+                    <Input
+                      id="customerPhone"
+                      type="tel"
+                      required
+                      value={formData.customerPhone}
+                      onChange={(e) => setFormData({ ...formData, customerPhone: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="customerEmail">E-mail (opcional)</Label>
+                  <Input
+                    id="customerEmail"
+                    type="email"
+                    value={formData.customerEmail}
+                    onChange={(e) => setFormData({ ...formData, customerEmail: e.target.value })}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Game Information for Each Item */}
+            {items.map((item) => {
+              const gameData = gameDataByProduct[item.productId] || { playerId: "", playerNickname: "" };
+              return (
+                <Card key={item.productId}>
+                  <CardHeader>
+                    <CardTitle>Informações do Jogo - {item.gameName}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="p-3 bg-blue-50 border border-blue-200 rounded-md">
+                      <p className="text-sm text-blue-800">
+                        {item.productName} (Quantidade: {item.quantity})
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor={`playerId-${item.productId}`}>ID do Jogador *</Label>
+                        <Input
+                          id={`playerId-${item.productId}`}
+                          required
+                          value={gameData.playerId}
+                          onChange={(e) => setGameDataByProduct({
+                            ...gameDataByProduct,
+                            [item.productId]: { ...gameData, playerId: e.target.value }
+                          })}
+                          placeholder="Digite seu ID no jogo"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor={`playerNickname-${item.productId}`}>Nickname (opcional)</Label>
+                        <Input
+                          id={`playerNickname-${item.productId}`}
+                          value={gameData.playerNickname}
+                          onChange={(e) => setGameDataByProduct({
+                            ...gameDataByProduct,
+                            [item.productId]: { ...gameData, playerNickname: e.target.value }
+                          })}
+                          placeholder="Seu nome no jogo"
+                        />
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+
+            {/* Payment Method */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Método de Pagamento</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <RadioGroup
+                  value={formData.paymentMethod}
+                  onValueChange={(value) => setFormData({ ...formData, paymentMethod: value as PaymentMethod })}
+                >
+                  {Object.entries(PAYMENT_METHODS).map(([key, method]) => (
+                    <div key={key} className="flex items-start space-x-3 space-y-0 rounded-md border p-4">
+                      <RadioGroupItem value={key} id={key} />
+                      <div className="flex-1">
+                        <Label htmlFor={key} className="font-medium cursor-pointer">
+                          {method.name}
+                        </Label>
+                        {"number" in method && (
+                          <p className="text-sm text-muted-foreground mt-1">
+                            Número: {method.number}
+                          </p>
+                        )}
+                        {"holder" in method && (
+                          <p className="text-sm text-muted-foreground">
+                            Titular: {method.holder}
+                          </p>
+                        )}
+                        {"description" in method && (
+                          <p className="text-sm text-muted-foreground mt-1">
+                            {method.description}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </RadioGroup>
+              </CardContent>
+            </Card>
+
+            {/* Additional Notes */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Observações (opcional)</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Textarea
+                  placeholder="Informações adicionais sobre o pedido..."
+                  value={formData.notes}
+                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                  rows={4}
+                />
+              </CardContent>
+            </Card>
+
+            {/* Payment Proof Upload */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Comprovante de Pagamento (opcional)</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  Se ja realizou o pagamento, envie uma imagem do comprovante para acelerar a confirmacao.
+                </p>
+                <div className="space-y-2">
+                  <Label htmlFor="proofFile">Selecione a imagem do comprovante</Label>
+                  <Input
+                    id="proofFile"
+                    type="file"
+                    accept="image/*,.pdf"
+                    onChange={handleProofFileChange}
+                    className="cursor-pointer"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Formatos aceitos: JPG, PNG, GIF, PDF. Tamanho maximo: 5MB
+                  </p>
+                </div>
+                {proofFile && (
+                  <div className="mt-4">
+                    <p className="text-sm font-medium mb-2">
+                      Arquivo selecionado: {proofFile.name}
+                    </p>
+                    {proofPreview && (
+                      <img
+                        src={proofPreview}
+                        alt="Preview do comprovante"
+                        className="max-w-xs max-h-48 rounded-md border"
+                      />
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Order Summary */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Resumo do Pedido</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {items.map((item) => (
+                  <div key={item.productId} className="flex justify-between">
+                    <div>
+                      <p className="font-medium">{item.productName}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {item.gameName} - Quantidade: {item.quantity}
+                      </p>
+                    </div>
+                    <p className="font-medium">{formatPrice(item.productPrice * item.quantity)}</p>
+                  </div>
+                ))}
+                <div className="border-t pt-4">
+                  <div className="flex justify-between text-lg font-bold">
+                    <span>Total</span>
+                    <span className="text-primary">{formatPrice(totalAmount)}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Submit Buttons */}
+            <div className="flex flex-col sm:flex-row gap-4">
+              <Button
+                type="submit"
+                size="lg"
+                className="flex-1"
+                disabled={isSubmitting}
+              >
+                {isSubmitting && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
+                Finalizar no Site
+              </Button>
+              <Button
+                type="button"
+                size="lg"
+                variant="outline"
+                className="flex-1"
+                onClick={handleWhatsAppCheckout}
+              >
+                Continuar no WhatsApp
+              </Button>
+            </div>
+          </form>
+        </div>
+      </main>
+
+      <Footer />
+    </div>
+  );
+}
