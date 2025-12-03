@@ -1,8 +1,16 @@
 import { ENV } from './env';
 
+// URL base da API oficial do WhatsApp Business (WABA) da Meta
+const WABA_API_BASE_URL = "https://graph.facebook.com/v19.0";
+
 /**
- * Envia uma mensagem de WhatsApp usando um serviço de terceiros configurado.
- * @param to Número de telefone do destinatário (com código do país).
+ * Envia uma mensagem de WhatsApp usando a API oficial do WhatsApp Business (WABA) da Meta.
+ *
+ * Esta função foi adaptada para usar o endpoint de mensagens de texto da API da Meta.
+ * Para enviar mensagens de template (necessárias para notificações fora da janela de 24h),
+ * seria necessário um endpoint diferente e a aprovação prévia do template.
+ *
+ * @param to Número de telefone do destinatário (com código do país, sem o '+').
  * @param message Conteúdo da mensagem.
  */
 export async function sendWhatsappMessage({
@@ -12,36 +20,48 @@ export async function sendWhatsappMessage({
   to: string;
   message: string;
 }) {
-  if (!ENV.whatsappApiUrl || !ENV.whatsappApiKey || !ENV.whatsappSenderNumber) {
-    console.warn("[WhatsApp] Serviço de WhatsApp não configurado. Verifique as variáveis de ambiente WHATSAPP_API_URL, WHATSAPP_API_KEY e WHATSAPP_SENDER_NUMBER.");
+  if (!ENV.whatsappPhoneNumberId || !ENV.whatsappAccessToken) {
+    console.warn(
+      "[WhatsApp] Serviço de WhatsApp oficial da Meta não configurado. Verifique as variáveis de ambiente WHATSAPP_PHONE_NUMBER_ID e WHATSAPP_ACCESS_TOKEN."
+    );
     return false;
   }
 
+  // O número de telefone do destinatário deve ser formatado sem o '+'
+  const formattedTo = to.startsWith("+") ? to.substring(1) : to;
+
   try {
-    // Simulação de chamada a um serviço de terceiros (ex: Twilio, MessageBird, etc.)
-    const response = await fetch(ENV.whatsappApiUrl, {
-      method: 'POST',
+    const url = `${WABA_API_BASE_URL}/${ENV.whatsappPhoneNumberId}/messages`;
+
+    const response = await fetch(url, {
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${ENV.whatsappApiKey}`,
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${ENV.whatsappAccessToken}`,
       },
       body: JSON.stringify({
-        from: ENV.whatsappSenderNumber,
-        to: to,
-        body: message,
+        messaging_product: "whatsapp",
+        to: formattedTo,
+        type: "text",
+        text: {
+          body: message,
+        },
       }),
     });
 
     if (!response.ok) {
-      const errorText = await response.text().catch(() => "Erro desconhecido");
-      console.error(`[WhatsApp] Falha ao enviar mensagem (${response.status}): ${errorText}`);
+      const errorJson = await response.json().catch(() => ({}));
+      const errorText = JSON.stringify(errorJson, null, 2);
+      console.error(
+        `[WhatsApp] Falha ao enviar mensagem (${response.status}): ${errorText}`
+      );
       return false;
     }
 
     console.log(`[WhatsApp] Mensagem enviada para ${to}`);
     return true;
   } catch (error) {
-    console.error("[WhatsApp] Erro ao chamar API do WhatsApp:", error);
+    console.error("[WhatsApp] Erro ao chamar API oficial do WhatsApp:", error);
     return false;
   }
 }
@@ -51,26 +71,22 @@ export async function sendWhatsappMessage({
  * @param message Conteúdo da mensagem.
  */
 export async function sendAdminWhatsappMessage({
-    message,
+  message,
 }: {
-    message: string;
+  message: string;
 }) {
-    if (!ENV.adminEmail) {
-        console.warn("[WhatsApp] E-mail do administrador não configurado (usado como fallback para número de admin).");
-        return false;
-    }
-    // Assumindo que o número do admin pode ser configurado em uma variável separada ou inferido.
-    // Para simplificar, vamos usar uma variável de ambiente ADMIN_WHATSAPP_NUMBER.
-    // Como não foi solicitada, vamos usar o ADMIN_EMAIL como um marcador e pedir ao usuário para configurar o número.
-    const adminWhatsappNumber = process.env.ADMIN_WHATSAPP_NUMBER;
-    
-    if (!adminWhatsappNumber) {
-        console.warn("[WhatsApp] Número de WhatsApp do administrador não configurado. Por favor, configure ADMIN_WHATSAPP_NUMBER.");
-        return false;
-    }
+  // A variável ADMIN_WHATSAPP_NUMBER deve ser configurada pelo usuário.
+  const adminWhatsappNumber = process.env.ADMIN_WHATSAPP_NUMBER;
 
-    return sendWhatsappMessage({
-        to: adminWhatsappNumber,
-        message: `[ADMIN] ${message}`,
-    });
+  if (!adminWhatsappNumber) {
+    console.warn(
+      "[WhatsApp] Número de WhatsApp do administrador não configurado. Por favor, configure ADMIN_WHATSAPP_NUMBER."
+    );
+    return false;
+  }
+
+  return sendWhatsappMessage({
+    to: adminWhatsappNumber,
+    message: `[ADMIN] ${message}`,
+  });
 }

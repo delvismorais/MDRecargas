@@ -19,8 +19,7 @@ cloudinaryApiKey: process.env.CLOUDINARY_API_KEY ?? "",
   emailUser: process.env.EMAIL_USER ?? "",
   emailPass: process.env.EMAIL_PASS ?? "",
   adminEmail: process.env.ADMIN_EMAIL ?? "",
-  // Configurações de WhatsApp (usaremos um serviço de terceiros como o Twilio, mas as variáveis são genéricas)
-  whatsappApiUrl: process.env.WHATSAPP_API_URL ?? "",
-  whatsappApiKey: process.env.WHATSAPP_API_KEY ?? "",
-  whatsappSenderNumber: process.env.WHATSAPP_SENDER_NUMBER ?? "",
+  // Configurações de WhatsApp (API Oficial da Meta)
+  whatsappPhoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID ?? "",
+  whatsappAccessToken: process.env.WHATSAPP_ACCESS_TOKEN ?? "",
   };
