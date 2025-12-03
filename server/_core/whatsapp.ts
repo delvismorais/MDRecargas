@@ -1,7 +1,7 @@
 import { ENV } from './env';
 
 // URL base da API oficial do WhatsApp Business (WABA) da Meta
-const WABA_API_BASE_URL = "https://graph.facebook.com/v19.0";
+const WABA_API_BASE_URL = "https://graph.facebook.com/v22.0";
 
 /**
  * Envia uma mensagem de WhatsApp usando a API oficial do WhatsApp Business (WABA) da Meta.
