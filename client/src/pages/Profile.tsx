@@ -221,7 +221,7 @@ export default function Profile() {
                   <CardDescription>Gerencie seus posts no blog</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <Button className="w-full" onClick={() => setLocation("/submit-post")}>
+                  <Button className="w-full" onClick={() => setLocation("/blog/enviar")}>
                     <Plus className="mr-2 h-4 w-4" />
                     Criar Novo Post
                   </Button>
