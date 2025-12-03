@@ -129,7 +129,8 @@ export default function Terms() {
                 </p>
                 <ul className="space-y-2 ml-4 sm:ml-6">
                   <li>Email: morasiodigital@gmail.com</li>
-                  <li>WhatsApp: +244 923 929 712</li>
+                  <li>Email: suporte@recargajogoangola.shop</li>
+                  <li>WhatsApp: +244 973 929 712</li>
                 </ul>
               </section>
 
