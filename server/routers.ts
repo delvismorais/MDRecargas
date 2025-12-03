@@ -239,7 +239,7 @@ export const appRouter = router({
         };
         
         await notifyOwner({
-          title: \Novo Pedido: ${orderNumber},
+          title: `Novo Pedido: ${orderNumber}`,
           content: `Cliente: ${input.customerName}\nJogo: ${input.gameName}\nProduto: ${input.productName}\nPreço: ${(input.totalAmount / 100).toFixed(2)} Kz\nID: ${input.playerId}\nNickname: ${input.playerNickname || "N/A"}\nMétodo de Pagamento: ${paymentMethodNames[input.paymentMethod]}\nTelefone: ${input.customerPhone}`,
         });
         
