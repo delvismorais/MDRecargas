@@ -223,7 +223,7 @@ export const appRouter = router({
           const orderData = {
             ...input,
             orderNumber,
-            userId: ctx.user?.id,
+            userId: ctx.user?.id ?? null,
             status: "pending" as const,
           };
           
@@ -329,7 +329,7 @@ export const appRouter = router({
           paymentMethod: input.paymentMethod,
           notes: input.notes || null,
           proofUrl: input.proofUrl || null,
-          userId: ctx.user?.id || null,
+          userId: ctx.user?.id ?? null,
           status: "pending" as const,
         };
         
