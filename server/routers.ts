@@ -213,37 +213,47 @@ export const appRouter = router({
         proofUrl: z.string().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
-        const { createOrder } = await import("./db");
-        const { notifyOwner } = await import("./_core/notification");
-        
-        // Generate order number
-        const orderNumber = `MD${Date.now()}${Math.floor(Math.random() * 1000)}`;
-        
-        const orderData = {
-          ...input,
-          orderNumber,
-          userId: ctx.user?.id,
-          status: "pending" as const,
-        };
-        
-        await createOrder(orderData);
-        
-        // Notify owner
-        const paymentMethodNames: Record<string, string> = {
-          express: "Express",
-          paypay: "PayPay AO",
-          unitel: "Unitel Money",
-          iban_bai: "IBAN Banco Bai",
-          iban_bfa: "IBAN Banco BFA",
-          presencial: "Pagamento Presencial",
-        };
-        
-        await notifyOwner({
-          title: `Novo Pedido: ${orderNumber}`,
-          content: `Cliente: ${input.customerName}\nJogo: ${input.gameName}\nProduto: ${input.productName}\nPreço: ${(input.totalAmount / 100).toFixed(2)} Kz\nID: ${input.playerId}\nNickname: ${input.playerNickname || "N/A"}\nMétodo de Pagamento: ${paymentMethodNames[input.paymentMethod]}\nTelefone: ${input.customerPhone}`,
-        });
-        
-        return { orderNumber };
+        try {
+          const { createOrder } = await import("./db");
+          const { notifyOwner } = await import("./_core/notification");
+          
+          // Generate order number
+          const orderNumber = `MD${Date.now()}${Math.floor(Math.random() * 1000)}`;
+          
+          const orderData = {
+            ...input,
+            orderNumber,
+            userId: ctx.user?.id,
+            status: "pending" as const,
+          };
+          
+          await createOrder(orderData);
+          
+          // Notify owner
+          const paymentMethodNames: Record<string, string> = {
+            express: "Express",
+            paypay: "PayPay AO",
+            unitel: "Unitel Money",
+            iban_bai: "IBAN Banco Bai",
+            iban_bfa: "IBAN Banco BFA",
+            presencial: "Pagamento Presencial",
+          };
+          
+          try {
+            await notifyOwner({
+              title: `Novo Pedido: ${orderNumber}`,
+              content: `Cliente: ${input.customerName}\nJogo: ${input.gameName}\nProduto: ${input.productName}\nPreço: ${(input.totalAmount / 100).toFixed(2)} Kz\nID: ${input.playerId}\nNickname: ${input.playerNickname || "N/A"}\nMétodo de Pagamento: ${paymentMethodNames[input.paymentMethod]}\nTelefone: ${input.customerPhone}`,
+            });
+          } catch (notificationError) {
+            console.error("Erro ao enviar notificação do pedido:", notificationError);
+            // Continua o fluxo, pois a notificação não deve impedir a criação do pedido
+          }
+          
+          return { orderNumber };
+        } catch (error) {
+          console.error("Erro ao criar pedido:", error);
+          throw new Error("Erro ao criar pedido. Verifique os logs para mais detalhes.");
+        }
       }),
     
     getByNumber: publicProcedure
