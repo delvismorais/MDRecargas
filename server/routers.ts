@@ -247,7 +247,33 @@ export const appRouter = router({
             });
           } catch (notificationError) {
             console.error("Erro ao enviar notificação do pedido:", notificationError);
-            // Continua o fluxo, pois a notificação não deve impedir a criação do pedido
+          }
+          
+          // Notify customer via email if email is provided
+          if (input.customerEmail) {
+            try {
+              const { sendEmail } = await import("./_core/email");
+              await sendEmail({
+                to: input.customerEmail,
+                subject: `Pedido Confirmado - ${orderNumber}`,
+                text: `Olá ${input.customerName},\n\nSeu pedido foi recebido com sucesso!\n\nNúmero do Pedido: ${orderNumber}\nJogo: ${input.gameName}\nProduto: ${input.productName}\nValor: ${(input.totalAmount / 100).toFixed(2)} Kz\nMétodo de Pagamento: ${paymentMethodNames[input.paymentMethod]}\n\nAcompanhe seu pedido através do nosso site.\n\nObrigado por sua compra!\n\nMorásio Digital`,
+              });
+            } catch (emailError) {
+              console.error("Erro ao enviar email ao cliente:", emailError);
+            }
+          }
+          
+          // Notify customer via WhatsApp if phone is provided
+          if (input.customerPhone) {
+            try {
+              const { sendWhatsappMessage } = await import("./_core/whatsapp");
+              await sendWhatsappMessage({
+                to: input.customerPhone,
+                message: `Olá ${input.customerName}!\n\nSeu pedido foi confirmado!\n\n📦 Número do Pedido: ${orderNumber}\n🎮 Jogo: ${input.gameName}\n🛍️ Produto: ${input.productName}\n💰 Valor: ${(input.totalAmount / 100).toFixed(2)} Kz\n💳 Método: ${paymentMethodNames[input.paymentMethod]}\n\nAcompanhe seu pedido no nosso site.\n\nObrigado!`,
+              });
+            } catch (whatsappError) {
+              console.error("Erro ao enviar WhatsApp ao cliente:", whatsappError);
+            }
           }
           
           return { orderNumber };
@@ -339,18 +365,21 @@ export const appRouter = router({
         const order = await getOrderByNumber(orderNumber);
         if (!order) throw new Error("Failed to create order");
         
-        for (const item of input.items) {
-          await createOrderItem({
-            orderId: order.id,
-            productId: item.productId,
-            productName: item.productName,
-            productPrice: item.productPrice,
-            quantity: item.quantity,
-            gameName: item.gameName,
-            playerId: item.playerId,
-            playerNickname: item.playerNickname || null,
-          });
-        }
+        // Use Promise.all for parallel processing of order items
+        await Promise.all(
+          input.items.map((item) =>
+            createOrderItem({
+              orderId: order.id,
+              productId: item.productId,
+              productName: item.productName,
+              productPrice: item.productPrice,
+              quantity: item.quantity,
+              gameName: item.gameName,
+              playerId: item.playerId,
+              playerNickname: item.playerNickname || null,
+            })
+          )
+        )
         
         const paymentMethodNames: Record<string, string> = {
           express: "Express",
@@ -371,6 +400,33 @@ export const appRouter = router({
           title: `Novo Pedido: ${orderNumber}`,
           content: `Cliente: ${input.customerName}\nTelefone: ${input.customerPhone}\nEmail: ${input.customerEmail || "N/A"}\nMétodo de Pagamento: ${paymentMethodNames[input.paymentMethod]}\nValor Total: ${(input.totalAmount / 100).toFixed(2)} Kz\nItens:${itemsDescription}${input.notes ? `\nObservações: ${input.notes}` : ""}`,
         });
+        
+        // Notify customer via email if email is provided
+        if (input.customerEmail) {
+          try {
+            const { sendEmail } = await import("./_core/email");
+            await sendEmail({
+              to: input.customerEmail,
+              subject: `Pedido Confirmado - ${orderNumber}`,
+              text: `Olá ${input.customerName},\n\nSeu pedido foi recebido com sucesso!\n\nNúmero do Pedido: ${orderNumber}\nValor Total: ${(input.totalAmount / 100).toFixed(2)} Kz\nMétodo de Pagamento: ${paymentMethodNames[input.paymentMethod]}\n\nItens do Pedido:${itemsDescription}\n\nAcompanhe seu pedido através do nosso site.\n\nObrigado por sua compra!\n\nMorásio Digital`,
+            });
+          } catch (emailError) {
+            console.error("Erro ao enviar email ao cliente:", emailError);
+          }
+        }
+        
+        // Notify customer via WhatsApp if phone is provided
+        if (input.customerPhone) {
+          try {
+            const { sendWhatsappMessage } = await import("./_core/whatsapp");
+            await sendWhatsappMessage({
+              to: input.customerPhone,
+              message: `Olá ${input.customerName}!\n\nSeu pedido foi confirmado!\n\n📦 Número do Pedido: ${orderNumber}\n💰 Valor Total: ${(input.totalAmount / 100).toFixed(2)} Kz\n💳 Método: ${paymentMethodNames[input.paymentMethod]}\n\nAcompanhe seu pedido no nosso site.\n\nObrigado!`,
+            });
+          } catch (whatsappError) {
+            console.error("Erro ao enviar WhatsApp ao cliente:", whatsappError);
+          }
+        }
         
         return { orderNumber, orderId: order.id };
       }),

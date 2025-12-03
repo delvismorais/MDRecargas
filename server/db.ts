@@ -247,7 +247,18 @@ export async function createUser(userData: any) {
 export async function updateUser(userId: number, updateData: any) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  return db.update(users).set(updateData).where(eq(users.id, userId));
+  
+  // Filter out undefined values to avoid empty SET clauses
+  const filteredData = Object.fromEntries(
+    Object.entries(updateData).filter(([_, value]) => value !== undefined)
+  );
+  
+  // If no data to update, return early
+  if (Object.keys(filteredData).length === 0) {
+    return { success: true };
+  }
+  
+  return db.update(users).set(filteredData).where(eq(users.id, userId));
 }
 
 // User Game Data
