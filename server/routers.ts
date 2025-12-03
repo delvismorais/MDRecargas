@@ -861,7 +861,7 @@ Instruções importantes:
 - Seja conciso e profissional
 - Responda sobre produtos, pagamentos, pedidos e políticas, usando as informações fornecidas pela ferramenta.
 
-Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 923 929 712`,
+Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929 712`,
           },
           {
             role: "user" as const,
@@ -911,7 +911,7 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 923 929
         }
 
         const content = response.choices?.[0]?.message?.content;
-        const reply = typeof content === 'string' ? content : "Desculpe, não consegui processar sua pergunta. Por favor, tente novamente ou entre em contato via WhatsApp: +244 923 929 712";
+        const reply = typeof content === 'string' ? content : "Desculpe, não consegui processar sua pergunta. Por favor, tente novamente ou entre em contato via WhatsApp: +244 973 929 712";
 
         return { reply };
       }),

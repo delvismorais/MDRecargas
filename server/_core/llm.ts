@@ -293,8 +293,9 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     console.error("Gemini LLM invoke failed:", error);
     
     // Tratamento para chave de API inválida ou erro de conexão
-    if (error instanceof Error && error.message.includes("API key not valid")) {
-        console.warn("Returning default response due to invalid GEMINI_API_KEY.");
+    // Tratamento para chave de API inválida ou erro de conexão
+    if (error instanceof Error && (error.message.includes("API key not valid") || error.message.includes("403") || error.message.includes("PERMISSION_DENIED"))) {
+        console.warn("Returning default response due to invalid/leaked GEMINI_API_KEY.");
         return {
             id: "mock_response",
             created: Math.floor(Date.now() / 1000),
@@ -303,7 +304,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
                 index: 0,
                 message: {
                     role: "assistant",
-                    content: "Olá! Sou o Freth RJA, seu assistente virtual. No momento, estou com dificuldades para acessar a base de conhecimento. Por favor, entre em contato diretamente pelo WhatsApp para obter ajuda imediata.",
+                    content: "Olá! Sou o Freth RJA, seu assistente virtual. No momento, estou com dificuldades para acessar a base de conhecimento. Por favor, entre em contato diretamente pelo WhatsApp: +244 973 929 712 para obter ajuda imediata.",
                 },
                 finish_reason: "stop",
             }],

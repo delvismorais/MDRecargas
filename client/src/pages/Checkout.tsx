@@ -36,7 +36,7 @@ export default function Checkout() {
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [proofPreview, setProofPreview] = useState<string | null>(null);
 
-  const createBatchMutation = (trpc.orders as any).createBatch?.useMutation() || trpc.orders.create.useMutation();
+  const createOrderMutation = trpc.orders.create.useMutation();
   const uploadProofMutation = trpc.orders.uploadProof.useMutation();
 
   const handleProofFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -122,41 +122,40 @@ export default function Checkout() {
         }
       }
 
-      // Preparar itens para o novo router createBatch
-      const batchItems = items.map(item => {
+      const orderNumbers: string[] = [];
+
+      for (const item of items) {
         const gameData = gameDataByProduct[item.productId];
-        return {
+        const result = await createOrderMutation.mutateAsync({
+          customerName: formData.customerName,
+          customerEmail: formData.customerEmail || undefined,
+          customerPhone: formData.customerPhone,
+          playerId: gameData.playerId,
+          playerNickname: gameData.playerNickname || undefined,
+          gameName: item.gameName,
           productId: item.productId,
           productName: item.productName,
           productPrice: item.productPrice,
           quantity: item.quantity,
-          gameName: item.gameName,
-          playerId: gameData.playerId,
-          playerNickname: gameData.playerNickname || undefined,
-        };
-      });
+          totalAmount: item.productPrice * item.quantity, // Total amount for this specific item
+          paymentMethod: formData.paymentMethod,
+          notes: formData.notes || undefined,
+          proofUrl: proofUrl,
+        });
+        orderNumbers.push(result.orderNumber);
+      }
 
-      // Criar um unico pedido com multiplos itens
-      const result = await createBatchMutation.mutateAsync({
-        customerName: formData.customerName,
-        customerEmail: formData.customerEmail || undefined,
-        customerPhone: formData.customerPhone,
-        totalAmount: totalAmount,
-        paymentMethod: formData.paymentMethod,
-        notes: formData.notes || undefined,
-        proofUrl: proofUrl,
-        items: batchItems,
-      });
+      const orderNumberDisplay = orderNumbers.length === 1 ? orderNumbers[0] : orderNumbers.join(", ");
 
       clearCart();
       setProofFile(null);
       setProofPreview(null);
       setGameDataByProduct({});
       toast.success("Pedido criado com sucesso!", {
-        description: `Codigo do pedido: ${result.orderNumber}`,
+        description: `Codigo(s) do pedido: ${orderNumberDisplay}`,
       });
 
-      setLocation("/acompanhar-pedido");
+      setLocation(`/acompanhar-pedido?orderNumber=${orderNumbers[0]}`);
     } catch (error) {
       toast.error("Erro ao criar pedido", {
         description: "Por favor, tente novamente.",
