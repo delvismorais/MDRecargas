@@ -903,23 +903,6 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 923 929
         const reply = typeof content === 'string' ? content : "Desculpe, não consegui processar sua pergunta. Por favor, tente novamente ou entre em contato via WhatsApp: +244 923 929 712";
 
         return { reply };
-        
-        try {
-          const response = await invokeLLM({
-            messages: [
-              {
-// A lógica de invocação do LLM foi movida para a parte superior do mutation para incluir o Tool-Calling.
-        // O código original foi substituído pela nova lógica.
-        // O conteúdo do sistema foi movido para a nova lógica.
-          const needsWhatsApp = reply.toLowerCase().includes("whatsapp");
-          
-          return { reply, needsWhatsApp };
-        } catch (error) {
-          return {
-            reply: "Desculpe, ocorreu um erro. Entre em contato via WhatsApp: +244 923 929 712",
-            needsWhatsApp: true,
-          };
-        }
       }),
   }),
   support: router({
