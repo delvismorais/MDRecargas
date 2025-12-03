@@ -780,34 +780,137 @@ export const appRouter = router({
         message: z.string(),
       }))
       .mutation(async ({ input }) => {
-        const { invokeLLM } = await import("./_core/llm");
-        
-        try {
-          const response = await invokeLLM({
-            messages: [
-              {
-                role: "system",
-                content: `Você é Freth RJA, assistente virtual da Morásio Digital. 
+        const { invokeLLM, Tool } = await import("./_core/llm");
+        const { getActiveProducts, getActiveBanners } = await import("./db");
+
+        // 1. Ferramenta para buscar metadados/informações do site
+        const searchSiteMetadata: Tool = {
+          type: "function",
+          function: {
+            name: "search_site_metadata",
+            description: "Busca informações atualizadas sobre produtos ativos, banners promocionais e políticas da loja para responder perguntas do cliente. Use esta ferramenta antes de responder a perguntas sobre produtos, promoções ou políticas.",
+            parameters: {
+              type: "object",
+              properties: {
+                query: {
+                  type: "string",
+                  description: "A consulta de busca do usuário, por exemplo, 'quais são os produtos mais vendidos' ou 'política de devolução'."
+                }
+              },
+              required: ["query"]
+            }
+          }
+        };
+
+        // 2. Implementação da função de ferramenta
+        const availableTools: Record<string, (args: any) => Promise<string>> = {
+          search_site_metadata: async ({ query }: { query: string }) => {
+            const products = await getActiveProducts();
+            const banners = await getActiveBanners();
+            
+            let result = "Informações do Site:\n\n";
+            
+            result += "Produtos Ativos:\n";
+            if (products.length > 0) {
+              products.slice(0, 5).forEach(p => { // Limitar a 5 para não sobrecarregar o contexto
+                result += `- ${p.name} (Preço: ${p.price} Kz, Categoria: ${p.categoryName})\n`;
+              });
+              if (products.length > 5) result += `...e mais ${products.length - 5} produtos.\n`;
+            } else {
+              result += "Nenhum produto ativo encontrado.\n";
+            }
+
+            result += "\nBanners Promocionais Ativos:\n";
+            if (banners.length > 0) {
+              banners.forEach(b => {
+                result += `- ${b.title}: ${b.description || 'Sem descrição'}\n`;
+              });
+            } else {
+              result += "Nenhum banner promocional ativo encontrado.\n";
+            }
+
+            result += "\nPolíticas da Loja (Informações estáticas):\n";
+            result += "- Política de Devolução: Não aceitamos devoluções para produtos digitais. Para outros produtos, entre em contato em até 7 dias.\n";
+            result += "- Prazos de Entrega: Produtos digitais são entregues em até 1 hora após a confirmação do pagamento. Outros produtos, 2-5 dias úteis.\n";
+            result += "- Métodos de Pagamento: Express, PayPay AO, Unitel Money, IBAN (BAI e BFA), Presencial.\n";
+
+            return result;
+          }
+        };
+
+        let messages = [
+          {
+            role: "system" as const,
+            content: `Você é Freth RJA, assistente virtual da Morásio Digital. Você deve usar a ferramenta 'search_site_metadata' para buscar informações sobre produtos, promoções e políticas antes de responder a perguntas do cliente sobre esses tópicos.
 
 Instruções importantes:
 - NÃO se apresente em cada mensagem. Você já foi apresentado no início da conversa.
 - Formate suas respostas com quebras de linha e organização clara
 - Use listas numeradas ou com bullet points quando apropriado
-- Separe tópicos diferentes com linhas em branco
 - Seja conciso e profissional
-- Responda sobre produtos, pagamentos, pedidos e políticas
+- Responda sobre produtos, pagamentos, pedidos e políticas, usando as informações fornecidas pela ferramenta.
 
 Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 923 929 712`,
-              },
-              {
-                role: "user",
-                content: input.message,
-              },
-            ],
+          },
+          {
+            role: "user" as const,
+            content: input.message,
+          },
+        ];
+
+        let response = await invokeLLM({
+          messages: messages,
+          tools: [searchSiteMetadata],
+          toolChoice: "auto",
+        });
+
+        // Loop para lidar com chamadas de função
+        while (response.choices?.[0]?.message?.tool_calls) {
+          const toolCalls = response.choices[0].message.tool_calls;
+          
+          // Adiciona a chamada de função à lista de mensagens
+          messages.push({
+            role: "assistant" as const,
+            content: "",
+            tool_calls: toolCalls,
           });
 
-          const content = response.choices?.[0]?.message?.content;
-          const reply = typeof content === 'string' ? content : "Desculpe, não consegui processar sua pergunta.";
+          for (const call of toolCalls) {
+            const toolFunction = availableTools[call.function.name];
+            if (toolFunction) {
+              const args = JSON.parse(call.function.arguments);
+              const toolResult = await toolFunction(args);
+              
+              // Adiciona o resultado da função à lista de mensagens
+              messages.push({
+                role: "tool" as const,
+                content: toolResult,
+                name: call.function.name,
+                tool_call_id: call.id,
+              });
+            }
+          }
+
+          // Invoca o LLM novamente com as novas mensagens
+          response = await invokeLLM({
+            messages: messages,
+            tools: [searchSiteMetadata],
+            toolChoice: "auto",
+          });
+        }
+
+        const content = response.choices?.[0]?.message?.content;
+        const reply = typeof content === 'string' ? content : "Desculpe, não consegui processar sua pergunta. Por favor, tente novamente ou entre em contato via WhatsApp: +244 923 929 712";
+
+        return { reply };
+        
+        try {
+          const response = await invokeLLM({
+            messages: [
+              {
+// A lógica de invocação do LLM foi movida para a parte superior do mutation para incluir o Tool-Calling.
+        // O código original foi substituído pela nova lógica.
+        // O conteúdo do sistema foi movido para a nova lógica.
           const needsWhatsApp = reply.toLowerCase().includes("whatsapp");
           
           return { reply, needsWhatsApp };

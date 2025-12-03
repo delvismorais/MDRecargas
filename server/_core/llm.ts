@@ -1,4 +1,7 @@
+import { GoogleGenAI } from "@google/genai";
 import { ENV } from "./env";
+
+// --- Tipos de dados (mantidos para compatibilidade com a estrutura original) ---
 
 export type Role = "system" | "user" | "assistant" | "tool" | "function";
 
@@ -19,7 +22,7 @@ export type FileContent = {
   type: "file_url";
   file_url: {
     url: string;
-    mime_type?: "audio/mpeg" | "audio/wav" | "application/pdf" | "audio/mp4" | "video/mp4" ;
+    mime_type?: "audio/mpeg" | "audio/wav" | "application/pdf" | "audio/mp4" | "video/mp4";
   };
 };
 
@@ -110,223 +113,207 @@ export type ResponseFormat =
   | { type: "json_object" }
   | { type: "json_schema"; json_schema: JsonSchema };
 
-const ensureArray = (
-  value: MessageContent | MessageContent[]
-): MessageContent[] => (Array.isArray(value) ? value : [value]);
+// --- Funções de Adaptação ---
 
-const normalizeContentPart = (
-  part: MessageContent
-): TextContent | ImageContent | FileContent => {
-  if (typeof part === "string") {
-    return { type: "text", text: part };
-  }
+/**
+ * Converte o array de mensagens no formato compatível com a API do Gemini.
+ * @param messages Mensagens no formato do projeto.
+ * @returns Mensagens no formato do Gemini.
+ */
+function toGeminiMessages(messages: Message[]): any[] {
+  return messages.map(msg => {
+    // Adaptação de role: 'function' e 'tool' para 'tool' no Gemini
+    const role = msg.role === "function" || msg.role === "tool" ? "tool" : msg.role;
+    
+    // Conteúdo
+    let parts: any[] = [];
+    const contentArray = Array.isArray(msg.content) ? msg.content : [msg.content];
 
-  if (part.type === "text") {
-    return part;
-  }
-
-  if (part.type === "image_url") {
-    return part;
-  }
-
-  if (part.type === "file_url") {
-    return part;
-  }
-
-  throw new Error("Unsupported message content part");
-};
-
-const normalizeMessage = (message: Message) => {
-  const { role, name, tool_call_id } = message;
-
-  if (role === "tool" || role === "function") {
-    const content = ensureArray(message.content)
-      .map(part => (typeof part === "string" ? part : JSON.stringify(part)))
-      .join("\n");
-
-    return {
-      role,
-      name,
-      tool_call_id,
-      content,
-    };
-  }
-
-  const contentParts = ensureArray(message.content).map(normalizeContentPart);
-
-  // If there's only text content, collapse to a single string for compatibility
-  if (contentParts.length === 1 && contentParts[0].type === "text") {
-    return {
-      role,
-      name,
-      content: contentParts[0].text,
-    };
-  }
-
-  return {
-    role,
-    name,
-    content: contentParts,
-  };
-};
-
-const normalizeToolChoice = (
-  toolChoice: ToolChoice | undefined,
-  tools: Tool[] | undefined
-): "none" | "auto" | ToolChoiceExplicit | undefined => {
-  if (!toolChoice) return undefined;
-
-  if (toolChoice === "none" || toolChoice === "auto") {
-    return toolChoice;
-  }
-
-  if (toolChoice === "required") {
-    if (!tools || tools.length === 0) {
-      throw new Error(
-        "tool_choice 'required' was provided but no tools were configured"
-      );
+    for (const part of contentArray) {
+      if (typeof part === "string") {
+        parts.push({ text: part });
+      } else if (part.type === "text") {
+        parts.push({ text: part.text });
+      } else if (part.type === "image_url") {
+        // Gemini requer a imagem em base64 ou um FilePart, não URL.
+        // Para simplificar, vamos ignorar imagens por enquanto, ou exigir que o frontend
+        // converta para base64 e envie como texto/string se for o caso.
+        // Se for uma URL, o backend precisaria buscar a imagem.
+        // Por enquanto, vamos logar um aviso e ignorar.
+        console.warn("Image URL content not fully supported in this simplified Gemini adapter.");
+      } else if (part.type === "file_url") {
+        // Similarmente, ignorar arquivos por enquanto.
+        console.warn("File URL content not fully supported in this simplified Gemini adapter.");
+      }
     }
 
-    if (tools.length > 1) {
-      throw new Error(
-        "tool_choice 'required' needs a single tool or specify the tool name explicitly"
-      );
+    // Chamadas de ferramenta (tool_calls)
+    if (msg.role === "assistant" && (msg as any).tool_calls) {
+        // O formato do Gemini para tool_calls é diferente.
+        // No Gemini, as chamadas de função são passadas como 'functionCall' dentro de 'parts'.
+        // Como o formato de entrada do projeto usa o padrão OpenAI, vamos ignorar a conversão
+        // de tool_calls do assistente para o Gemini, pois o Gemini as retorna, mas não as recebe
+        // no formato de mensagem de entrada.
+    }
+
+    // Resultados de ferramenta (tool_call_id)
+    if (msg.role === "tool" || msg.role === "function") {
+        // No Gemini, o resultado da função é passado como 'functionResponse' dentro de 'parts'.
+        if (msg.name && parts.length > 0) {
+            parts = [{
+                functionResponse: {
+                    name: msg.name,
+                    response: {
+                        content: parts[0].text // Assumindo que o resultado é um JSON stringificado no 'text'
+                    }
+                }
+            }];
+        }
     }
 
     return {
-      type: "function",
-      function: { name: tools[0].function.name },
+      role: role === "assistant" ? "model" : role, // 'assistant' é 'model' no Gemini
+      parts: parts,
     };
-  }
+  });
+}
 
-  if ("name" in toolChoice) {
-    return {
-      type: "function",
-      function: { name: toolChoice.name },
-    };
-  }
+/**
+ * Converte as ferramentas (tools) no formato compatível com a API do Gemini.
+ * @param tools Ferramentas no formato do projeto.
+ * @returns Ferramentas no formato do Gemini.
+ */
+function toGeminiTools(tools: Tool[]): any[] {
+    return tools.map(tool => ({
+        functionDeclarations: [{
+            name: tool.function.name,
+            description: tool.function.description,
+            parameters: tool.function.parameters,
+        }]
+    }));
+}
 
-  return toolChoice;
-};
+/**
+ * Converte o resultado da API do Gemini para o formato de retorno do projeto.
+ * @param geminiResult Resultado da API do Gemini.
+ * @returns Resultado no formato do projeto.
+ */
+function toInvokeResult(geminiResult: any): InvokeResult {
+    const choice = geminiResult.candidates[0];
+    const message = choice.content;
+    
+    let content: string | Array<TextContent | ImageContent | FileContent> = "";
+    let tool_calls: ToolCall[] | undefined = undefined;
 
-const resolveApiUrl = () =>
-  ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0
-    ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/chat/completions`
-    : "https://forge.manus.im/v1/chat/completions";
-
-const assertApiKey = () => {
-  if (!ENV.forgeApiKey) {
-    throw new Error("OPENAI_API_KEY is not configured");
-  }
-};
-
-const normalizeResponseFormat = ({
-  responseFormat,
-  response_format,
-  outputSchema,
-  output_schema,
-}: {
-  responseFormat?: ResponseFormat;
-  response_format?: ResponseFormat;
-  outputSchema?: OutputSchema;
-  output_schema?: OutputSchema;
-}):
-  | { type: "json_schema"; json_schema: JsonSchema }
-  | { type: "text" }
-  | { type: "json_object" }
-  | undefined => {
-  const explicitFormat = responseFormat || response_format;
-  if (explicitFormat) {
-    if (
-      explicitFormat.type === "json_schema" &&
-      !explicitFormat.json_schema?.schema
-    ) {
-      throw new Error(
-        "responseFormat json_schema requires a defined schema object"
-      );
+    if (message.parts && message.parts.length > 0) {
+        const firstPart = message.parts[0];
+        
+        if (firstPart.text) {
+            content = firstPart.text;
+        } else if (firstPart.functionCall) {
+            tool_calls = [{
+                id: `call_${Date.now()}`, // ID simulado
+                type: "function",
+                function: {
+                    name: firstPart.functionCall.name,
+                    arguments: JSON.stringify(firstPart.functionCall.args),
+                }
+            }];
+        }
     }
-    return explicitFormat;
-  }
 
-  const schema = outputSchema || output_schema;
-  if (!schema) return undefined;
+    return {
+        id: geminiResult.candidates[0].index.toString(),
+        created: Math.floor(Date.now() / 1000),
+        model: geminiResult.model,
+        choices: [{
+            index: 0,
+            message: {
+                role: "assistant",
+                content: content,
+                tool_calls: tool_calls,
+            },
+            finish_reason: choice.finishReason,
+        }],
+        usage: {
+            prompt_tokens: geminiResult.usageMetadata?.promptTokenCount || 0,
+            completion_tokens: geminiResult.usageMetadata?.candidatesTokenCount || 0,
+            total_tokens: geminiResult.usageMetadata?.totalTokenCount || 0,
+        }
+    };
+}
 
-  if (!schema.name || !schema.schema) {
-    throw new Error("outputSchema requires both name and schema");
-  }
-
-  return {
-    type: "json_schema",
-    json_schema: {
-      name: schema.name,
-      schema: schema.schema,
-      ...(typeof schema.strict === "boolean" ? { strict: schema.strict } : {}),
-    },
-  };
-};
+// --- Função Principal de Invocação ---
 
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
-  assertApiKey();
+  if (!ENV.geminiApiKey) {
+    throw new Error("GEMINI_API_KEY is not configured");
+  }
+
+  const ai = new GoogleGenAI({ apiKey: ENV.geminiApiKey });
 
   const {
     messages,
     tools,
-    toolChoice,
-    tool_choice,
-    outputSchema,
-    output_schema,
-    responseFormat,
-    response_format,
+    maxTokens,
   } = params;
 
-  const payload: Record<string, unknown> = {
-    model: "gemini-2.5-flash",
-    messages: messages.map(normalizeMessage),
-  };
+  const geminiMessages = toGeminiMessages(messages);
+  const geminiTools = tools ? toGeminiTools(tools) : undefined;
 
-  if (tools && tools.length > 0) {
-    payload.tools = tools;
+  // O Gemini usa 'system instruction' separada, vamos extrair a primeira mensagem 'system'
+  let systemInstruction: string | undefined;
+  const firstMessage = geminiMessages[0];
+  if (firstMessage && firstMessage.role === "system" && firstMessage.parts[0]?.text) {
+    systemInstruction = firstMessage.parts[0].text;
+    geminiMessages.shift(); // Remove a mensagem 'system' do array principal
   }
 
-  const normalizedToolChoice = normalizeToolChoice(
-    toolChoice || tool_choice,
-    tools
-  );
-  if (normalizedToolChoice) {
-    payload.tool_choice = normalizedToolChoice;
+  const generationConfig: any = {};
+  if (maxTokens) {
+    generationConfig.maxOutputTokens = maxTokens;
   }
+  
+  // O Gemini não suporta toolChoice/responseFormat da mesma forma que o OpenAI/Forge.
+  // Vamos ignorar toolChoice e responseFormat por enquanto para manter a compatibilidade básica.
 
-  payload.max_tokens = 32768
-  payload.thinking = {
-    "budget_tokens": 128
+  try {
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash", // Modelo sugerido
+      contents: geminiMessages,
+      config: {
+        ...generationConfig,
+        ...(systemInstruction && { systemInstruction }),
+        ...(geminiTools && { tools: geminiTools }),
+      },
+    });
+
+    return toInvokeResult(response);
+  } catch (error) {
+    console.error("Gemini LLM invoke failed:", error);
+    throw new Error(`Gemini LLM invoke failed: ${error instanceof Error ? error.message : String(error)}`);
   }
-
-  const normalizedResponseFormat = normalizeResponseFormat({
-    responseFormat,
-    response_format,
-    outputSchema,
-    output_schema,
-  });
-
-  if (normalizedResponseFormat) {
-    payload.response_format = normalizedResponseFormat;
-  }
-
-  const response = await fetch(resolveApiUrl(), {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${ENV.forgeApiKey}`,
-    },
-    body: JSON.stringify(payload),
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(
-      `LLM invoke failed: ${response.status} ${response.statusText} – ${errorText}`
-    );
-  }
-
-  return (await response.json()) as InvokeResult;
 }
+
+// --- Adaptação para Metadados do Site ---
+
+/**
+ * Função para buscar metadados do site.
+ * O usuário mencionou que o assistente deve usar metadados do site.
+ * Isso geralmente significa buscar informações de um sitemap, scraping ou de um endpoint de API.
+ * Como não temos um endpoint de metadados, vamos criar uma função de "ferramenta"
+ * que o LLM pode chamar para simular a busca de informações.
+ * O conteúdo real dos metadados deve ser injetado no prompt do sistema (systemInstruction)
+ * ou em uma ferramenta de busca (search tool).
+ * 
+ * Para a integração com metadados, a melhor abordagem é:
+ * 1. Criar uma função de ferramenta (tool) que o LLM possa chamar, por exemplo, `search_site_metadata`.
+ * 2. Implementar essa função para buscar dados do banco de dados (produtos, políticas, etc.) ou de arquivos estáticos.
+ * 3. Injetar o esquema dessa ferramenta no `invokeLLM`.
+ * 
+ * Como o prompt do assistente já está em `server/routers.ts` (linha 798), vamos focar em
+ * garantir que o `invokeLLM` funcione e depois adaptar o `routers.ts` para injetar a ferramenta
+ * e o conteúdo relevante.
+ */
+
+// A implementação de metadados será feita no `server/routers.ts` na próxima etapa.

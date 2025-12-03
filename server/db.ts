@@ -106,6 +106,23 @@ export async function getCategoryBySlug(slug: string) {
 }
 
 // Products
+export async function getActiveProducts() {
+  const db = await getDb();
+  if (!db) return [];
+  const { products, categories } = await import("../drizzle/schema");
+  const { eq } = await import("drizzle-orm");
+  
+  return db.select({
+    id: products.id,
+    name: products.name,
+    price: products.price,
+    categoryName: categories.name,
+  })
+  .from(products)
+  .leftJoin(categories, eq(products.categoryId, categories.id))
+  .where(eq(products.isActive, 1));
+}
+
 export async function getAllProducts(filters?: { categoryId?: number; isActive?: number; isFeatured?: number }) {
   const db = await getDb();
   if (!db) return [];

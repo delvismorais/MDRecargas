@@ -35,10 +35,10 @@ export async function generateImage(
   options: GenerateImageOptions
 ): Promise<GenerateImageResponse> {
   if (!ENV.forgeApiUrl) {
-    throw new Error("BUILT_IN_FORGE_API_URL is not configured");
+        throw new Error("Image Generation API (BUILT_IN_FORGE_API_URL) não configurada. O projeto não está hospedado no Manus. Se precisar de uma API de geração de imagem, configure uma alternativa.");
   }
   if (!ENV.forgeApiKey) {
-    throw new Error("BUILT_IN_FORGE_API_KEY is not configured");
+        throw new Error("Image Generation API (BUILT_IN_FORGE_API_KEY) não configurada. O projeto não está hospedado no Manus. Se precisar de uma API de geração de imagem, configure uma alternativa.");
   }
 
   // Build the full URL by appending the service path to the base URL
