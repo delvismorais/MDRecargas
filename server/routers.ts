@@ -208,7 +208,7 @@ export const appRouter = router({
         productPrice: z.number(),
         quantity: z.number().default(1),
         totalAmount: z.number(),
-        paymentMethod: z.enum(["express", "paypay", "unitel", "iban_bai", "iban_bfa", "presencial"]),
+        paymentMethod: z.enum(["express", "paypay", "unitel", "iban_bai", "iban_bfa", "presencial", "whatsapp"]),
         notes: z.string().optional(),
         proofUrl: z.string().optional(),
       }))
@@ -237,6 +237,7 @@ export const appRouter = router({
             iban_bai: "IBAN Banco Bai",
             iban_bfa: "IBAN Banco BFA",
             presencial: "Pagamento Presencial",
+            whatsapp: "WhatsApp",
           };
           
           try {

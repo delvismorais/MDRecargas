@@ -247,7 +247,7 @@ function toInvokeResult(geminiResult: any): InvokeResult {
 
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   if (!ENV.geminiApiKey) {
-    throw new Error("GEMINI_API_KEY is not configured");
+    throw new Error("GEMINI_API_KEY is not configured. Virtual Assistant is disabled.");
   }
 
   const ai = new GoogleGenAI({ apiKey: ENV.geminiApiKey });
@@ -291,6 +291,25 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     return toInvokeResult(response);
   } catch (error) {
     console.error("Gemini LLM invoke failed:", error);
+    
+    // Tratamento para chave de API inválida ou erro de conexão
+    if (error instanceof Error && error.message.includes("API key not valid")) {
+        console.warn("Returning default response due to invalid GEMINI_API_KEY.");
+        return {
+            id: "mock_response",
+            created: Math.floor(Date.now() / 1000),
+            model: "gemini-2.5-flash",
+            choices: [{
+                index: 0,
+                message: {
+                    role: "assistant",
+                    content: "Olá! Sou o Freth RJA, seu assistente virtual. No momento, estou com dificuldades para acessar a base de conhecimento. Por favor, entre em contato diretamente pelo WhatsApp para obter ajuda imediata.",
+                },
+                finish_reason: "stop",
+            }],
+        };
+    }
+
     throw new Error(`Gemini LLM invoke failed: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
