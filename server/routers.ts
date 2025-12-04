@@ -214,20 +214,58 @@ export const appRouter = router({
       }))
       .mutation(async ({ input, ctx }) => {
         try {
-          const { createOrder } = await import("./db");
+          const { createOrder, createOrderItem, getOrderByNumber } = await import("./db");
           const { notifyOwner } = await import("./_core/notification");
           
           // Generate order number
           const orderNumber = `MD${Date.now()}${Math.floor(Math.random() * 1000)}`;
           
+          const {
+            customerName,
+            customerEmail,
+            customerPhone,
+            totalAmount,
+            paymentMethod,
+            notes,
+            proofUrl,
+            // Item-specific fields
+            playerId,
+            playerNickname,
+            gameName,
+            productId,
+            productName,
+            productPrice,
+            quantity,
+          } = input;
+
           const orderData = {
-            ...input,
             orderNumber,
             userId: ctx.user?.id ?? null,
+            customerName,
+            customerEmail: customerEmail || null,
+            customerPhone,
+            totalAmount,
+            paymentMethod,
+            notes: notes || null,
+            proofUrl: proofUrl || null,
             status: "pending" as const,
           };
-          
+
           await createOrder(orderData);
+
+          const order = await getOrderByNumber(orderNumber);
+          if (!order) throw new Error("Failed to create order");
+
+          await createOrderItem({
+            orderId: order.id,
+            productId,
+            productName,
+            productPrice,
+            quantity,
+            gameName,
+            playerId,
+            playerNickname: playerNickname || null,
+          });
           
           // Notify owner
           const paymentMethodNames: Record<string, string> = {
