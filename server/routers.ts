@@ -1,3 +1,4 @@
+
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
@@ -294,188 +295,129 @@ export const appRouter = router({
               await sendEmail({
                 to: input.customerEmail,
                 subject: `Pedido Confirmado - ${orderNumber}`,
-                text: `Olá ${input.customerName},\n\nSeu pedido foi recebido com sucesso!\n\nNúmero do Pedido: ${orderNumber}\nJogo: ${input.gameName}\nProduto: ${input.productName}\nValor: ${(input.totalAmount / 100).toFixed(2)} Kz\nMétodo de Pagamento: ${paymentMethodNames[input.paymentMethod]}\n\nAcompanhe seu pedido através do nosso site.\n\nObrigado por sua compra!\n\nMorásio Digital`,
+                html: `<h1>Olá, ${input.customerName}!</h1><p>Seu pedido <strong>${orderNumber}</strong> foi recebido e está sendo processado.</p><p><strong>Detalhes do Pedido:</strong></p><ul><li>Produto: ${input.productName}</li><li>Jogo: ${input.gameName}</li><li>ID do Jogador: ${input.playerId}</li><li>Valor Total: ${(input.totalAmount / 100).toFixed(2)} Kz</li></ul><p>Você pode acompanhar o status do seu pedido em nosso site.</p><p>Obrigado por comprar na Morásio Digital!</p>`,
               });
             } catch (emailError) {
-              console.error("Erro ao enviar email ao cliente:", emailError);
+              console.error("Erro ao enviar email de confirmação:", emailError);
             }
           }
-          
-          // Notify customer via WhatsApp if phone is provided
-          if (input.customerPhone) {
-            try {
-              const { sendWhatsappMessage } = await import("./_core/whatsapp");
-              await sendWhatsappMessage({
-                to: input.customerPhone,
-                message: `Olá ${input.customerName}!\n\nSeu pedido foi confirmado!\n\n📦 Número do Pedido: ${orderNumber}\n🎮 Jogo: ${input.gameName}\n🛍️ Produto: ${input.productName}\n💰 Valor: ${(input.totalAmount / 100).toFixed(2)} Kz\n💳 Método: ${paymentMethodNames[input.paymentMethod]}\n\nAcompanhe seu pedido no nosso site.\n\nObrigado!`,
-              });
-            } catch (whatsappError) {
-              console.error("Erro ao enviar WhatsApp ao cliente:", whatsappError);
-            }
-          }
-          
-          return { orderNumber };
+
+          return { success: true, orderNumber };
         } catch (error) {
-          console.error("Erro ao criar pedido:", error);
-          throw new Error("Erro ao criar pedido. Verifique os logs para mais detalhes.");
+          console.error("Order creation error:", error);
+          return { success: false, error: (error as Error).message };
         }
       }),
-    
-    getByNumber: publicProcedure
-      .input(z.string())
-      .query(async ({ input }) => {
-        const { getOrderByNumberWithItems } = await import("./db");
-        return getOrderByNumberWithItems(input);
-      }),
-    
-    uploadProof: publicProcedure
-      .input(z.object({
-        orderNumber: z.string(),
-        fileData: z.string(), // base64
-        fileName: z.string(),
-        mimeType: z.string(),
-      }))
-      .mutation(async ({ input }) => {
-        const { getOrderByNumber } = await import("./db");
-        const { getDb } = await import("./db");
-        const { storagePut } = await import("./storage");
-        const { orders } = await import("../drizzle/schema");
-        const { eq } = await import("drizzle-orm");
-        
-        const order = await getOrderByNumber(input.orderNumber);
-        if (!order) throw new Error("Order not found");
-        
-        // Upload to S3
-        const buffer = Buffer.from(input.fileData, "base64");
-        const fileKey = `order-proofs/${input.orderNumber}-${Date.now()}-${input.fileName}`;
-        const { url } = await storagePut(fileKey, buffer, input.mimeType);
-        
-        // Update order
-        const db = await getDb();
-        if (!db) throw new Error("Database not available");
-        await db.update(orders).set({ proofUrl: url, proofFileKey: fileKey }).where(eq(orders.id, order.id));
-        
-        return { url };
-      }),
-  }),
-
 
     createBatch: publicProcedure
       .input(z.object({
         customerName: z.string(),
         customerEmail: z.string().email().optional(),
         customerPhone: z.string(),
-        totalAmount: z.number(),
         paymentMethod: z.enum(["express", "paypay", "unitel", "iban_bai", "iban_bfa", "presencial", "whatsapp"]),
         notes: z.string().optional(),
         proofUrl: z.string().optional(),
         items: z.array(z.object({
+          playerId: z.string(),
+          playerNickname: z.string().optional(),
+          gameName: z.string(),
           productId: z.number(),
           productName: z.string(),
           productPrice: z.number(),
           quantity: z.number().default(1),
-          gameName: z.string(),
-          playerId: z.string(),
-          playerNickname: z.string().optional(),
         })),
       }))
       .mutation(async ({ input, ctx }) => {
-        const { createOrder, createOrderItem, getOrderByNumber } = await import("./db");
+        const { getDb, createOrder, createOrderItem, getOrderByNumber } = await import("./db");
         const { notifyOwner } = await import("./_core/notification");
-        
+        const db = await getDb();
+        if (!db) throw new Error("Database not available");
+
         const orderNumber = `MD${Date.now()}${Math.floor(Math.random() * 1000)}`;
-        
-        const orderData = {
-          orderNumber,
-          customerName: input.customerName,
-          customerEmail: input.customerEmail || null,
-          customerPhone: input.customerPhone,
-          totalAmount: input.totalAmount,
-          paymentMethod: input.paymentMethod,
-          notes: input.notes || null,
-          proofUrl: input.proofUrl || null,
-          userId: ctx.user?.id ?? null,
-          status: "pending" as const,
-        };
-        
-        await createOrder(orderData);
-        
-        const order = await getOrderByNumber(orderNumber);
-        if (!order) throw new Error("Failed to create order");
-        
-        // Use Promise.all for parallel processing of order items
-        await Promise.all(
-          input.items.map((item) =>
-            createOrderItem({
-              orderId: order.id,
-              productId: item.productId,
-              productName: item.productName,
-              productPrice: item.productPrice,
-              quantity: item.quantity,
-              gameName: item.gameName,
-              playerId: item.playerId,
-              playerNickname: item.playerNickname || null,
-            })
-          )
-        )
-        
-        const paymentMethodNames: Record<string, string> = {
-          express: "Express",
-          paypay: "PayPay AO",
-          unitel: "Unitel Money",
-          iban_bai: "IBAN Banco Bai",
-          iban_bfa: "IBAN Banco BFA",
-          presencial: "Pagamento Presencial",
-          whatsapp: "WhatsApp",
-        };
-        
-        let itemsDescription = "";
-        for (const item of input.items) {
-          itemsDescription += `\n• ${item.gameName} - ${item.productName} (ID: ${item.playerId}, Nick: ${item.playerNickname || "N/A"})`;
-        }
-        
-        await notifyOwner({
-          title: `Novo Pedido: ${orderNumber}`,
-          content: `Cliente: ${input.customerName}\nTelefone: ${input.customerPhone}\nEmail: ${input.customerEmail || "N/A"}\nMétodo de Pagamento: ${paymentMethodNames[input.paymentMethod]}\nValor Total: ${(input.totalAmount / 100).toFixed(2)} Kz\nItens:${itemsDescription}${input.notes ? `\nObservações: ${input.notes}` : ""}`,
-        });
-        
-        // Notify customer via email if email is provided
-        if (input.customerEmail) {
+        const totalAmount = input.items.reduce((acc, item) => acc + item.productPrice * item.quantity, 0);
+
+        try {
+          await db.transaction(async (tx) => {
+            const orderResult = await createOrder({
+              orderNumber,
+              userId: ctx.user?.id ?? null,
+              customerName: input.customerName,
+              customerEmail: input.customerEmail || null,
+              customerPhone: input.customerPhone,
+              totalAmount,
+              paymentMethod: input.paymentMethod,
+              notes: input.notes || null,
+              proofUrl: input.proofUrl || null,
+              status: "pending" as const,
+            }, tx);
+
+            const order = await getOrderByNumber(orderNumber, tx);
+            if (!order) throw new Error("Failed to create order in transaction");
+
+            for (const item of input.items) {
+              await createOrderItem({
+                orderId: order.id,
+                productId: item.productId,
+                productName: item.productName,
+                productPrice: item.productPrice,
+                quantity: item.quantity,
+                gameName: item.gameName,
+                playerId: item.playerId,
+                playerNickname: item.playerNickname || null,
+              }, tx);
+            }
+          });
+
+          // Notifications after successful transaction
+          const paymentMethodNames: Record<string, string> = {
+            express: "Express",
+            paypay: "PayPay AO",
+            unitel: "Unitel Money",
+            iban_bai: "IBAN Banco Bai",
+            iban_bfa: "IBAN Banco BFA",
+            presencial: "Pagamento Presencial",
+            whatsapp: "WhatsApp",
+          };
+
+          const itemsSummary = input.items.map(item => `- ${item.productName} (x${item.quantity}) - ${item.gameName}`).join("\n");
+
           try {
-            const { sendEmail } = await import("./_core/email");
-            await sendEmail({
-              to: input.customerEmail,
-              subject: `Pedido Confirmado - ${orderNumber}`,
-              text: `Olá ${input.customerName},\n\nSeu pedido foi recebido com sucesso!\n\nNúmero do Pedido: ${orderNumber}\nValor Total: ${(input.totalAmount / 100).toFixed(2)} Kz\nMétodo de Pagamento: ${paymentMethodNames[input.paymentMethod]}\n\nItens do Pedido:${itemsDescription}\n\nAcompanhe seu pedido através do nosso site.\n\nObrigado por sua compra!\n\nMorásio Digital`,
+            await notifyOwner({
+              title: `Novo Pedido em Lote: ${orderNumber}`,
+              content: `Cliente: ${input.customerName}\nTelefone: ${input.customerPhone}\nItens:\n${itemsSummary}\n\nValor Total: ${(totalAmount / 100).toFixed(2)} Kz\nMétodo de Pagamento: ${paymentMethodNames[input.paymentMethod]}`,
             });
-          } catch (emailError) {
-            console.error("Erro ao enviar email ao cliente:", emailError);
+          } catch (notificationError) {
+            console.error("Erro ao enviar notificação do pedido em lote:", notificationError);
           }
-        }
-        
-        // Notify customer via WhatsApp if phone is provided
-        if (input.customerPhone) {
-          try {
-            const { sendWhatsappMessage } = await import("./_core/whatsapp");
-            await sendWhatsappMessage({
-              to: input.customerPhone,
-              message: `Olá ${input.customerName}!\n\nSeu pedido foi confirmado!\n\n📦 Número do Pedido: ${orderNumber}\n💰 Valor Total: ${(input.totalAmount / 100).toFixed(2)} Kz\n💳 Método: ${paymentMethodNames[input.paymentMethod]}\n\nAcompanhe seu pedido no nosso site.\n\nObrigado!`,
-            });
-          } catch (whatsappError) {
-            console.error("Erro ao enviar WhatsApp ao cliente:", whatsappError);
+
+          if (input.customerEmail) {
+            try {
+              const { sendEmail } = await import("./_core/email");
+              await sendEmail({
+                to: input.customerEmail,
+                subject: `Pedido Confirmado - ${orderNumber}`,
+                html: `<h1>Olá, ${input.customerName}!</h1><p>Seu pedido <strong>${orderNumber}</strong> foi recebido e está sendo processado.</p><p><strong>Detalhes do Pedido:</strong></p><ul>${input.items.map(item => `<li>${item.productName} (x${item.quantity}) - ${item.gameName}</li>`).join("")}</ul><p>Valor Total: ${(totalAmount / 100).toFixed(2)} Kz</p><p>Você pode acompanhar o status do seu pedido em nosso site.</p><p>Obrigado por comprar na Morásio Digital!</p>`,
+              });
+            } catch (emailError) {
+              console.error("Erro ao enviar email de confirmação em lote:", emailError);
+            }
           }
+
+          return { success: true, orderNumber };
+        } catch (error) {
+          console.error("Batch order creation error:", error);
+          return { success: false, error: (error as Error).message };
         }
-        
-        return { orderNumber, orderId: order.id };
       }),
-    
-    getItems: publicProcedure
-      .input(z.number())
+
+    getByNumber: publicProcedure
+      .input(z.string())
       .query(async ({ input }) => {
-        const { getOrderItems } = await import("./db");
-        return getOrderItems(input);
+        const { getOrderByNumberWithItems } = await import("./db");
+        return getOrderByNumberWithItems(input);
       }),
-  // Admin routes
+  }),
+
   admin: router({
     // Products management
     products: router({
@@ -640,260 +582,54 @@ export const appRouter = router({
       updateStatus: protectedProcedure
         .input(z.object({
           orderId: z.number(),
-          status: z.enum(["pending", "paid", "processing", "completed", "cancelled"]),
-          adminNotes: z.string().optional(),
+          status: z.enum(["pending", "processing", "completed", "cancelled", "refunded"]),
         }))
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-          const { updateOrderStatus } = await import("./db");
-          return updateOrderStatus(input.orderId, input.status, input.adminNotes);
-        }),
-      
-      stats: protectedProcedure.query(async ({ ctx }) => {
-        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-        const { getAllOrders } = await import("./db");
-        const orders = await getAllOrders();
-        
-        const totalOrders = orders.length;
-        const totalRevenue = orders.reduce((sum, order) => sum + order.totalAmount, 0);
-        const pendingOrders = orders.filter(o => o.status === "pending").length;
-        const completedOrders = orders.filter(o => o.status === "completed").length;
-        
-        return {
-          totalOrders,
-          totalRevenue,
-          pendingOrders,
-          completedOrders,
-        };
-      }),
-    }),
-
-    // Banners management
-    banners: router({
-      list: protectedProcedure.query(async ({ ctx }) => {
-        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-        const { getDb } = await import("./db");
-        const { banners } = await import("../drizzle/schema");
-        const db = await getDb();
-        if (!db) return [];
-        return db.select().from(banners);
-      }),
-      
-      create: protectedProcedure
-        .input(z.object({
-          title: z.string(),
-          imageUrl: z.string(),
-          linkUrl: z.string().optional(),
-          description: z.string().optional(),
-          order: z.number().default(0),
-          isActive: z.number().default(1),
-        }))
-        .mutation(async ({ input, ctx }) => {
-          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-          const { getDb } = await import("./db");
-          const { banners } = await import("../drizzle/schema");
-          const db = await getDb();
-          if (!db) throw new Error("Database not available");
-          return db.insert(banners).values(input);
-        }),
-      
-      update: protectedProcedure
-        .input(z.object({
-          id: z.number(),
-          data: z.object({
-            title: z.string().optional(),
-            imageUrl: z.string().optional(),
-            linkUrl: z.string().optional(),
-            description: z.string().optional(),
-            order: z.number().optional(),
-            isActive: z.number().optional(),
-          }),
-        }))
-        .mutation(async ({ input, ctx }) => {
-          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-          const { getDb } = await import("./db");
-          const { banners } = await import("../drizzle/schema");
-          const { eq } = await import("drizzle-orm");
-          const db = await getDb();
-          if (!db) throw new Error("Database not available");
-          return db.update(banners).set(input.data).where(eq(banners.id, input.id));
-        }),
-      
-      delete: protectedProcedure
-        .input(z.number())
-        .mutation(async ({ input, ctx }) => {
-          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-          const { getDb } = await import("./db");
-          const { banners } = await import("../drizzle/schema");
-          const { eq } = await import("drizzle-orm");
-          const db = await getDb();
-          if (!db) throw new Error("Database not available");
-          return db.delete(banners).where(eq(banners.id, input));
-        }),
-    }),
-    
-    // Popups management
-    popups: router({
-      list: protectedProcedure.query(async ({ ctx }) => {
-        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-        const { getDb } = await import("./db");
-        const { popups } = await import("../drizzle/schema");
-        const db = await getDb();
-        if (!db) return [];
-        return db.select().from(popups);
-      }),
-      
-      create: protectedProcedure
-        .input(z.object({
-          title: z.string(),
-          description: z.string().optional(),
-          imageUrl: z.string(),
-          linkUrl: z.string().optional(),
-          isActive: z.number().default(1),
-        }))
-        .mutation(async ({ input, ctx }) => {
-          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-          const { getDb } = await import("./db");
-          const { popups } = await import("../drizzle/schema");
-          const db = await getDb();
-          if (!db) throw new Error("Database not available");
-          return db.insert(popups).values(input);
-        }),
-      
-      update: protectedProcedure
-        .input(z.object({
-          id: z.number(),
-          data: z.object({
-            title: z.string().optional(),
-            description: z.string().optional(),
-            imageUrl: z.string().optional(),
-            linkUrl: z.string().optional(),
-            isActive: z.number().optional(),
-          }),
-        }))
-        .mutation(async ({ input, ctx }) => {
-          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-          const { getDb } = await import("./db");
-          const { popups } = await import("../drizzle/schema");
-          const { eq } = await import("drizzle-orm");
-          const db = await getDb();
-          if (!db) throw new Error("Database not available");
-          return db.update(popups).set(input.data).where(eq(popups.id, input.id));
-        }),
-      
-      delete: protectedProcedure
-        .input(z.number())
-        .mutation(async ({ input, ctx }) => {
-          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-          const { getDb } = await import("./db");
-          const { popups } = await import("../drizzle/schema");
-          const { eq } = await import("drizzle-orm");
-          const db = await getDb();
-          if (!db) throw new Error("Database not available");
-          return db.delete(popups).where(eq(popups.id, input));
-        }),
-    }),
-    
-    // Admin management
-    admins: router({
-      createAdmin: protectedProcedure
-        .input(z.object({
-          email: z.string().email(),
-          password: z.string().min(6),
-          firstName: z.string(),
-          lastName: z.string(),
-        }))
-        .mutation(async ({ input, ctx }) => {
-          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-          const { getUserByEmail, createUser } = await import("./db");
-          const bcrypt = await import("bcryptjs");
+          const { updateOrderStatus, getOrderById } = await import("./db");
+          const { sendEmail } = await import("./_core/email");
           
-          const existingUser = await getUserByEmail(input.email);
-          if (existingUser) throw new Error("Email ja registrado");
+          await updateOrderStatus(input.orderId, input.status);
           
-          const hashedPassword = await bcrypt.hash(input.password, 10);
-          
-          await createUser({
-            openId: `admin_${input.email}`,
-            email: input.email,
-            password: hashedPassword,
-            firstName: input.firstName,
-            lastName: input.lastName,
-            loginMethod: "local",
-            role: "admin",
-          });
+          // Notify customer of status change
+          const order = await getOrderById(input.orderId);
+          if (order && order.customerEmail) {
+            try {
+              await sendEmail({
+                to: order.customerEmail,
+                subject: `Atualização do Pedido - ${order.orderNumber}`,
+                html: `<h1>Olá, ${order.customerName}!</h1><p>O status do seu pedido <strong>${order.orderNumber}</strong> foi atualizado para: <strong>${input.status}</strong>.</p><p>Obrigado por comprar na Morásio Digital!</p>`,
+              });
+            } catch (emailError) {
+              console.error("Erro ao enviar email de atualização de status:", emailError);
+            }
+          }
           
           return { success: true };
         }),
     }),
   }),
 
-  // Notifications
-  notifications: router({
-    getByOrderId: publicProcedure
-      .input(z.number())
-      .query(async ({ input }) => {
-        const { getNotificationsByOrderId } = await import("./db");
-        return getNotificationsByOrderId(input);
-      }),
-    
-    getByUserId: protectedProcedure
-      .query(async ({ ctx }) => {
-        const { getNotificationsByUserId } = await import("./db");
-        return getNotificationsByUserId(ctx.user.id);
-      }),
-    
-    markAsRead: protectedProcedure
-      .input(z.number())
-      .mutation(async ({ input }) => {
-        const { markNotificationAsRead } = await import("./db");
-        return markNotificationAsRead(input);
-      }),
-  }),
-
-  apiConfig: router({
-    getAll: protectedProcedure.query(async ({ ctx }) => {
-      if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-      const { getAllApiConfigurations } = await import("./db");
-      return getAllApiConfigurations();
-    }),
-    
-    getByProvider: protectedProcedure
-      .input(z.string())
-      .query(async ({ input, ctx }) => {
-        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-        const { getApiConfiguration } = await import("./db");
-        return getApiConfiguration(input);
-      }),
-    
-    updateWhatsApp: protectedProcedure
-      .input(z.object({
-        accountId: z.string().optional(),
-        phoneNumberId: z.string().optional(),
-        accessToken: z.string().optional(),
-        isActive: z.number().optional(),
-      }))
-      .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-        const { createOrUpdateApiConfiguration } = await import("./db");
-        return createOrUpdateApiConfiguration("whatsapp", input);
-      }),
-  }),
   chat: router({
     sendMessage: publicProcedure
       .input(z.object({
         message: z.string(),
+        history: z.array(z.object({
+          role: z.enum(["user", "assistant"]),
+          content: z.string(),
+        })).optional(),
       }))
       .mutation(async ({ input }) => {
-               const { invokeLLM, Tool } = await import("./_core/llm");
+        const { invokeLLM } = await import("./_core/llm");
+type Tool = any; // Definir Tool como any para evitar problemas de importação de tipo
         const { getActiveProducts, getActiveBanners, getDb } = await import("./db");
 
-        // 1. Ferramenta para buscar metadados/informações do site
+        // 1. Ferramenta para buscar metadados do site
         const searchSiteMetadata: Tool = {
           type: "function",
           function: {
             name: "search_site_metadata",
-            description: "Busca informações atualizadas sobre produtos ativos, banners promocionais e políticas da loja para responder perguntas do cliente. Use esta ferramenta antes de responder a perguntas sobre produtos, promoções ou políticas.",
+            description: "Busca informações sobre produtos, banners promocionais, políticas de devolução, prazos de entrega e métodos de pagamento. Use esta ferramenta para responder a perguntas gerais sobre o site.",
             parameters: {
               type: "object",
               properties: {
@@ -926,11 +662,8 @@ export const appRouter = router({
           }
         };
 
-
-
-
-
-        // 3. Implementação das        const availableTools: Record<string, (args: any) => Promise<string>> = {
+        // 3. Implementação das funções de ferramentas
+        const availableTools: Record<string, (args: any) => Promise<string>> = {
           search_site_metadata: async ({ query }: { query: string }) => {
             const products = await getActiveProducts();
             const banners = await getActiveBanners();
@@ -957,69 +690,9 @@ export const appRouter = router({
               result += "Nenhum banner promocional ativo encontrado.\n";
             }
             
-            return result;
-          },
-          
-          search_blog_posts: async ({ query }: { query: string }) => {
-            const db = await getDb();
-            if (!db) return "Não foi possível acessar o banco de dados.";
-            
-            const { blogPosts } = await import("../drizzle/schema");
-            const { desc, eq } = await import("drizzle-orm");
-            
-            // Buscar posts publicados recentes
-            const posts = await db.select().from(blogPosts)
-              .where(eq(blogPosts.isPublished, 1))
-              .orderBy(desc(blogPosts.createdAt))
-              .limit(5);
-            
-            let result = "Posts Recentes do Blog:\n\n";
-            
-            if (posts.length > 0) {
-              posts.forEach(post => {
-                result += `- ${post.title}\n`;
-                if (post.excerpt) result += `  ${post.excerpt}\n`;
-                if (post.category) result += `  Categoria: ${post.category}\n`;
-                result += `  Autor: ${post.author || 'Morásio Digital'}\n\n`;
-              });
-            } else {
-              result += "Nenhum post publicado encontrado.\n";
-            }
-            
-            return result;
-          }
-        };amos devoluções para produtos digitais. Para outros produtos, entre em contato em até 7 dias.\n";
+            result += "- Política de Devolução: Não aceitamos devoluções para produtos digitais. Para outros produtos, entre em contato em até 7 dias.\n";
             result += "- Prazos de Entrega: Produtos digitais são entregues em até 1 hora após a confirmação do pagamento. Outros produtos, 2-5 dias úteis.\n";
             result += "- Métodos de Pagamento: Express, PayPay AO, Unitel Money, IBAN (BAI e BFA), Presencial.\n";
-
-            return result;
-          },
-          
-          search_blog_posts: async ({ query }: { query: string }) => {
-            const db = await getDb();
-            if (!db) return "Não foi possível acessar o banco de dados.";
-            
-            const { blogPosts } = await import("../drizzle/schema");
-            const { desc, eq } = await import("drizzle-orm");
-            
-            // Buscar posts publicados recentes
-            const posts = await db.select().from(blogPosts)
-              .where(eq(blogPosts.isPublished, 1))
-              .orderBy(desc(blogPosts.createdAt))
-              .limit(5);
-            
-            let result = "Posts Recentes do Blog:\n\n";
-            
-            if (posts.length > 0) {
-              posts.forEach(post => {
-                result += `- ${post.title}\n`;
-                if (post.excerpt) result += `  ${post.excerpt}\n`;
-                if (post.category) result += `  Categoria: ${post.category}\n`;
-                result += `  Autor: ${post.author || 'Morásio Digital'}\n\n`;
-              });
-            } else {
-              result += "Nenhum post publicado encontrado.\n";
-            }
             
             return result;
           },
@@ -1444,12 +1117,9 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
         const { blogPosts } = await import("../drizzle/schema");
         const { eq } = await import("drizzle-orm");
         const db = await getDb();
-        if (!db) return { success: false };
+        if (!db) throw new Error("Database not available");
         
-        await db.update(blogPosts)
-          .set({ viewCount: input.viewCount })
-          .where(eq(blogPosts.id, input.id));
-        
+        await db.update(blogPosts).set({ viewCount: input.viewCount }).where(eq(blogPosts.id, input.id));
         return { success: true };
       }),
 
@@ -1464,339 +1134,12 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
         const { blogPosts } = await import("../drizzle/schema");
         const { eq } = await import("drizzle-orm");
         const db = await getDb();
-        if (!db) return { success: false };
+        if (!db) throw new Error("Database not available");
         
-        await db.update(blogPosts)
-          .set({ likeCount: input.likeCount })
-          .where(eq(blogPosts.id, input.id));
-        
+        await db.update(blogPosts).set({ likeCount: input.likeCount }).where(eq(blogPosts.id, input.id));
         return { success: true };
       }),
-
-    createComment: publicProcedure
-      .input(z.object({
-        postId: z.number(),
-        authorName: z.string().min(2),
-        authorEmail: z.string().email(),
-        content: z.string().min(1),
-      }))
-      .mutation(async ({ input }) => {
-        const { getDb } = await import("./db");
-        const { blogComments } = await import("../drizzle/schema");
-        const db = await getDb();
-        if (!db) return { success: false };
-        
-        await db.insert(blogComments).values({
-          postId: input.postId,
-          authorName: input.authorName,
-          authorEmail: input.authorEmail,
-          content: input.content,
-          isApproved: 0,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        });
-        
-        return { success: true, message: "Comentario enviado para aprovacao!" };
-      }),
-
-    createCommentAsAdmin: protectedProcedure
-      .input(z.object({
-        postId: z.number(),
-        authorName: z.string().min(2),
-        authorEmail: z.string().email(),
-        content: z.string().min(1),
-      }))
-      .mutation(async ({ input, ctx }) => {
-        if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
-        const { getDb } = await import("./db");
-        const { blogComments } = await import("../drizzle/schema");
-        const db = await getDb();
-        if (!db) return { success: false };
-        
-        await db.insert(blogComments).values({
-          postId: input.postId,
-          authorName: input.authorName,
-          authorEmail: input.authorEmail,
-          content: input.content,
-          isApproved: 1,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        });
-        
-        return { success: true, message: "Comentario criado e aprovado!" };
-      }),
-
-    getComments: publicProcedure
-      .input(z.object({ postId: z.number() }))
-      .query(async ({ input }) => {
-        const { getDb } = await import("./db");
-        const { blogComments, blogCommentReplies } = await import("../drizzle/schema");
-        const { eq, and } = await import("drizzle-orm");
-        const db = await getDb();
-        if (!db) return [];
-        
-        const comments = await db.select().from(blogComments)
-          .where(and(
-            eq(blogComments.postId, input.postId),
-            eq(blogComments.isApproved, 1)
-          ));
-        
-        const commentsWithReplies = await Promise.all(
-          comments.map(async (comment) => {
-            const replies = await db.select().from(blogCommentReplies)
-              .where(eq(blogCommentReplies.commentId, comment.id));
-            return { ...comment, replies };
-          })
-        );
-        
-        return commentsWithReplies;
-      }),
-
-    getAllComments: protectedProcedure
-      .query(async ({ ctx }) => {
-        if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
-        const { getDb } = await import("./db");
-        const { blogComments } = await import("../drizzle/schema");
-        const { eq } = await import("drizzle-orm");
-        const db = await getDb();
-        if (!db) return [];
-        
-        return db.select().from(blogComments);
-      }),
-
-    approveComment: protectedProcedure
-      .input(z.number())
-      .mutation(async ({ input, ctx }) => {
-        if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
-        const { getDb } = await import("./db");
-        const { blogComments } = await import("../drizzle/schema");
-        const { eq } = await import("drizzle-orm");
-        const db = await getDb();
-        if (!db) return { success: false };
-        
-        await db.update(blogComments)
-          .set({ isApproved: 1 })
-          .where(eq(blogComments.id, input));
-        
-        return { success: true };
-      }),
-
-    deleteComment: protectedProcedure
-      .input(z.number())
-      .mutation(async ({ input, ctx }) => {
-        if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
-        const { getDb } = await import("./db");
-        const { blogComments } = await import("../drizzle/schema");
-        const { eq } = await import("drizzle-orm");
-        const db = await getDb();
-        if (!db) return { success: false };
-        
-        await db.delete(blogComments).where(eq(blogComments.id, input));
-        
-        return { success: true };
-      }),
-
-    getCommentsByStatus: protectedProcedure
-      .input(z.object({ status: z.enum(["pending", "approved", "all"]) }))
-      .query(async ({ input, ctx }) => {
-        if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
-        const { getDb } = await import("./db");
-        const { blogComments } = await import("../drizzle/schema");
-        const { eq } = await import("drizzle-orm");
-        const db = await getDb();
-        if (!db) return [];
-        
-        if (input.status === "pending") {
-          return db.select().from(blogComments).where(eq(blogComments.isApproved, 0));
-        } else if (input.status === "approved") {
-          return db.select().from(blogComments).where(eq(blogComments.isApproved, 1));
-        }
-        return db.select().from(blogComments);
-      }),
-
-    approveCommentsBatch: protectedProcedure
-      .input(z.object({ ids: z.array(z.number()) }))
-      .mutation(async ({ input, ctx }) => {
-        if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
-        const { getDb } = await import("./db");
-        const { blogComments } = await import("../drizzle/schema");
-        const { inArray } = await import("drizzle-orm");
-        const db = await getDb();
-        if (!db) return { success: false };
-        
-        await db.update(blogComments)
-          .set({ isApproved: 1 })
-          .where(inArray(blogComments.id, input.ids));
-        
-        return { success: true };
-      }),
-
-    deleteCommentsBatch: protectedProcedure
-      .input(z.object({ ids: z.array(z.number()) }))
-      .mutation(async ({ input, ctx }) => {
-        if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
-        const { getDb } = await import("./db");
-        const { blogComments } = await import("../drizzle/schema");
-        const { inArray } = await import("drizzle-orm");
-        const db = await getDb();
-        if (!db) return { success: false };
-        
-        await db.delete(blogComments).where(inArray(blogComments.id, input.ids));
-        
-        return { success: true };
-      }),
-
-    createReply: protectedProcedure
-      .input(z.object({
-        commentId: z.number(),
-        authorName: z.string().min(2),
-        authorEmail: z.string().email(),
-        content: z.string().min(1),
-      }))
-      .mutation(async ({ input, ctx }) => {
-        if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
-        const { getDb } = await import("./db");
-        const { blogCommentReplies } = await import("../drizzle/schema");
-        const db = await getDb();
-        if (!db) return { success: false };
-        
-        await db.insert(blogCommentReplies).values({
-          commentId: input.commentId,
-          authorName: input.authorName,
-          authorEmail: input.authorEmail,
-          content: input.content,
-          isApproved: 1,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        });
-        
-        return { success: true };
-      }),
-
-    getReplies: publicProcedure
-      .input(z.number())
-      .query(async ({ input }) => {
-        const { getDb } = await import("./db");
-        const { blogCommentReplies } = await import("../drizzle/schema");
-        const { eq } = await import("drizzle-orm");
-        const db = await getDb();
-        if (!db) return [];
-        
-        return db.select().from(blogCommentReplies)
-          .where(eq(blogCommentReplies.commentId, input));
-      }),
-
-    deleteReply: protectedProcedure
-      .input(z.number())
-      .mutation(async ({ input, ctx }) => {
-        if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
-        const { getDb } = await import("./db");
-        const { blogCommentReplies } = await import("../drizzle/schema");
-        const { eq } = await import("drizzle-orm");
-        const db = await getDb();
-        if (!db) return { success: false };
-        
-        await db.delete(blogCommentReplies).where(eq(blogCommentReplies.id, input));
-        
-        return { success: true };
-      }),
-
-    addReaction: publicProcedure
-      .input(z.object({
-        commentId: z.number().optional(),
-        replyId: z.number().optional(),
-        reactionType: z.enum(["like", "love", "haha", "wow", "sad"]),
-      }))
-      .mutation(async ({ input }) => {
-        const { getDb } = await import("./db");
-        const { blogCommentReactions } = await import("../drizzle/schema");
-        const db = await getDb();
-        if (!db) return { success: false };
-        
-        await db.insert(blogCommentReactions).values({
-          commentId: input.commentId || null,
-          replyId: input.replyId || 0,
-          reactionType: input.reactionType,
-          createdAt: new Date(),
-        } as any);
-        
-        return { success: true };
-      }),
-
-    getReactions: publicProcedure
-      .input(z.object({
-        commentId: z.number().optional(),
-        replyId: z.number().optional(),
-      }))
-      .query(async ({ input }) => {
-        const { getDb } = await import("./db");
-        const { blogCommentReactions } = await import("../drizzle/schema");
-        const { eq, and } = await import("drizzle-orm");
-        const db = await getDb();
-        if (!db) return {};
-        
-        const reactions = await db.select().from(blogCommentReactions);
-        const filtered = reactions.filter(r => {
-          if (input.commentId && r.commentId === input.commentId) return true;
-          if (input.replyId && r.replyId === input.replyId) return true;
-          return false;
-        });
-        
-        const reactionCounts = {
-          like: 0,
-          love: 0,
-          haha: 0,
-          wow: 0,
-          sad: 0,
-        };
-        
-        filtered.forEach((reaction) => {
-          if (reaction.reactionType in reactionCounts) {
-            reactionCounts[reaction.reactionType as keyof typeof reactionCounts]++;
-          }
-        });
-        
-        return reactionCounts;
-      }),
-  }),
-
-  upload: router({
-    uploadImage: protectedProcedure
-      .input(z.object({
-        file: z.instanceof(Uint8Array),
-        filename: z.string(),
-      }))
-      .mutation(async ({ input }) => {
-        const { storagePut } = await import("../server/storage");
-        const fileKey = `blog-images/${Date.now()}-${input.filename}`;
-        const { url } = await storagePut(fileKey, Buffer.from(input.file), "image/jpeg");
-        return { url };
-      }),
-
-    uploadAvatar: protectedProcedure
-      .input(z.object({
-        file: z.instanceof(Uint8Array),
-        filename: z.string(),
-      }))
-      .mutation(async ({ input, ctx }) => {
-        const { storagePut } = await import("../server/storage");
-        const { updateUser } = await import("./db");
-        const fileKey = `avatars/${ctx.user.id}-${Date.now()}-${input.filename}`;
-        const { url } = await storagePut(fileKey, Buffer.from(input.file), "image/jpeg");
-        await updateUser(ctx.user.id, { avatarUrl: url });
-        return { url };
-      })
-  }),
-
-  settings: router({
-    getSocialLinks: publicProcedure.query(async () => {
-      return {
-        facebook: "",
-        instagram: "",
-        twitter: "",
-        youtube: "",
-      };
-    }),
   }),
 });
+
 export type AppRouter = typeof appRouter;
