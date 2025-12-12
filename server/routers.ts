@@ -885,7 +885,7 @@ export const appRouter = router({
         message: z.string(),
       }))
       .mutation(async ({ input }) => {
-        const { invokeLLM, Tool } = await import("./_core/llm");
+               const { invokeLLM, Tool } = await import("./_core/llm");
         const { getActiveProducts, getActiveBanners, getDb } = await import("./db");
 
         // 1. Ferramenta para buscar metadados/informações do site
@@ -926,8 +926,11 @@ export const appRouter = router({
           }
         };
 
-        // 3. Implementação das funções de ferramentas
-        const availableTools: Record<string, (args: any) => Promise<string>> = {
+
+
+
+
+        // 3. Implementação das        const availableTools: Record<string, (args: any) => Promise<string>> = {
           search_site_metadata: async ({ query }: { query: string }) => {
             const products = await getActiveProducts();
             const banners = await getActiveBanners();
@@ -943,21 +946,81 @@ export const appRouter = router({
             } else {
               result += "Nenhum produto ativo encontrado.\n";
             }
-
-            result += "\nBanners Promocionais Ativos:\n";
+            
+            result += "\nBanners Promocionais:\n";
             if (banners.length > 0) {
-              banners.forEach(b => {
-                result += `- ${b.title}: ${b.description || 'Sem descrição'}\n`;
+              banners.slice(0, 3).forEach(b => {
+                result += `- ${b.title} (Link: ${b.link})\n`;
               });
+              if (banners.length > 3) result += `...e mais ${banners.length - 3} banners.\n`;
             } else {
               result += "Nenhum banner promocional ativo encontrado.\n";
             }
-
-            result += "\nPolíticas da Loja (Informações estáticas):\n";
-            result += "- Política de Devolução: Não aceitamos devoluções para produtos digitais. Para outros produtos, entre em contato em até 7 dias.\n";
+            
+            return result;
+          },
+          
+          search_blog_posts: async ({ query }: { query: string }) => {
+            const db = await getDb();
+            if (!db) return "Não foi possível acessar o banco de dados.";
+            
+            const { blogPosts } = await import("../drizzle/schema");
+            const { desc, eq } = await import("drizzle-orm");
+            
+            // Buscar posts publicados recentes
+            const posts = await db.select().from(blogPosts)
+              .where(eq(blogPosts.isPublished, 1))
+              .orderBy(desc(blogPosts.createdAt))
+              .limit(5);
+            
+            let result = "Posts Recentes do Blog:\n\n";
+            
+            if (posts.length > 0) {
+              posts.forEach(post => {
+                result += `- ${post.title}\n`;
+                if (post.excerpt) result += `  ${post.excerpt}\n`;
+                if (post.category) result += `  Categoria: ${post.category}\n`;
+                result += `  Autor: ${post.author || 'Morásio Digital'}\n\n`;
+              });
+            } else {
+              result += "Nenhum post publicado encontrado.\n";
+            }
+            
+            return result;
+          }
+        };amos devoluções para produtos digitais. Para outros produtos, entre em contato em até 7 dias.\n";
             result += "- Prazos de Entrega: Produtos digitais são entregues em até 1 hora após a confirmação do pagamento. Outros produtos, 2-5 dias úteis.\n";
             result += "- Métodos de Pagamento: Express, PayPay AO, Unitel Money, IBAN (BAI e BFA), Presencial.\n";
 
+            return result;
+          },
+          
+          search_blog_posts: async ({ query }: { query: string }) => {
+            const db = await getDb();
+            if (!db) return "Não foi possível acessar o banco de dados.";
+            
+            const { blogPosts } = await import("../drizzle/schema");
+            const { desc, eq } = await import("drizzle-orm");
+            
+            // Buscar posts publicados recentes
+            const posts = await db.select().from(blogPosts)
+              .where(eq(blogPosts.isPublished, 1))
+              .orderBy(desc(blogPosts.createdAt))
+              .limit(5);
+            
+            let result = "Posts Recentes do Blog:\n\n";
+            
+            if (posts.length > 0) {
+              posts.forEach(post => {
+                result += `- ${post.title}\n`;
+                if (post.excerpt) result += `  ${post.excerpt}\n`;
+                if (post.category) result += `  Categoria: ${post.category}\n`;
+                result += `  Autor: ${post.author || 'Morásio Digital'}\n\n`;
+              });
+            } else {
+              result += "Nenhum post publicado encontrado.\n";
+            }
+            
             return result;
           },
           

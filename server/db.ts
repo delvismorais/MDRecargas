@@ -185,6 +185,7 @@ export async function getOrderWithItems(orderId: number) {
   const db = await getDb();
   if (!db) return null;
   const { orders, orderItems } = await import("../drizzle/schema");
+  const { eq } = await import("drizzle-orm");
   
   const order = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
   if (order.length === 0) return null;
@@ -201,6 +202,7 @@ export async function getOrderByNumberWithItems(orderNumber: string) {
   const db = await getDb();
   if (!db) return null;
   const { orders, orderItems } = await import("../drizzle/schema");
+  const { eq } = await import("drizzle-orm");
   
   const order = await db.select().from(orders).where(eq(orders.orderNumber, orderNumber)).limit(1);
   if (order.length === 0) return null;
@@ -327,7 +329,7 @@ export async function getUserOrders(userId: number) {
   const db = await getDb();
   if (!db) return [];
   const { orders, orderItems } = await import("../drizzle/schema");
-  const { desc } = await import("drizzle-orm");
+  const { desc, eq } = await import("drizzle-orm");
   
   const userOrders = await db.select().from(orders).where(eq(orders.userId, userId)).orderBy(desc(orders.createdAt));
   
