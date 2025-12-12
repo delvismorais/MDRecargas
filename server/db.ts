@@ -18,6 +18,15 @@ export async function getDb() {
   return _db;
 }
 
+export async function updatePoints(userId: number, points: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const { users } = await import("../drizzle/schema");
+  const { eq, sql } = await import("drizzle-orm");
+  
+  return db.update(users).set({ points: sql`${users.points} + ${points}` }).where(eq(users.id, userId));
+}
+
 export async function upsertUser(user: InsertUser): Promise<void> {
   if (!user.openId) {
     throw new Error("User openId is required for upsert");

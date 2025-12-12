@@ -21,6 +21,7 @@ export const users = mysqlTable("users", {
   password: text("password"), // Hashed password for local auth
   loginMethod: varchar("loginMethod", { length: 64 }),
   role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
+  points: int("points").default(0).notNull(), // Novo campo para o sistema de pontos
   deliveryAddress: text("deliveryAddress"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

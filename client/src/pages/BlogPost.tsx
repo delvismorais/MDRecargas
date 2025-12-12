@@ -2,6 +2,7 @@ import { Link, useParams } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { useEffect } from "react";
 import { ArrowLeft, Calendar, User, Eye } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -14,6 +15,40 @@ import ShareButtons from "@/components/ShareButtons";
 export default function BlogPost() {
   const { slug } = useParams<{ slug: string }>();
   const { data: post, isLoading, error } = trpc.blog.getBySlug.useQuery(slug || "");
+
+  useEffect(() => {
+    if (post) {
+      document.title = `${post.title} - Blog Morasio Digital`;
+      
+      // Atualizar meta tags para SEO e Open Graph (para compartilhamento)
+      const description = post.shortDescription || post.content.substring(0, 150) + '...';
+      const imageUrl = post.imageUrl || '';
+      const url = window.location.href;
+
+      // Helper function to create/update meta tags
+      const updateMeta = (property: string, content: string, isOg: boolean = false) => {
+        const selector = isOg ? `meta[property="${property}"]` : `meta[name="${property}"]`;
+        let meta = document.querySelector(selector);
+        if (!meta) {
+          meta = document.createElement('meta');
+          meta.setAttribute(isOg ? 'property' : 'name', property);
+          document.head.appendChild(meta);
+        }
+        meta.setAttribute('content', content);
+      };
+
+      updateMeta('description', description);
+      updateMeta('og:title', post.title, true);
+      updateMeta('og:description', description, true);
+      updateMeta('og:url', url, true);
+      updateMeta('og:type', 'article', true);
+      if (imageUrl) {
+        updateMeta('og:image', imageUrl, true);
+      }
+    } else {
+      document.title = "Blog - Morasio Digital";
+    }
+  }, [post]);
 
   if (isLoading) {
     return (

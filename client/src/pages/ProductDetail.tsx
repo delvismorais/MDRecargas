@@ -9,6 +9,7 @@ import { formatPrice } from "@/const";
 import { useCart } from "@/contexts/CartContext";
 import { ArrowLeft, ShoppingCart, Star, Check } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useEffect } from "react";
 import { toast } from "sonner";
 
 export default function ProductDetail() {
@@ -18,6 +19,40 @@ export default function ProductDetail() {
   
   const { data: product, isLoading } = trpc.products.getBySlug.useQuery(slug || "");
   const { data: category } = trpc.categories.list.useQuery();
+
+  useEffect(() => {
+    if (product) {
+      document.title = `${product.name} - Morasio Digital`;
+      
+      // Atualizar meta tags para SEO e Open Graph (para compartilhamento)
+      const description = product.shortDescription || product.description || `Compre ${product.name} na Morasio Digital.`;
+      const imageUrl = product.imageUrl || '';
+      const url = window.location.href;
+
+      // Helper function to create/update meta tags
+      const updateMeta = (property: string, content: string, isOg: boolean = false) => {
+        const selector = isOg ? `meta[property="${property}"]` : `meta[name="${property}"]`;
+        let meta = document.querySelector(selector);
+        if (!meta) {
+          meta = document.createElement('meta');
+          meta.setAttribute(isOg ? 'property' : 'name', property);
+          document.head.appendChild(meta);
+        }
+        meta.setAttribute('content', content);
+      };
+
+      updateMeta('description', description);
+      updateMeta('og:title', product.name, true);
+      updateMeta('og:description', description, true);
+      updateMeta('og:url', url, true);
+      updateMeta('og:type', 'product', true);
+      if (imageUrl) {
+        updateMeta('og:image', imageUrl, true);
+      }
+    } else {
+      document.title = "Detalhes do Produto - Morasio Digital";
+    }
+  }, [product]);
 
   const handleAddToCart = () => {
     if (!product) return;

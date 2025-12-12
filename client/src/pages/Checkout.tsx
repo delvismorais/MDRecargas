@@ -30,6 +30,7 @@ export default function Checkout() {
     customerPhone: "",
     paymentMethod: "express" as PaymentMethod,
     notes: "",
+    usePoints: 0, // Novo campo para resgate de pontos
   });
 
   const [gameDataByProduct, setGameDataByProduct] = useState<Record<number, { playerId: string; playerNickname: string }>>({});
@@ -146,6 +147,7 @@ export default function Checkout() {
         notes: formData.notes || undefined,
         proofUrl: proofUrl,
         items: orderItems,
+        usePoints: formData.usePoints, // Adicionar pontos a serem usados
       });
 
       const orderNumberDisplay = result.orderNumber;
@@ -418,10 +420,33 @@ export default function Checkout() {
                     <p className="font-medium">{formatPrice(item.productPrice * item.quantity)}</p>
                   </div>
                 ))}
+                {user && user.points > 0 && (
+                  <div className="space-y-2 border p-3 rounded-lg">
+                    <Label htmlFor="usePoints">Usar Pontos de Fidelidade ({user.points} disponíveis)</Label>
+                    <Input
+                      id="usePoints"
+                      type="number"
+                      min={0}
+                      max={user.points}
+                      value={formData.usePoints}
+                      onChange={(e) => {
+                        const value = parseInt(e.target.value);
+                        setFormData({ ...formData, usePoints: Math.min(user.points, Math.max(0, value)) });
+                      }}
+                      placeholder="Pontos a usar"
+                    />
+                    {formData.usePoints > 0 && (
+                      <div className="flex justify-between text-sm text-green-600">
+                        <span>Desconto de Pontos</span>
+                        <span>- {formatPrice(formData.usePoints * 100)}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
                 <div className="border-t pt-4">
                   <div className="flex justify-between text-lg font-bold">
-                    <span>Total</span>
-                    <span className="text-primary">{formatPrice(totalAmount)}</span>
+                    <span>Total Final</span>
+                    <span className="text-primary">{formatPrice(totalAmount - (formData.usePoints * 100))}</span>
                   </div>
                 </div>
               </CardContent>

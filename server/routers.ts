@@ -317,6 +317,7 @@ export const appRouter = router({
         paymentMethod: z.enum(["express", "paypay", "unitel", "iban_bai", "iban_bfa", "presencial", "whatsapp"]),
         notes: z.string().optional(),
         proofUrl: z.string().optional(),
+        usePoints: z.number().optional(), // Novo campo para resgate de pontos
         items: z.array(z.object({
           playerId: z.string(),
           playerNickname: z.string().optional(),
@@ -334,11 +335,22 @@ export const appRouter = router({
         if (!db) throw new Error("Database not available");
 
         const orderNumber = `MD${Date.now()}${Math.floor(Math.random() * 1000)}`;
-        const totalAmount = input.items.reduce((acc, item) => acc + item.productPrice * item.quantity, 0);
+        let totalAmount = input.items.reduce((acc, item) => acc + item.productPrice * item.quantity, 0);
+        const pointsToUse = input.usePoints || 0;
+        
+        if (pointsToUse > 0 && ctx.user?.id) {
+          // 1 ponto = 1 Kz (assumindo que o preço é em centavos, 100 pontos = 1 Kz)
+          const discountAmount = pointsToUse * 100; 
+          totalAmount = Math.max(0, totalAmount - discountAmount);
+          
+          // Deduzir pontos do usuário
+          const { updatePoints } = await import("./db");
+          await updatePoints(ctx.user.id, -pointsToUse); // Deduzir pontos
+        }
 
         try {
-          await db.transaction(async (tx) => {
-            const orderResult = await createOrder({
+	          await db.transaction(async (tx) => {
+	            const orderResult = await createOrder({
               orderNumber,
               userId: ctx.user?.id ?? null,
               customerName: input.customerName,
@@ -354,9 +366,9 @@ export const appRouter = router({
             const order = await getOrderByNumber(orderNumber, tx);
             if (!order) throw new Error("Failed to create order in transaction");
 
-            for (const item of input.items) {
-              await createOrderItem({
-                orderId: order.id,
+	            for (const item of input.items) {
+	              await createOrderItem({
+	                orderId: order.id,
                 productId: item.productId,
                 productName: item.productName,
                 productPrice: item.productPrice,
@@ -365,10 +377,17 @@ export const appRouter = router({
                 playerId: item.playerId,
                 playerNickname: item.playerNickname || null,
               }, tx);
-            }
-          });
-
-          // Notifications after successful transaction
+	            }
+	
+	            // Acumular pontos (1 ponto a cada 100 Kz)
+	            if (ctx.user?.id) {
+	              const pointsToEarn = Math.floor(totalAmount / 10000); // 10000 Kz = 100.00 Kz (assumindo que o preço é em centavos)
+	              const { updatePoints } = await import("./db");
+	              await updatePoints(ctx.user.id, pointsToEarn);
+	            }
+	          });
+	
+	          // Notifications after successful transaction
           const paymentMethodNames: Record<string, string> = {
             express: "Express",
             paypay: "PayPay AO",
