@@ -291,13 +291,6 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     return toInvokeResult(response);
   } catch (error) {
     console.error("Gemini LLM invoke failed:", error);
-    
-    // Tratamento para chave de API inválida ou erro de conexão
-    throw new Error(`Falha na invocação do LLM: ${error instanceof Error ? error.message : String(error)}`);
-            }],
-        };
-    }
-
     throw new Error(`Gemini LLM invoke failed: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
