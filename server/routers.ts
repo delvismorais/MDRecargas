@@ -586,13 +586,13 @@ export const appRouter = router({
         }))
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-          const { updateOrderStatus, getOrderById } = await import("./db");
+          const { updateOrderStatus, getOrderWithItems } = await import("./db");
           const { sendEmail } = await import("./_core/email");
           
           await updateOrderStatus(input.orderId, input.status);
           
           // Notify customer of status change
-          const order = await getOrderById(input.orderId);
+          const order = await getOrderWithItems(input.orderId);
           if (order && order.customerEmail) {
             try {
               sendEmail({
