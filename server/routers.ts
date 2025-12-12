@@ -280,7 +280,7 @@ export const appRouter = router({
           };
           
           try {
-            await notifyOwner({
+            notifyOwner({
               title: `Novo Pedido: ${orderNumber}`,
               content: `Cliente: ${input.customerName}\nJogo: ${input.gameName}\nProduto: ${input.productName}\nPreço: ${(input.totalAmount / 100).toFixed(2)} Kz\nID: ${input.playerId}\nNickname: ${input.playerNickname || "N/A"}\nMétodo de Pagamento: ${paymentMethodNames[input.paymentMethod]}\nTelefone: ${input.customerPhone}`,
             });
@@ -292,7 +292,7 @@ export const appRouter = router({
           if (input.customerEmail) {
             try {
               const { sendEmail } = await import("./_core/email");
-              await sendEmail({
+              sendEmail({
                 to: input.customerEmail,
                 subject: `Pedido Confirmado - ${orderNumber}`,
                 html: `<h1>Olá, ${input.customerName}!</h1><p>Seu pedido <strong>${orderNumber}</strong> foi recebido e está sendo processado.</p><p><strong>Detalhes do Pedido:</strong></p><ul><li>Produto: ${input.productName}</li><li>Jogo: ${input.gameName}</li><li>ID do Jogador: ${input.playerId}</li><li>Valor Total: ${(input.totalAmount / 100).toFixed(2)} Kz</li></ul><p>Você pode acompanhar o status do seu pedido em nosso site.</p><p>Obrigado por comprar na Morásio Digital!</p>`,
@@ -382,7 +382,7 @@ export const appRouter = router({
           const itemsSummary = input.items.map(item => `- ${item.productName} (x${item.quantity}) - ${item.gameName}`).join("\n");
 
           try {
-            await notifyOwner({
+            notifyOwner({
               title: `Novo Pedido em Lote: ${orderNumber}`,
               content: `Cliente: ${input.customerName}\nTelefone: ${input.customerPhone}\nItens:\n${itemsSummary}\n\nValor Total: ${(totalAmount / 100).toFixed(2)} Kz\nMétodo de Pagamento: ${paymentMethodNames[input.paymentMethod]}`,
             });
@@ -393,7 +393,7 @@ export const appRouter = router({
           if (input.customerEmail) {
             try {
               const { sendEmail } = await import("./_core/email");
-              await sendEmail({
+              sendEmail({
                 to: input.customerEmail,
                 subject: `Pedido Confirmado - ${orderNumber}`,
                 html: `<h1>Olá, ${input.customerName}!</h1><p>Seu pedido <strong>${orderNumber}</strong> foi recebido e está sendo processado.</p><p><strong>Detalhes do Pedido:</strong></p><ul>${input.items.map(item => `<li>${item.productName} (x${item.quantity}) - ${item.gameName}</li>`).join("")}</ul><p>Valor Total: ${(totalAmount / 100).toFixed(2)} Kz</p><p>Você pode acompanhar o status do seu pedido em nosso site.</p><p>Obrigado por comprar na Morásio Digital!</p>`,
@@ -595,7 +595,7 @@ export const appRouter = router({
           const order = await getOrderById(input.orderId);
           if (order && order.customerEmail) {
             try {
-              await sendEmail({
+              sendEmail({
                 to: order.customerEmail,
                 subject: `Atualização do Pedido - ${order.orderNumber}`,
                 html: `<h1>Olá, ${order.customerName}!</h1><p>O status do seu pedido <strong>${order.orderNumber}</strong> foi atualizado para: <strong>${input.status}</strong>.</p><p>Obrigado por comprar na Morásio Digital!</p>`,
@@ -807,7 +807,7 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
         const { notifyOwner } = await import("./_core/notification");
         
         try {
-          await notifyOwner({
+          notifyOwner({
             title: `Nova mensagem de suporte de ${input.name}`,
             content: `Email: ${input.email}\nTelefone: ${input.phone || "Não informado"}\nAssunto: ${input.subject || "Sem assunto"}\n\nMensagem:\n${input.message}`,
           });
