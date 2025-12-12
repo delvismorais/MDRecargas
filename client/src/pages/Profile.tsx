@@ -35,6 +35,18 @@ export default function Profile() {
   const [avatarUrl, setAvatarUrl] = useState((user as any)?.avatarUrl || "");
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const uploadAvatarMutation = trpc.upload.uploadAvatar.useMutation();
+  const [showGameDataForm, setShowGameDataForm] = useState(false);
+  const [gameDataForm, setGameDataForm] = useState({
+    gameType: "",
+    gameId: "",
+    gameNickname: "",
+  });
+
+  useEffect(() => {
+    if (profileQuery.data?.avatarUrl) {
+      setAvatarUrl(profileQuery.data.avatarUrl);
+    }
+  }, [profileQuery.data]);
 
   if (loading) {
     return (
@@ -67,6 +79,22 @@ export default function Profile() {
       gameDataQuery.refetch();
     } catch (error: any) {
       toast.error(error.message || "Erro ao remover dados");
+    }
+  };
+
+  const handleAddGameData = async () => {
+    try {
+      if (!gameDataForm.gameType || !gameDataForm.gameId) {
+        toast.error("Preencha o tipo de jogo e o ID");
+        return;
+      }
+      await addGameDataMutation.mutateAsync(gameDataForm);
+      toast.success("Dados de jogo adicionados!");
+      setShowGameDataForm(false);
+      setGameDataForm({ gameType: "", gameId: "", gameNickname: "" });
+      gameDataQuery.refetch();
+    } catch (error: any) {
+      toast.error(error.message || "Erro ao adicionar dados");
     }
   };
 
@@ -285,16 +313,18 @@ export default function Profile() {
                                 try {
                                   if (avatarFile) {
                                     const buffer = await avatarFile.arrayBuffer();
-                                    await uploadAvatarMutation.mutateAsync({
+                                    const result = await uploadAvatarMutation.mutateAsync({
                                       file: new Uint8Array(buffer) as any,
                                       filename: avatarFile.name,
                                     });
+                                    setAvatarUrl(result.url);
                                   } else if (avatarUrl && !avatarUrl.startsWith('data:')) {
                                     await updateAvatarMutation.mutateAsync({ avatarUrl });
                                   }
                                   toast.success("Foto de perfil atualizada!");
                                   setAvatarEditMode(false);
                                   setAvatarFile(null);
+                                  profileQuery.refetch();
                                 } catch (error: any) {
                                   toast.error(error.message || "Erro ao atualizar foto");
                                 }
@@ -356,10 +386,51 @@ export default function Profile() {
                     <p className="text-slate-600">Nenhum dado de jogo configurado</p>
                   )}
                   
-                  <Button className="w-full" variant="outline">
-                    <Plus className="mr-2 h-4 w-4" />
-                    Adicionar Novo Jogo
-                  </Button>
+                  {showGameDataForm ? (
+                    <div className="space-y-4 p-4 border rounded-lg">
+                      <div>
+                        <Label>Tipo de Jogo</Label>
+                        <Input
+                          placeholder="Ex: Free Fire, Delta Force, PUBG"
+                          value={gameDataForm.gameType}
+                          onChange={(e) => setGameDataForm({ ...gameDataForm, gameType: e.target.value })}
+                        />
+                      </div>
+                      <div>
+                        <Label>ID do Jogo</Label>
+                        <Input
+                          placeholder="Seu ID no jogo"
+                          value={gameDataForm.gameId}
+                          onChange={(e) => setGameDataForm({ ...gameDataForm, gameId: e.target.value })}
+                        />
+                      </div>
+                      <div>
+                        <Label>Nickname (Opcional)</Label>
+                        <Input
+                          placeholder="Seu nickname no jogo"
+                          value={gameDataForm.gameNickname}
+                          onChange={(e) => setGameDataForm({ ...gameDataForm, gameNickname: e.target.value })}
+                        />
+                      </div>
+                      <div className="flex gap-2">
+                        <Button onClick={handleAddGameData} disabled={addGameDataMutation.isPending}>
+                          {addGameDataMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                          Salvar
+                        </Button>
+                        <Button variant="outline" onClick={() => {
+                          setShowGameDataForm(false);
+                          setGameDataForm({ gameType: "", gameId: "", gameNickname: "" });
+                        }}>
+                          Cancelar
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <Button className="w-full" variant="outline" onClick={() => setShowGameDataForm(true)}>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Adicionar Novo Jogo
+                    </Button>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>

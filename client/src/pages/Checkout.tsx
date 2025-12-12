@@ -36,7 +36,7 @@ export default function Checkout() {
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [proofPreview, setProofPreview] = useState<string | null>(null);
 
-  const createOrderMutation = trpc.orders.create.useMutation();
+  const createBatchMutation = trpc.orders.createBatch.useMutation();
   const uploadProofMutation = trpc.orders.uploadProof.useMutation();
 
   const handleProofFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -122,30 +122,33 @@ export default function Checkout() {
         }
       }
 
-      const orderNumbers: string[] = [];
-
-      for (const item of items) {
+      // Preparar itens para o pedido em lote
+      const orderItems = items.map(item => {
         const gameData = gameDataByProduct[item.productId];
-        const result = await createOrderMutation.mutateAsync({
-          customerName: formData.customerName,
-          customerEmail: formData.customerEmail || undefined,
-          customerPhone: formData.customerPhone,
-          playerId: gameData.playerId,
-          playerNickname: gameData.playerNickname || undefined,
-          gameName: item.gameName,
+        return {
           productId: item.productId,
           productName: item.productName,
           productPrice: item.productPrice,
           quantity: item.quantity,
-          totalAmount: item.productPrice * item.quantity, // Total amount for this specific item
-          paymentMethod: formData.paymentMethod,
-          notes: formData.notes || undefined,
-          proofUrl: proofUrl,
-        });
-        orderNumbers.push(result.orderNumber);
-      }
+          gameName: item.gameName,
+          playerId: gameData.playerId,
+          playerNickname: gameData.playerNickname || undefined,
+        };
+      });
 
-      const orderNumberDisplay = orderNumbers.length === 1 ? orderNumbers[0] : orderNumbers.join(", ");
+      // Criar pedido único com todos os itens
+      const result = await createBatchMutation.mutateAsync({
+        customerName: formData.customerName,
+        customerEmail: formData.customerEmail || undefined,
+        customerPhone: formData.customerPhone,
+        totalAmount: totalAmount,
+        paymentMethod: formData.paymentMethod,
+        notes: formData.notes || undefined,
+        proofUrl: proofUrl,
+        items: orderItems,
+      });
+
+      const orderNumberDisplay = result.orderNumber;
 
       clearCart();
       setProofFile(null);
@@ -155,7 +158,7 @@ export default function Checkout() {
         description: `Codigo(s) do pedido: ${orderNumberDisplay}`,
       });
 
-      setLocation(`/acompanhar-pedido?orderNumber=${orderNumbers[0]}`);
+      setLocation(`/acompanhar-pedido?orderNumber=${result.orderNumber}`);
     } catch (error) {
       toast.error("Erro ao criar pedido", {
         description: "Por favor, tente novamente.",

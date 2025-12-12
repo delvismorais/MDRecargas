@@ -181,6 +181,38 @@ export async function getAllOrders() {
   return db.select().from(orders).orderBy(desc(orders.createdAt));
 }
 
+export async function getOrderWithItems(orderId: number) {
+  const db = await getDb();
+  if (!db) return null;
+  const { orders, orderItems } = await import("../drizzle/schema");
+  
+  const order = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
+  if (order.length === 0) return null;
+  
+  const items = await db.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+  
+  return {
+    ...order[0],
+    items,
+  };
+}
+
+export async function getOrderByNumberWithItems(orderNumber: string) {
+  const db = await getDb();
+  if (!db) return null;
+  const { orders, orderItems } = await import("../drizzle/schema");
+  
+  const order = await db.select().from(orders).where(eq(orders.orderNumber, orderNumber)).limit(1);
+  if (order.length === 0) return null;
+  
+  const items = await db.select().from(orderItems).where(eq(orderItems.orderId, order[0].id));
+  
+  return {
+    ...order[0],
+    items,
+  };
+}
+
 export async function updateOrderStatus(orderId: number, status: string, adminNotes?: string) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
@@ -294,9 +326,23 @@ export async function deleteUserGameData(gameDataId: number) {
 export async function getUserOrders(userId: number) {
   const db = await getDb();
   if (!db) return [];
-  const { orders } = await import("../drizzle/schema");
+  const { orders, orderItems } = await import("../drizzle/schema");
   const { desc } = await import("drizzle-orm");
-  return db.select().from(orders).where(eq(orders.userId, userId)).orderBy(desc(orders.createdAt));
+  
+  const userOrders = await db.select().from(orders).where(eq(orders.userId, userId)).orderBy(desc(orders.createdAt));
+  
+  // Buscar itens para cada pedido
+  const ordersWithItems = await Promise.all(
+    userOrders.map(async (order) => {
+      const items = await db.select().from(orderItems).where(eq(orderItems.orderId, order.id));
+      return {
+        ...order,
+        items,
+      };
+    })
+  );
+  
+  return ordersWithItems;
 }
 
 

@@ -324,8 +324,8 @@ export const appRouter = router({
     getByNumber: publicProcedure
       .input(z.string())
       .query(async ({ input }) => {
-        const { getOrderByNumber } = await import("./db");
-        return getOrderByNumber(input);
+        const { getOrderByNumberWithItems } = await import("./db");
+        return getOrderByNumberWithItems(input);
       }),
     
     uploadProof: publicProcedure
@@ -886,7 +886,7 @@ export const appRouter = router({
       }))
       .mutation(async ({ input }) => {
         const { invokeLLM, Tool } = await import("./_core/llm");
-        const { getActiveProducts, getActiveBanners } = await import("./db");
+        const { getActiveProducts, getActiveBanners, getDb } = await import("./db");
 
         // 1. Ferramenta para buscar metadados/informações do site
         const searchSiteMetadata: Tool = {
@@ -907,7 +907,26 @@ export const appRouter = router({
           }
         };
 
-        // 2. Implementação da função de ferramenta
+        // 2. Ferramenta para buscar posts do blog
+        const searchBlogPosts: Tool = {
+          type: "function",
+          function: {
+            name: "search_blog_posts",
+            description: "Busca posts recentes do blog para responder perguntas sobre conteúdo, notícias, tutoriais ou artigos publicados no site. Use esta ferramenta quando o cliente perguntar sobre posts, artigos ou conteúdo do blog.",
+            parameters: {
+              type: "object",
+              properties: {
+                query: {
+                  type: "string",
+                  description: "A consulta de busca do usuário sobre posts do blog."
+                }
+              },
+              required: ["query"]
+            }
+          }
+        };
+
+        // 3. Implementação das funções de ferramentas
         const availableTools: Record<string, (args: any) => Promise<string>> = {
           search_site_metadata: async ({ query }: { query: string }) => {
             const products = await getActiveProducts();
@@ -918,7 +937,7 @@ export const appRouter = router({
             result += "Produtos Ativos:\n";
             if (products.length > 0) {
               products.slice(0, 5).forEach(p => { // Limitar a 5 para não sobrecarregar o contexto
-                result += `- ${p.name} (Preço: ${p.price} Kz, Categoria: ${p.categoryName})\n`;
+                result += `- ${p.name} (Preço: ${(p.price / 100).toFixed(2)} Kz, Categoria: ${p.categoryName})\n`;
               });
               if (products.length > 5) result += `...e mais ${products.length - 5} produtos.\n`;
             } else {
@@ -939,6 +958,35 @@ export const appRouter = router({
             result += "- Prazos de Entrega: Produtos digitais são entregues em até 1 hora após a confirmação do pagamento. Outros produtos, 2-5 dias úteis.\n";
             result += "- Métodos de Pagamento: Express, PayPay AO, Unitel Money, IBAN (BAI e BFA), Presencial.\n";
 
+            return result;
+          },
+          
+          search_blog_posts: async ({ query }: { query: string }) => {
+            const db = await getDb();
+            if (!db) return "Não foi possível acessar o banco de dados.";
+            
+            const { blogPosts } = await import("../drizzle/schema");
+            const { desc, eq } = await import("drizzle-orm");
+            
+            // Buscar posts publicados recentes
+            const posts = await db.select().from(blogPosts)
+              .where(eq(blogPosts.isPublished, 1))
+              .orderBy(desc(blogPosts.createdAt))
+              .limit(5);
+            
+            let result = "Posts Recentes do Blog:\n\n";
+            
+            if (posts.length > 0) {
+              posts.forEach(post => {
+                result += `- ${post.title}\n`;
+                if (post.excerpt) result += `  ${post.excerpt}\n`;
+                if (post.category) result += `  Categoria: ${post.category}\n`;
+                result += `  Autor: ${post.author || 'Morásio Digital'}\n\n`;
+              });
+            } else {
+              result += "Nenhum post publicado encontrado.\n";
+            }
+            
             return result;
           }
         };
@@ -965,7 +1013,7 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
 
         let response = await invokeLLM({
           messages: messages,
-          tools: [searchSiteMetadata],
+          tools: [searchSiteMetadata, searchBlogPosts],
           toolChoice: "auto",
         });
 
@@ -999,7 +1047,7 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
           // Invoca o LLM novamente com as novas mensagens
           response = await invokeLLM({
             messages: messages,
-            tools: [searchSiteMetadata],
+            tools: [searchSiteMetadata, searchBlogPosts],
             toolChoice: "auto",
           });
         }
