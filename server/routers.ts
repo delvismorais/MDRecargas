@@ -317,7 +317,9 @@ export const appRouter = router({
         paymentMethod: z.enum(["express", "paypay", "unitel", "iban_bai", "iban_bfa", "presencial", "whatsapp"]),
         notes: z.string().optional(),
         proofUrl: z.string().optional(),
-        usePoints: z.number().optional(), // Novo campo para resgate de pontos
+        usePoints: z.number().default(0),
+        deliveryAddress: z.string().optional(),
+        deliveryDate: z.string().optional(), // Novo campo para resgate de pontos
         items: z.array(z.object({
           playerId: z.string(),
           playerNickname: z.string().optional(),
@@ -361,6 +363,8 @@ export const appRouter = router({
               notes: input.notes || null,
               proofUrl: input.proofUrl || null,
               status: "pending" as const,
+              deliveryAddress: input.deliveryAddress || null,
+              deliveryDate: input.deliveryDate ? new Date(input.deliveryDate) : null,
             }, tx);
 
             const order = await getOrderByNumber(orderNumber, tx);
@@ -459,6 +463,12 @@ export const appRouter = router({
           bonus: z.string().optional(),
           isActive: z.number().default(1),
           isFeatured: z.number().default(0),
+          // Novos campos
+          categoryType: z.enum(["digital", "physical"]).default("digital"),
+          subCategory: z.string().optional(),
+          shippingCost: z.number().default(0),
+          additionalImages: z.array(z.string()).optional(),
+          videoUrl: z.string().optional(),
         }))
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
@@ -484,6 +494,12 @@ export const appRouter = router({
             bonus: z.string().optional(),
             isActive: z.number().optional(),
             isFeatured: z.number().optional(),
+            // Novos campos
+            categoryType: z.enum(["digital", "physical"]).optional(),
+            subCategory: z.string().optional(),
+            shippingCost: z.number().optional(),
+            additionalImages: z.array(z.string()).optional(),
+            videoUrl: z.string().optional(),
           }),
         }))
         .mutation(async ({ input, ctx }) => {
@@ -508,24 +524,44 @@ export const appRouter = router({
           return db.delete(products).where(eq(products.id, input));
         }),
       
-      uploadImage: protectedProcedure
-        .input(z.object({
-          fileData: z.string(),
-          fileName: z.string(),
-          mimeType: z.string(),
-        }))
-        .mutation(async ({ input, ctx }) => {
-          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-          const { storagePut } = await import("./storage");
-          
-          const buffer = Buffer.from(input.fileData, "base64");
-          const timestamp = Date.now();
-          const random = Math.floor(Math.random() * 10000);
-          const fileKey = `products/${timestamp}-${random}-${input.fileName}`;
-          
-          const { url } = await storagePut(fileKey, buffer, input.mimeType);
-          return { url, fileKey };
-        }),
+	      uploadImage: protectedProcedure
+	        .input(z.object({
+	          fileData: z.string(),
+	          fileName: z.string(),
+	          mimeType: z.string(),
+	        }))
+	        .mutation(async ({ input, ctx }) => {
+	          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+	          const { storagePut } = await import("./storage");
+	          
+	          const buffer = Buffer.from(input.fileData, "base64");
+	          const timestamp = Date.now();
+	          const random = Math.floor(Math.random() * 10000);
+	          const fileKey = `products/${timestamp}-${random}-${input.fileName}`;
+	          
+	          const { url } = await storagePut(fileKey, buffer, input.mimeType);
+	          return { url, fileKey };
+	        }),
+	      
+	      // Nova rota para upload de imagens adicionais e vídeos (reutiliza a lógica de upload)
+	      uploadAdditionalMedia: protectedProcedure
+	        .input(z.object({
+	          fileData: z.string(),
+	          fileName: z.string(),
+	          mimeType: z.string(),
+	        }))
+	        .mutation(async ({ input, ctx }) => {
+	          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+	          const { storagePut } = await import("./storage");
+	          
+	          const buffer = Buffer.from(input.fileData, "base64");
+	          const timestamp = Date.now();
+	          const random = Math.floor(Math.random() * 10000);
+	          const fileKey = `products/additional/${timestamp}-${random}-${input.fileName}`;
+	          
+	          const { url } = await storagePut(fileKey, buffer, input.mimeType);
+	          return { url, fileKey };
+	        }),
     }),
     
     // Categories management

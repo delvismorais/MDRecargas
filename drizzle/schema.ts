@@ -62,6 +62,14 @@ export const products = mysqlTable("products", {
   price: int("price").notNull(), // Price in Kwanzas (cents)
   originalPrice: int("originalPrice"), // Original price for discounts
   bonus: varchar("bonus", { length: 200 }),
+  
+  // Novos campos para suportar produtos físicos e mídia
+  categoryType: mysqlEnum("categoryType", ["digital", "physical"]).default("digital").notNull(),
+  subCategory: varchar("subCategory", { length: 100 }),
+  shippingCost: int("shippingCost").default(0).notNull(), // Custo do frete em Kwanzas (cents)
+  additionalImages: json("additionalImages").$type<string[]>(), // Array de URLs de imagens
+  videoUrl: text("videoUrl"),
+  
   isActive: int("isActive", { unsigned: true }).default(1).notNull(),
   isFeatured: int("isFeatured", { unsigned: true }).default(0).notNull(),
   salesCount: int("salesCount").default(0).notNull(),
@@ -89,6 +97,12 @@ export const orders = mysqlTable("orders", {
   proofFileKey: text("proofFileKey"),
   notes: text("notes"),
   adminNotes: text("adminNotes"),
+  
+  // Novos campos para produtos físicos
+  deliveryAddress: text("deliveryAddress"),
+  shippingCost: int("shippingCost").default(0).notNull(),
+  deliveryDate: date("deliveryDate"),
+  
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });

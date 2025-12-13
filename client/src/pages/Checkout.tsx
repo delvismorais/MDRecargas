@@ -19,7 +19,10 @@ type PaymentMethod = keyof typeof PAYMENT_METHODS;
 
 export default function Checkout() {
   const [, setLocation] = useLocation();
-  const { items, totalAmount, clearCart } = useCart();
+    const { items, totalAmount, clearCart } = useCart();
+
+    const hasPhysicalProduct = items.some(item => item.categoryType === 'physical');
+    const totalShippingCost = items.reduce((acc, item) => acc + (item.categoryType === 'physical' ? item.shippingCost || 0 : 0), 0);
   const { user } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const gameDataQuery = trpc.user.gameData.useQuery(undefined, { enabled: !!user });
@@ -31,6 +34,8 @@ export default function Checkout() {
     paymentMethod: "express" as PaymentMethod,
     notes: "",
     usePoints: 0, // Novo campo para resgate de pontos
+    deliveryAddress: "",
+    deliveryDate: "",
   });
 
   const [gameDataByProduct, setGameDataByProduct] = useState<Record<number, { playerId: string; playerNickname: string }>>({});
@@ -264,6 +269,39 @@ export default function Checkout() {
               </CardContent>
             </Card>
 
+            {/* Delivery Information (for physical products) */}
+            {hasPhysicalProduct && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Informações de Entrega</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div>
+                    <Label htmlFor="deliveryAddress">Endereço de Entrega *</Label>
+                    <Textarea
+                      id="deliveryAddress"
+                      required
+                      value={formData.deliveryAddress}
+                      onChange={(e) => setFormData({ ...formData, deliveryAddress: e.target.value })}
+                      placeholder="Rua, Bairro, Cidade, Província"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="deliveryDate">Data de Entrega *</Label>
+                    <Input
+                      id="deliveryDate"
+                      type="date"
+                      required
+                      min={new Date(Date.now() + 86400000).toISOString().split('T')[0]} // Amanhã
+                      max={new Date(Date.now() + 3 * 86400000).toISOString().split('T')[0]} // 3 dias a partir de hoje
+                      value={formData.deliveryDate}
+                      onChange={(e) => setFormData({ ...formData, deliveryDate: e.target.value })}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
             {/* Game Information for Each Item */}
             {items.map((item) => {
               const gameData = gameDataByProduct[item.productId] || { playerId: "", playerNickname: "" };
@@ -445,8 +483,18 @@ export default function Checkout() {
                 )}
                 <div className="border-t pt-4">
                   <div className="flex justify-between text-lg font-bold">
+                    <span>Subtotal</span>
+                    <span className="text-primary">{formatPrice(totalAmount)}</span>
+                  </div>
+                  {hasPhysicalProduct && (
+                    <div className="flex justify-between">
+                      <span>Custo de Entrega</span>
+                      <span>{formatPrice(totalShippingCost)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-lg font-bold">
                     <span>Total Final</span>
-                    <span className="text-primary">{formatPrice(totalAmount - (formData.usePoints * 100))}</span>
+                    <span className="text-primary">{formatPrice(totalAmount + totalShippingCost - (formData.usePoints * 100))}</span>
                   </div>
                 </div>
               </CardContent>
