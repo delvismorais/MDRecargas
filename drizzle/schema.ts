@@ -22,7 +22,7 @@ export const users = mysqlTable("users", {
   loginMethod: varchar("loginMethod", { length: 64 }),
   role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
   points: int("points").default(0).notNull(), // Novo campo para o sistema de pontos
-  deliveryAddress: text("deliveryAddress"),
+
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
@@ -99,7 +99,7 @@ export const orders = mysqlTable("orders", {
   adminNotes: text("adminNotes"),
   
   // Novos campos para produtos físicos
-  deliveryAddress: text("deliveryAddress"),
+
   shippingCost: int("shippingCost").default(0).notNull(),
   deliveryDate: date("deliveryDate"),
   
