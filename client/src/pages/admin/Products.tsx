@@ -103,6 +103,7 @@ export default function AdminProducts() {
                   <tr className="border-b">
                     <th className="text-left py-3 px-4 font-semibold">Produto</th>
                     <th className="text-left py-3 px-4 font-semibold">Categoria</th>
+                    <th className="text-left py-3 px-4 font-semibold">Tipo</th>
                     <th className="text-left py-3 px-4 font-semibold">Preço</th>
                     <th className="text-left py-3 px-4 font-semibold">Status</th>
                     <th className="text-left py-3 px-4 font-semibold">Destaque</th>
@@ -131,6 +132,11 @@ export default function AdminProducts() {
                         </td>
                         <td className="py-3 px-4">
                           <Badge variant="outline">{category?.name || "N/A"}</Badge>
+                        </td>
+                        <td className="py-3 px-4">
+                          <Badge variant={product.categoryType === "physical" ? "default" : "secondary"}>
+                            {product.categoryType === "physical" ? "Físico" : "Digital"}
+                          </Badge>
                         </td>
                         <td className="py-3 px-4">
                           <div>

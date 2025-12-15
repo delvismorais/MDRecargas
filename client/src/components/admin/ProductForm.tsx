@@ -19,6 +19,9 @@ export default function ProductForm({ product, categories, onSuccess }: ProductF
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [imagePreview, setImagePreview] = useState<string | null>(product?.imageUrl || null);
+  const [additionalImagePreviews, setAdditionalImagePreviews] = useState<string[]>(
+    product?.additionalImages || []
+  );
   const [formData, setFormData] = useState({
     categoryId: product?.categoryId || "",
     name: product?.name || "",
@@ -31,6 +34,11 @@ export default function ProductForm({ product, categories, onSuccess }: ProductF
     bonus: product?.bonus || "",
     isActive: product?.isActive === 1,
     isFeatured: product?.isFeatured === 1,
+    categoryType: product?.categoryType || "digital",
+    subCategory: product?.subCategory || "",
+    shippingCost: product?.shippingCost ? (product.shippingCost / 100).toString() : "0",
+    additionalImages: product?.additionalImages || [],
+    videoUrl: product?.videoUrl || "",
   });
 
   const createMutation = trpc.admin.products.create.useMutation();
@@ -84,9 +92,80 @@ export default function ProductForm({ product, categories, onSuccess }: ProductF
     }
   };
 
+  const handleAdditionalImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    // Check if adding these files would exceed the limit of 5
+    if (additionalImagePreviews.length + files.length > 5) {
+      toast.error("Máximo de 5 imagens adicionais permitidas.");
+      return;
+    }
+
+    setIsUploading(true);
+    const uploadedUrls: string[] = [];
+
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+
+        // Validate file size (max 5MB)
+        if (file.size > 5 * 1024 * 1024) {
+          toast.error(`Arquivo ${file.name} muito grande. Máximo 5MB.`);
+          continue;
+        }
+
+        // Validate file type
+        if (!file.type.startsWith("image/")) {
+          toast.error(`${file.name} não é uma imagem válida.`);
+          continue;
+        }
+
+        // Read file as base64
+        const base64 = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (event) => resolve(event.target?.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+
+        const base64Data = base64.split(",")[1];
+
+        try {
+          const result = await uploadMutation.mutateAsync({
+            fileData: base64Data,
+            fileName: file.name,
+            mimeType: file.type,
+          });
+
+          uploadedUrls.push(result.url);
+        } catch (error) {
+          toast.error(`Erro ao fazer upload de ${file.name}`);
+        }
+      }
+
+      if (uploadedUrls.length > 0) {
+        const newAdditionalImages = [...formData.additionalImages, ...uploadedUrls];
+        setFormData({ ...formData, additionalImages: newAdditionalImages });
+        setAdditionalImagePreviews(newAdditionalImages);
+        toast.success(`${uploadedUrls.length} imagem(ns) enviada(s) com sucesso!`);
+      }
+    } catch (error) {
+      toast.error("Erro ao processar imagens");
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
   const handleRemoveImage = () => {
     setFormData({ ...formData, imageUrl: "" });
     setImagePreview(null);
+  };
+
+  const handleRemoveAdditionalImage = (index: number) => {
+    const newAdditionalImages = formData.additionalImages.filter((_, i) => i !== index);
+    setFormData({ ...formData, additionalImages: newAdditionalImages });
+    setAdditionalImagePreviews(newAdditionalImages);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -106,6 +185,11 @@ export default function ProductForm({ product, categories, onSuccess }: ProductF
         bonus: formData.bonus || undefined,
         isActive: formData.isActive ? 1 : 0,
         isFeatured: formData.isFeatured ? 1 : 0,
+        categoryType: formData.categoryType as "digital" | "physical",
+        subCategory: formData.subCategory || undefined,
+        shippingCost: formData.categoryType === "physical" ? Math.round(Number(formData.shippingCost) * 100) : 0,
+        additionalImages: formData.additionalImages.length > 0 ? formData.additionalImages : undefined,
+        videoUrl: formData.videoUrl || undefined,
       };
 
       if (product) {
@@ -168,6 +252,34 @@ export default function ProductForm({ product, categories, onSuccess }: ProductF
         </Select>
       </div>
 
+      {/* Tipo de Produto */}
+      <div>
+        <Label htmlFor="categoryType">Tipo de Produto *</Label>
+        <Select
+          value={formData.categoryType}
+          onValueChange={(value) => setFormData({ ...formData, categoryType: value })}
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="Selecione o tipo" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="digital">Digital</SelectItem>
+            <SelectItem value="physical">Físico</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Subcategoria */}
+      <div>
+        <Label htmlFor="subCategory">Subcategoria</Label>
+        <Input
+          id="subCategory"
+          value={formData.subCategory}
+          onChange={(e) => setFormData({ ...formData, subCategory: e.target.value })}
+          placeholder="Ex: Eletrônicos, Acessórios, etc."
+        />
+      </div>
+
       {/* Nome */}
       <div>
         <Label htmlFor="name">Nome do Produto *</Label>
@@ -215,9 +327,9 @@ export default function ProductForm({ product, categories, onSuccess }: ProductF
         />
       </div>
 
-      {/* Upload de Imagem */}
+      {/* Upload de Imagem Principal */}
       <div className="space-y-3">
-        <Label>Imagem do Produto</Label>
+        <Label>Imagem Principal do Produto</Label>
         
         {/* Image Preview */}
         {imagePreview && (
@@ -264,6 +376,75 @@ export default function ProductForm({ product, categories, onSuccess }: ProductF
         </div>
       </div>
 
+      {/* Upload de Imagens Adicionais */}
+      <div className="space-y-3">
+        <Label>Imagens Adicionais (até 5)</Label>
+        
+        {/* Additional Images Preview */}
+        {additionalImagePreviews.length > 0 && (
+          <div className="grid grid-cols-3 gap-4">
+            {additionalImagePreviews.map((url, index) => (
+              <div key={index} className="relative w-full h-32 rounded-lg border border-border overflow-hidden bg-muted">
+                <img
+                  src={url}
+                  alt={`Imagem adicional ${index + 1}`}
+                  className="w-full h-full object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleRemoveAdditionalImage(index)}
+                  className="absolute top-1 right-1 p-1 bg-destructive text-destructive-foreground rounded-full hover:bg-destructive/90"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Upload Input for Additional Images */}
+        {additionalImagePreviews.length < 5 && (
+          <div className="border-2 border-dashed border-border rounded-lg p-4 text-center hover:border-primary/50 transition-colors cursor-pointer">
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={handleAdditionalImageUpload}
+              disabled={isUploading}
+              className="hidden"
+              id="additionalImagesInput"
+            />
+            <label htmlFor="additionalImagesInput" className="cursor-pointer block">
+              {isUploading ? (
+                <div className="flex items-center justify-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span className="text-sm">Enviando...</span>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center gap-2">
+                  <Upload className="h-6 w-6 text-muted-foreground" />
+                  <span className="text-sm font-medium">Adicionar mais imagens</span>
+                  <span className="text-xs text-muted-foreground">
+                    {additionalImagePreviews.length}/5 imagens
+                  </span>
+                </div>
+              )}
+            </label>
+          </div>
+        )}
+      </div>
+
+      {/* URL do Vídeo */}
+      <div>
+        <Label htmlFor="videoUrl">URL do Vídeo (YouTube, Vimeo, etc.)</Label>
+        <Input
+          id="videoUrl"
+          value={formData.videoUrl}
+          onChange={(e) => setFormData({ ...formData, videoUrl: e.target.value })}
+          placeholder="https://www.youtube.com/watch?v=..."
+        />
+      </div>
+
       {/* Preço */}
       <div className="grid grid-cols-2 gap-4">
         <div>
@@ -290,6 +471,24 @@ export default function ProductForm({ product, categories, onSuccess }: ProductF
           />
         </div>
       </div>
+
+      {/* Custo de Frete (apenas para produtos físicos) */}
+      {formData.categoryType === "physical" && (
+        <div>
+          <Label htmlFor="shippingCost">Custo de Frete (Kz)</Label>
+          <Input
+            id="shippingCost"
+            type="number"
+            step="0.01"
+            value={formData.shippingCost}
+            onChange={(e) => setFormData({ ...formData, shippingCost: e.target.value })}
+            placeholder="0.00 (0 para frete grátis)"
+          />
+          <p className="text-xs text-muted-foreground mt-1">
+            Digite 0 para frete grátis
+          </p>
+        </div>
+      )}
 
       {/* Bônus */}
       <div>
