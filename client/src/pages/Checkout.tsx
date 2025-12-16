@@ -290,22 +290,51 @@ export default function Checkout() {
                   </div>
                   <div>
                     <Label htmlFor="deliveryDate">Data de Entrega *</Label>
-                    <Input
+                    <select
                       id="deliveryDate"
-                      type="date"
                       required
-                      min={new Date(Date.now() + 86400000).toISOString().split('T')[0]} // Amanhã
-                      max={new Date(Date.now() + 3 * 86400000).toISOString().split('T')[0]} // 3 dias a partir de hoje
                       value={formData.deliveryDate}
                       onChange={(e) => setFormData({ ...formData, deliveryDate: e.target.value })}
-                    />
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <option value="">Selecione a data de entrega</option>
+                      {(() => {
+                        const now = new Date();
+                        const currentHour = now.getHours();
+                        const dates = [];
+                        const daysOfWeek = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+                        
+                        // Se for antes das 16h, incluir hoje
+                        if (currentHour < 16) {
+                          const today = new Date();
+                          dates.push({
+                            value: today.toISOString().split('T')[0],
+                            label: `Hoje, ${daysOfWeek[today.getDay()]} (${today.getDate().toString().padStart(2, '0')}/${(today.getMonth() + 1).toString().padStart(2, '0')}/${today.getFullYear()})`
+                          });
+                        }
+                        
+                        // Adicionar próximos 3 dias
+                        for (let i = 1; i <= 3; i++) {
+                          const date = new Date();
+                          date.setDate(date.getDate() + i);
+                          dates.push({
+                            value: date.toISOString().split('T')[0],
+                            label: `${daysOfWeek[date.getDay()]}, ${date.getDate().toString().padStart(2, '0')}/${(date.getMonth() + 1).toString().padStart(2, '0')}/${date.getFullYear()}`
+                          });
+                        }
+                        
+                        return dates.map(date => (
+                          <option key={date.value} value={date.value}>{date.label}</option>
+                        ));
+                      })()}
+                    </select>
                   </div>
                 </CardContent>
               </Card>
             )}
 
-            {/* Game Information for Each Item */}
-            {items.map((item) => {
+            {/* Game Information for Each Item (apenas para digital_game) */}
+            {items.filter(item => item.productSubtype === 'digital_game').map((item) => {
               const gameData = gameDataByProduct[item.productId] || { playerId: "", playerNickname: "" };
               return (
                 <Card key={item.productId}>
@@ -349,6 +378,22 @@ export default function Checkout() {
                 </Card>
               );
             })}
+            
+            {/* Informação para Digital-Outros */}
+            {items.some(item => item.productSubtype === 'digital_other') && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Informações de Entrega Digital</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="p-3 bg-blue-50 border border-blue-200 rounded-md">
+                    <p className="text-sm text-blue-800">
+                      Os produtos digitais (PDF, eBook, Curso, etc.) serão enviados para o email e WhatsApp informados acima.
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
             {/* Payment Method */}
             <Card>

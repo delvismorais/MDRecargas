@@ -74,6 +74,7 @@ export default function ProductDetail() {
       productImage: product.imageUrl || undefined,
       gameName: categoryName,
       categoryType: product.categoryType,
+      productSubtype: product.productSubtype || 'digital_game',
       shippingCost: product.shippingCost || 0,
     });
     
@@ -263,14 +264,9 @@ export default function ProductDetail() {
                 {isPhysical && (
                   <div className="flex items-center gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg mb-4">
                     <Truck className="h-5 w-5 text-blue-600" />
-                    <div>
-                      <p className="font-medium text-blue-900">
-                        {isFreeShipping ? 'Frete Grátis' : `Frete: ${formatPrice(product.shippingCost)}`}
-                      </p>
-                      <p className="text-sm text-blue-700">
-                        Entrega em até 3 dias úteis
-                      </p>
-                    </div>
+                    <p className="font-medium text-blue-900">
+                      {isFreeShipping ? 'Frete Grátis' : `Frete: ${formatPrice(product.shippingCost)}`}
+                    </p>
                   </div>
                 )}
               </div>

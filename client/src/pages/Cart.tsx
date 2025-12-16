@@ -11,6 +11,13 @@ import { Minus, Plus, Trash2, ShoppingBag, ArrowRight } from "lucide-react";
 export default function Cart() {
   const [, setLocation] = useLocation();
   const { items, removeItem, updateQuantity, totalAmount, clearCart } = useCart();
+  
+  // Calcular frete total de produtos físicos
+  const totalShippingCost = items.reduce((acc, item) => {
+    return acc + (item.categoryType === 'physical' ? (item.shippingCost || 0) * item.quantity : 0);
+  }, 0);
+  
+  const hasPhysicalProduct = items.some(item => item.categoryType === 'physical');
 
   if (items.length === 0) {
     return (
@@ -131,13 +138,15 @@ export default function Cart() {
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Taxa de entrega</span>
-                    <span className="font-medium text-green-600">Grátis</span>
+                    <span className={`font-medium ${hasPhysicalProduct && totalShippingCost > 0 ? '' : 'text-green-600'}`}>
+                      {hasPhysicalProduct && totalShippingCost > 0 ? formatPrice(totalShippingCost) : 'Grátis'}
+                    </span>
                   </div>
                   <div className="border-t pt-4">
                     <div className="flex justify-between">
                       <span className="font-bold text-lg">Total</span>
                       <span className="font-bold text-lg text-primary">
-                        {formatPrice(totalAmount)}
+                        {formatPrice(totalAmount + totalShippingCost)}
                       </span>
                     </div>
                   </div>

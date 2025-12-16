@@ -35,6 +35,7 @@ export default function ProductForm({ product, categories, onSuccess }: ProductF
     isActive: product?.isActive === 1,
     isFeatured: product?.isFeatured === 1,
     categoryType: product?.categoryType || "digital",
+    productSubtype: product?.productSubtype || "digital_game",
     subCategory: product?.subCategory || "",
     shippingCost: product?.shippingCost ? (product.shippingCost / 100).toString() : "0",
     additionalImages: product?.additionalImages || [],
@@ -186,6 +187,7 @@ export default function ProductForm({ product, categories, onSuccess }: ProductF
         isActive: formData.isActive ? 1 : 0,
         isFeatured: formData.isFeatured ? 1 : 0,
         categoryType: formData.categoryType as "digital" | "physical",
+        productSubtype: formData.productSubtype as "physical" | "digital_game" | "digital_other",
         subCategory: formData.subCategory || undefined,
         shippingCost: formData.categoryType === "physical" ? Math.round(Number(formData.shippingCost) * 100) : 0,
         additionalImages: formData.additionalImages.length > 0 ? formData.additionalImages : undefined,
@@ -257,7 +259,13 @@ export default function ProductForm({ product, categories, onSuccess }: ProductF
         <Label htmlFor="categoryType">Tipo de Produto *</Label>
         <Select
           value={formData.categoryType}
-          onValueChange={(value) => setFormData({ ...formData, categoryType: value })}
+          onValueChange={(value) => {
+            setFormData({ 
+              ...formData, 
+              categoryType: value,
+              productSubtype: value === "physical" ? "physical" : "digital_game"
+            });
+          }}
         >
           <SelectTrigger>
             <SelectValue placeholder="Selecione o tipo" />
@@ -268,6 +276,25 @@ export default function ProductForm({ product, categories, onSuccess }: ProductF
           </SelectContent>
         </Select>
       </div>
+
+      {/* Subtipo de Produto (apenas para digitais) */}
+      {formData.categoryType === "digital" && (
+        <div>
+          <Label htmlFor="productSubtype">Subtipo de Produto *</Label>
+          <Select
+            value={formData.productSubtype}
+            onValueChange={(value) => setFormData({ ...formData, productSubtype: value })}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Selecione o subtipo" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="digital_game">Digital - Jogo (requer ID e Nick)</SelectItem>
+              <SelectItem value="digital_other">Digital - Outros (PDF, eBook, Curso, etc.)</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      )}
 
       {/* Subcategoria */}
       <div>

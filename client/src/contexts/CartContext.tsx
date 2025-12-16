@@ -8,6 +8,7 @@ export interface CartItem {
   gameName: string;
   quantity: number;
   categoryType?: 'digital' | 'physical';
+  productSubtype?: 'physical' | 'digital_game' | 'digital_other';
   shippingCost?: number;
 }
 

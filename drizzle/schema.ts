@@ -65,6 +65,7 @@ export const products = mysqlTable("products", {
   
   // Novos campos para suportar produtos físicos e mídia
   categoryType: mysqlEnum("categoryType", ["digital", "physical"]).default("digital").notNull(),
+  productSubtype: mysqlEnum("productSubtype", ["physical", "digital_game", "digital_other"]).default("digital_game").notNull(),
   subCategory: varchar("subCategory", { length: 100 }),
   shippingCost: int("shippingCost").default(0).notNull(), // Custo do frete em Kwanzas (cents)
   additionalImages: json("additionalImages").$type<string[]>(), // Array de URLs de imagens
