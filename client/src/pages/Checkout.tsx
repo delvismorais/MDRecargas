@@ -147,12 +147,14 @@ export default function Checkout() {
         customerName: formData.customerName,
         customerEmail: formData.customerEmail || undefined,
         customerPhone: formData.customerPhone,
-        totalAmount: totalAmount,
+        totalAmount: totalAmount + totalShippingCost,
         paymentMethod: formData.paymentMethod,
         notes: formData.notes || undefined,
         proofUrl: proofUrl,
         items: orderItems,
-        usePoints: formData.usePoints, // Adicionar pontos a serem usados
+        usePoints: formData.usePoints,
+        deliveryAddress: hasPhysicalProduct ? formData.deliveryAddress : undefined,
+        deliveryDate: hasPhysicalProduct ? formData.deliveryDate : undefined,
       });
 
       const orderNumberDisplay = result.orderNumber;

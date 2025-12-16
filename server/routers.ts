@@ -351,8 +351,9 @@ export const appRouter = router({
         }
 
         try {
-	          await db.transaction(async (tx) => {
-	            const orderResult = await createOrder({
+          // Executar transação do banco de dados primeiro
+          await db.transaction(async (tx) => {
+            const orderResult = await createOrder({
               orderNumber,
               userId: ctx.user?.id ?? null,
               customerName: input.customerName,
@@ -389,10 +390,11 @@ export const appRouter = router({
 	              const { updatePoints } = await import("./db");
 	              await updatePoints(ctx.user.id, pointsToEarn);
 	            }
-	          });
-	
-	          // Notifications after successful transaction
-          const paymentMethodNames: Record<string, string> = {
+          });
+
+          // Notificações assíncronas (não bloqueiam a resposta)
+          setImmediate(async () => {
+            const paymentMethodNames: Record<string, string> = {
             express: "Express",
             paypay: "PayPay AO",
             unitel: "Unitel Money",
@@ -425,7 +427,9 @@ export const appRouter = router({
               console.error("Erro ao enviar email de confirmação em lote:", emailError);
             }
           }
+          });
 
+          // Retornar imediatamente após a transação, sem aguardar notificações
           return { success: true, orderNumber };
         } catch (error) {
           console.error("Batch order creation error:", error);

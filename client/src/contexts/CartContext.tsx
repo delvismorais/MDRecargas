@@ -7,6 +7,8 @@ export interface CartItem {
   productImage?: string;
   gameName: string;
   quantity: number;
+  categoryType?: 'digital' | 'physical';
+  shippingCost?: number;
 }
 
 interface CartContextType {

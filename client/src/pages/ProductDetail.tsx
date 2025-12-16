@@ -1,4 +1,5 @@
 import { useParams, useLocation } from "wouter";
+import { useState } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -7,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { trpc } from "@/lib/trpc";
 import { formatPrice } from "@/const";
 import { useCart } from "@/contexts/CartContext";
-import { ArrowLeft, ShoppingCart, Star, Check } from "lucide-react";
+import { ArrowLeft, ShoppingCart, Star, Check, Truck, Package } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEffect } from "react";
 import { toast } from "sonner";
@@ -16,9 +17,16 @@ export default function ProductDetail() {
   const { slug } = useParams();
   const [, setLocation] = useLocation();
   const { addItem } = useCart();
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   
   const { data: product, isLoading } = trpc.products.getBySlug.useQuery(slug || "");
   const { data: category } = trpc.categories.list.useQuery();
+
+  // Combinar imagem principal com imagens adicionais
+  const allImages = product ? [
+    product.imageUrl,
+    ...(product.additionalImages || [])
+  ].filter(Boolean) : [];
 
   useEffect(() => {
     if (product) {
@@ -65,6 +73,8 @@ export default function ProductDetail() {
       productPrice: product.price,
       productImage: product.imageUrl || undefined,
       gameName: categoryName,
+      categoryType: product.categoryType,
+      shippingCost: product.shippingCost || 0,
     });
     
     toast.success("Produto adicionado ao carrinho!", {
@@ -75,6 +85,15 @@ export default function ProductDetail() {
   const handleBuyNow = () => {
     handleAddToCart();
     setLocation("/carrinho");
+  };
+
+  // Função para extrair ID do vídeo do YouTube
+  const getYouTubeEmbedUrl = (url: string) => {
+    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+    const match = url.match(regExp);
+    return match && match[2].length === 11
+      ? `https://www.youtube.com/embed/${match[2]}`
+      : null;
   };
 
   if (isLoading) {
@@ -117,6 +136,10 @@ export default function ProductDetail() {
     );
   }
 
+  const isPhysical = product.categoryType === 'physical';
+  const isFreeShipping = product.shippingCost === 0;
+  const videoEmbedUrl = product.videoUrl ? getYouTubeEmbedUrl(product.videoUrl) : null;
+
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
@@ -133,15 +156,15 @@ export default function ProductDetail() {
           </Button>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-            {/* Product Image */}
-            <div>
+            {/* Product Images Gallery */}
+            <div className="space-y-4">
               <Card>
                 <CardContent className="p-0">
-                  {product.imageUrl ? (
+                  {allImages.length > 0 ? (
                     <img
-                      src={product.imageUrl}
+                      src={allImages[selectedImageIndex]}
                       alt={product.name}
-                      className="w-full h-auto rounded-lg"
+                      className="w-full h-auto rounded-lg object-cover"
                     />
                   ) : (
                     <div className="w-full h-96 bg-muted rounded-lg flex items-center justify-center">
@@ -150,17 +173,73 @@ export default function ProductDetail() {
                   )}
                 </CardContent>
               </Card>
+
+              {/* Image Thumbnails */}
+              {allImages.length > 1 && (
+                <div className="grid grid-cols-5 gap-2">
+                  {allImages.map((image, index) => (
+                    <button
+                      key={index}
+                      onClick={() => setSelectedImageIndex(index)}
+                      className={`relative rounded-lg overflow-hidden border-2 transition-all ${
+                        selectedImageIndex === index
+                          ? 'border-primary ring-2 ring-primary'
+                          : 'border-transparent hover:border-muted-foreground'
+                      }`}
+                    >
+                      <img
+                        src={image}
+                        alt={`${product.name} - Imagem ${index + 1}`}
+                        className="w-full h-20 object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Video Player */}
+              {videoEmbedUrl && (
+                <Card>
+                  <CardContent className="p-0">
+                    <div className="relative pb-[56.25%] h-0 overflow-hidden rounded-lg">
+                      <iframe
+                        src={videoEmbedUrl}
+                        title={`Vídeo de ${product.name}`}
+                        className="absolute top-0 left-0 w-full h-full"
+                        frameBorder="0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
             </div>
 
             {/* Product Info */}
             <div className="space-y-6">
               <div>
-                {product.isFeatured === 1 && (
-                  <Badge className="mb-2 bg-accent text-accent-foreground">
-                    Em Destaque
-                  </Badge>
+                <div className="flex gap-2 mb-2">
+                  {product.isFeatured === 1 && (
+                    <Badge className="bg-accent text-accent-foreground">
+                      Em Destaque
+                    </Badge>
+                  )}
+                  {isPhysical && (
+                    <Badge variant="outline" className="gap-1">
+                      <Package className="h-3 w-3" />
+                      Produto Físico
+                    </Badge>
+                  )}
+                </div>
+                
+                <h1 className="text-4xl font-bold mb-2">{product.name}</h1>
+                
+                {product.subCategory && (
+                  <p className="text-muted-foreground mb-4">
+                    Categoria: {product.subCategory}
+                  </p>
                 )}
-                <h1 className="text-4xl font-bold mb-4">{product.name}</h1>
                 
                 {product.bonus && (
                   <Badge variant="secondary" className="mb-4">
@@ -179,6 +258,21 @@ export default function ProductDetail() {
                     </p>
                   )}
                 </div>
+
+                {/* Shipping Information */}
+                {isPhysical && (
+                  <div className="flex items-center gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg mb-4">
+                    <Truck className="h-5 w-5 text-blue-600" />
+                    <div>
+                      <p className="font-medium text-blue-900">
+                        {isFreeShipping ? 'Frete Grátis' : `Frete: ${formatPrice(product.shippingCost)}`}
+                      </p>
+                      <p className="text-sm text-blue-700">
+                        Entrega em até 3 dias úteis
+                      </p>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {product.shortDescription && (
@@ -246,7 +340,10 @@ export default function ProductDetail() {
               </div>
 
               <p className="text-sm text-muted-foreground text-center">
-                Entrega instantânea após confirmação do pagamento
+                {isPhysical 
+                  ? 'Produto será enviado após confirmação do pagamento'
+                  : 'Entrega instantânea após confirmação do pagamento'
+                }
               </p>
             </div>
           </div>
