@@ -280,7 +280,7 @@ export const appRouter = router({
           };
           
           try {
-            notifyOwner({
+            await notifyOwner({
               title: `Novo Pedido: ${orderNumber}`,
               content: `Cliente: ${input.customerName}\nJogo: ${input.gameName}\nProduto: ${input.productName}\nPreço: ${(input.totalAmount / 100).toFixed(2)} Kz\nID: ${input.playerId}\nNickname: ${input.playerNickname || "N/A"}\nMétodo de Pagamento: ${paymentMethodNames[input.paymentMethod]}\nTelefone: ${input.customerPhone}`,
             });
@@ -407,7 +407,7 @@ export const appRouter = router({
           const itemsSummary = input.items.map(item => `- ${item.productName} (x${item.quantity}) - ${item.gameName}`).join("\n");
 
           try {
-            notifyOwner({
+            await notifyOwner({
               title: `Novo Pedido em Lote: ${orderNumber}`,
               content: `Cliente: ${input.customerName}\nTelefone: ${input.customerPhone}\nItens:\n${itemsSummary}\n\nValor Total: ${(totalAmount / 100).toFixed(2)} Kz\nMétodo de Pagamento: ${paymentMethodNames[input.paymentMethod]}`,
             });
@@ -469,6 +469,7 @@ export const appRouter = router({
           isFeatured: z.number().default(0),
           // Novos campos
           categoryType: z.enum(["digital", "physical"]).default("digital"),
+          productSubtype: z.enum(["physical", "digital_game", "digital_other"]).default("digital_game"),
           subCategory: z.string().optional(),
           shippingCost: z.number().default(0),
           additionalImages: z.array(z.string()).optional(),
@@ -500,6 +501,7 @@ export const appRouter = router({
             isFeatured: z.number().optional(),
             // Novos campos
             categoryType: z.enum(["digital", "physical"]).optional(),
+            productSubtype: z.enum(["physical", "digital_game", "digital_other"]).optional(),
             subCategory: z.string().optional(),
             shippingCost: z.number().optional(),
             additionalImages: z.array(z.string()).optional(),
@@ -667,6 +669,132 @@ export const appRouter = router({
           return { success: true };
         }),
     }),
+    
+    // Banners management
+    banners: router({
+      list: protectedProcedure.query(async ({ ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+        const { getDb } = await import("./db");
+        const { banners } = await import("../drizzle/schema");
+        const db = await getDb();
+        if (!db) return [];
+        return db.select().from(banners);
+      }),
+      
+      create: protectedProcedure
+        .input(z.object({
+          title: z.string(),
+          imageUrl: z.string(),
+          linkUrl: z.string().optional(),
+          description: z.string().optional(),
+          order: z.number().default(0),
+          isActive: z.number().default(1),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { getDb } = await import("./db");
+          const { banners } = await import("../drizzle/schema");
+          const db = await getDb();
+          if (!db) throw new Error("Database not available");
+          return db.insert(banners).values(input);
+        }),
+      
+      update: protectedProcedure
+        .input(z.object({
+          id: z.number(),
+          data: z.object({
+            title: z.string().optional(),
+            imageUrl: z.string().optional(),
+            linkUrl: z.string().optional(),
+            description: z.string().optional(),
+            order: z.number().optional(),
+            isActive: z.number().optional(),
+          }),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { getDb } = await import("./db");
+          const { banners } = await import("../drizzle/schema");
+          const { eq } = await import("drizzle-orm");
+          const db = await getDb();
+          if (!db) throw new Error("Database not available");
+          return db.update(banners).set(input.data).where(eq(banners.id, input.id));
+        }),
+      
+      delete: protectedProcedure
+        .input(z.number())
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { getDb } = await import("./db");
+          const { banners } = await import("../drizzle/schema");
+          const { eq } = await import("drizzle-orm");
+          const db = await getDb();
+          if (!db) throw new Error("Database not available");
+          return db.delete(banners).where(eq(banners.id, input));
+        }),
+    }),
+    
+    // Popups management
+    popups: router({
+      list: protectedProcedure.query(async ({ ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+        const { getDb } = await import("./db");
+        const { popups } = await import("../drizzle/schema");
+        const db = await getDb();
+        if (!db) return [];
+        return db.select().from(popups);
+      }),
+      
+      create: protectedProcedure
+        .input(z.object({
+          title: z.string(),
+          description: z.string().optional(),
+          imageUrl: z.string(),
+          linkUrl: z.string().optional(),
+          isActive: z.number().default(1),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { getDb } = await import("./db");
+          const { popups } = await import("../drizzle/schema");
+          const db = await getDb();
+          if (!db) throw new Error("Database not available");
+          return db.insert(popups).values(input);
+        }),
+      
+      update: protectedProcedure
+        .input(z.object({
+          id: z.number(),
+          data: z.object({
+            title: z.string().optional(),
+            description: z.string().optional(),
+            imageUrl: z.string().optional(),
+            linkUrl: z.string().optional(),
+            isActive: z.number().optional(),
+          }),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { getDb } = await import("./db");
+          const { popups } = await import("../drizzle/schema");
+          const { eq } = await import("drizzle-orm");
+          const db = await getDb();
+          if (!db) throw new Error("Database not available");
+          return db.update(popups).set(input.data).where(eq(popups.id, input.id));
+        }),
+      
+      delete: protectedProcedure
+        .input(z.number())
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { getDb } = await import("./db");
+          const { popups } = await import("../drizzle/schema");
+          const { eq } = await import("drizzle-orm");
+          const db = await getDb();
+          if (!db) throw new Error("Database not available");
+          return db.delete(popups).where(eq(popups.id, input));
+        }),
+    }),
   }),
 
   chat: router({
@@ -742,7 +870,7 @@ type Tool = any; // Definir Tool como any para evitar problemas de importação 
             result += "\nBanners Promocionais:\n";
             if (banners.length > 0) {
               banners.slice(0, 3).forEach(b => {
-                result += `- ${b.title} (Link: ${b.link})\n`;
+                result += `- ${b.title} (Link: ${b.linkUrl || 'N/A'})\n`;
               });
               if (banners.length > 3) result += `...e mais ${banners.length - 3} banners.\n`;
             } else {
@@ -866,7 +994,7 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
         const { notifyOwner } = await import("./_core/notification");
         
         try {
-          notifyOwner({
+          await notifyOwner({
             title: `Nova mensagem de suporte de ${input.name}`,
             content: `Email: ${input.email}\nTelefone: ${input.phone || "Não informado"}\nAssunto: ${input.subject || "Sem assunto"}\n\nMensagem:\n${input.message}`,
           });
