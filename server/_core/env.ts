@@ -9,8 +9,8 @@ export const ENV = {
   // forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "", // Desativado, pois não está no Manus
   forgeApiUrl: "", // Manter a variável, mas vazia, para evitar erros de compilação/runtime em outros locais
   forgeApiKey: "", // Manter a variável, mas vazia, para evitar erros de compilação/runtime em outros locais
-cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME ?? "",
-cloudinaryApiKey: process.env.CLOUDINARY_API_KEY ?? "",
+  cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME ?? "",
+  cloudinaryApiKey: process.env.CLOUDINARY_API_KEY ?? "",
   cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET ?? "",
   geminiApiKey: process.env.GEMINI_API_KEY ?? "",
   // Configurações de E-mail
@@ -22,4 +22,5 @@ cloudinaryApiKey: process.env.CLOUDINARY_API_KEY ?? "",
   // Configurações de WhatsApp (API Oficial da Meta)
   whatsappPhoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID ?? "",
   whatsappAccessToken: process.env.WHATSAPP_ACCESS_TOKEN ?? "",
-  };
+  adminWhatsappNumber: process.env.ADMIN_WHATSAPP_NUMBER ?? "",
+};

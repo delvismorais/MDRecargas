@@ -35,6 +35,23 @@ VITE_FRONTEND_FORGE_API_URL=https://forge.manus.im
 VITE_FRONTEND_FORGE_API_KEY=sua_chave_manus
 VITE_APP_TITLE=Morásio Digital | Recarga Jogo Angola
 VITE_APP_LOGO=/logo.png
+
+# Cloudinary (Upload de imagens)
+CLOUDINARY_CLOUD_NAME=seu_cloud_name
+CLOUDINARY_API_KEY=sua_api_key
+CLOUDINARY_API_SECRET=sua_api_secret
+
+# E-mail (SMTP)
+EMAIL_HOST=smtp.exemplo.com
+EMAIL_PORT=587
+EMAIL_USER=seu_email@exemplo.com
+EMAIL_PASS=sua_senha_email
+ADMIN_EMAIL=admin@exemplo.com
+
+# WhatsApp (API Oficial da Meta)
+WHATSAPP_PHONE_NUMBER_ID=seu_phone_number_id
+WHATSAPP_ACCESS_TOKEN=seu_access_token
+ADMIN_WHATSAPP_NUMBER=244XXXXXXXXX
 ```
 
 4. **Build do projeto:**

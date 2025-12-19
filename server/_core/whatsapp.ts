@@ -75,12 +75,12 @@ export async function sendAdminWhatsappMessage({
 }: {
   message: string;
 }) {
-  // A variável ADMIN_WHATSAPP_NUMBER deve ser configurada pelo usuário.
-  const adminWhatsappNumber = process.env.ADMIN_WHATSAPP_NUMBER;
+  // Usar a variável de ambiente centralizada no ENV
+  const adminWhatsappNumber = ENV.adminWhatsappNumber;
 
   if (!adminWhatsappNumber) {
     console.warn(
-      "[WhatsApp] Número de WhatsApp do administrador não configurado. Por favor, configure ADMIN_WHATSAPP_NUMBER."
+      "[WhatsApp] Número de WhatsApp do administrador não configurado. Por favor, configure ADMIN_WHATSAPP_NUMBER nas variáveis de ambiente."
     );
     return false;
   }

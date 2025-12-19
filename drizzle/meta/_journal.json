@@ -36,6 +36,20 @@
       "when": 1764606451986,
       "tag": "0004_melted_leader",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1734606000000,
+      "tag": "0005_add_physical_products_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1734606100000,
+      "tag": "0006_add_orders_shipping_fields",
+      "breakpoints": true
     }
   ]
 }
