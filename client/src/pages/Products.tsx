@@ -1,8 +1,8 @@
 import { useState, useMemo } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import ProductCard from "@/components/ProductCard";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { trpc } from "@/lib/trpc";
@@ -105,17 +105,13 @@ export default function Products() {
         <section className="py-12">
           <div className="container">
             {isLoading ? (
-              <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
                 {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                  <Card key={i}>
-                    <CardHeader>
-                      <Skeleton className="h-48 w-full" />
-                    </CardHeader>
-                    <CardContent>
-                      <Skeleton className="h-4 w-3/4 mb-2" />
-                      <Skeleton className="h-4 w-1/2" />
-                    </CardContent>
-                  </Card>
+                  <div key={i} className="space-y-3">
+                    <Skeleton className="aspect-square rounded-lg" />
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-4 w-1/2" />
+                  </div>
                 ))}
               </div>
             ) : sortedProducts && sortedProducts.length > 0 ? (
@@ -123,52 +119,25 @@ export default function Products() {
                 <p className="text-sm text-muted-foreground mb-6">
                   {sortedProducts.length} produto{sortedProducts.length !== 1 ? "s" : ""} encontrado{sortedProducts.length !== 1 ? "s" : ""}
                 </p>
-                <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                  {sortedProducts.map((product) => (
-                    <Link key={product.id} href={`/produto/${product.slug}`}>
-                      <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full flex flex-col">
-                        <CardHeader className="p-0">
-                          {product.imageUrl && (
-                            <img
-                              src={product.imageUrl}
-                              alt={product.name}
-                              className="w-full h-48 object-cover rounded-t-lg"
-                            />
-                          )}
-                          {product.isFeatured === 1 && (
-                            <Badge className="absolute top-2 right-2 bg-accent text-accent-foreground">
-                              Destaque
-                            </Badge>
-                          )}
-                        </CardHeader>
-                        <CardContent className="flex-1 p-4">
-                          <CardTitle className="text-lg mb-2">{product.name}</CardTitle>
-                          {product.bonus && (
-                            <Badge variant="secondary" className="mb-2">
-                              <Star className="h-3 w-3 mr-1" />
-                              {product.bonus}
-                            </Badge>
-                          )}
-                          <CardDescription className="line-clamp-2">
-                            {product.shortDescription}
-                          </CardDescription>
-                        </CardContent>
-                        <CardFooter className="p-4 pt-0 flex items-center justify-between">
-                          <div>
-                            {product.originalPrice && product.originalPrice > product.price && (
-                              <p className="text-sm text-muted-foreground line-through">
-                                {formatPrice(product.originalPrice)}
-                              </p>
-                            )}
-                            <p className="text-xl font-bold text-primary">
-                              {formatPrice(product.price)}
-                            </p>
-                          </div>
-                          <Button size="sm">Comprar</Button>
-                        </CardFooter>
-                      </Card>
-                    </Link>
-                  ))}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+                  {sortedProducts.map((product) => {
+                    const category = categories?.find(c => c.id === product.categoryId);
+                    return (
+                      <ProductCard
+                        key={product.id}
+                        id={product.id}
+                        name={product.name}
+                        slug={product.slug}
+                        price={product.price}
+                        originalPrice={product.originalPrice}
+                        imageUrl={product.imageUrl}
+                        bonus={product.bonus}
+                        shortDescription={product.shortDescription}
+                        categoryName={category?.name}
+                        isFeatured={product.isFeatured}
+                      />
+                    );
+                  })}
                 </div>
               </>
             ) : (
