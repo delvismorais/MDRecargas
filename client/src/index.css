@@ -175,3 +175,11 @@
     }
   }
 }
+  /* Sonner Toast Styles */
+  .toaster {
+    z-index: 9999 !important;
+  }
+
+  .toast {
+    font-family: inherit;
+  }
