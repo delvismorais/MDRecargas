@@ -43,6 +43,7 @@ import SubmitPost from "./pages/SubmitPost";
 import CreatorProfile from "./pages/CreatorProfile";
 import BlogSearch from "./pages/BlogSearch";
 import Trending from "./pages/Trending";
+import TestToast from "./pages/TestToast";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -80,6 +81,7 @@ function Router() {
       <Route path={"/privacidade"} component={Privacy} />
       <Route path={"/termos"} component={Terms} />
       <Route path={"/suporte"} component={Support} />
+      <Route path={"/test-toast"} component={TestToast} />
       <Route path={"/blog/enviar"} component={SubmitPost} />
       <Route path={"/blog"} component={Blog} />
       <Route path={"/blog/:slug"} component={BlogPost} />
