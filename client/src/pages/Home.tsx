@@ -38,110 +38,36 @@ export default function Home() {
       <Header />
       
       <main className="flex-1">
-        {/* Hero Banner Carousel */}
-        {banners && banners.length > 0 ? (
-          <section className="relative h-[400px] md:h-[500px] overflow-hidden">
-            {banners.map((banner, index) => (
-              <div
-                key={banner.id}
-                className={`absolute inset-0 transition-opacity duration-700 ${
-                  index === currentBanner ? "opacity-100" : "opacity-0 pointer-events-none"
-                }`}
-              >
-                <div className="absolute inset-0">
-                  <img
-                    src={banner.imageUrl}
-                    alt={banner.title}
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-black/40" />
-                </div>
-                <div className="relative h-full container flex items-center">
-                  <div className="max-w-xl text-white">
-                    <Badge className="mb-4 bg-primary text-primary-foreground">Destaque</Badge>
-                    <h1 className="text-4xl md:text-6xl font-bold mb-4">
-                      {banner.title}
-                    </h1>
-                    {banner.description && (
-                      <p className="text-lg md:text-xl mb-6 text-white/90">
-                        {banner.description}
-                      </p>
-                    )}
-                    {banner.linkUrl && (
-                      <Link href={banner.linkUrl}>
-                        <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground">
-                          Ver Mais
-                        </Button>
-                      </Link>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
-            
-            {/* Navigation arrows */}
-            {banners.length > 1 && (
-              <>
-                <button
-                  onClick={prevBanner}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 p-2 bg-white/20 hover:bg-white/40 rounded-full text-white transition-colors"
-                >
-                  <ChevronLeft className="h-6 w-6" />
-                </button>
-                <button
-                  onClick={nextBanner}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 p-2 bg-white/20 hover:bg-white/40 rounded-full text-white transition-colors"
-                >
-                  <ChevronRight className="h-6 w-6" />
-                </button>
-                
-                {/* Dots */}
-                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
-                  {banners.map((_, index) => (
-                    <button
-                      key={index}
-                      onClick={() => setCurrentBanner(index)}
-                      className={`w-3 h-3 rounded-full transition-colors ${
-                        index === currentBanner ? "bg-white" : "bg-white/50"
-                      }`}
-                    />
-                  ))}
-                </div>
-              </>
-            )}
-          </section>
-        ) : (
-          // Fallback hero banner
-          <section className="bg-gradient-to-br from-primary via-primary/90 to-primary/80 text-primary-foreground py-20">
-            <div className="container">
-              <div className="max-w-3xl">
-                <Badge className="mb-4 bg-accent text-accent-foreground">
-                  <Zap className="h-3 w-3 mr-1" />
-                  Promoção Relâmpago
-                </Badge>
-                <h1 className="text-4xl md:text-6xl font-bold mb-6">
-                  Recarga de Jogos Rápida e Segura
-                </h1>
-                <p className="text-xl md:text-2xl mb-8 text-primary-foreground/90">
-                  Free Fire, Delta Force, Black Clover e muito mais. Entrega instantânea!
-                </p>
-                <div className="flex flex-wrap gap-4">
-                  <Link href="/produtos">
-                    <Button size="lg" variant="secondary" className="gap-2">
-                      Fazer Recarga Agora
-                      <ArrowRight className="h-5 w-5" />
-                    </Button>
-                  </Link>
-                  <Link href="/blog">
-                    <Button size="lg" variant="outline" className="bg-transparent border-primary-foreground text-primary-foreground hover:bg-primary-foreground/10">
-                      Acessar Blog ou Dicas de Jogo
-                    </Button>
-                  </Link>
-                </div>
+        {/* Hero Section - SEMPRE VISÍVEL */}
+        <section className="bg-gradient-to-br from-primary via-primary/90 to-primary/80 text-primary-foreground py-20">
+          <div className="container">
+            <div className="max-w-3xl">
+              <Badge className="mb-4 bg-accent text-accent-foreground">
+                <Zap className="h-3 w-3 mr-1" />
+                Promoção Relâmpago
+              </Badge>
+              <h1 className="text-4xl md:text-6xl font-bold mb-6">
+                Recarga de Jogos Rápida e Segura
+              </h1>
+              <p className="text-xl md:text-2xl mb-8 text-primary-foreground/90">
+                Free Fire, Delta Force, Black Clover e muito mais. Entrega instantânea!
+              </p>
+              <div className="flex flex-wrap gap-4">
+                <Link href="/produtos">
+                  <Button size="lg" variant="secondary" className="gap-2">
+                    Fazer Recarga Agora
+                    <ArrowRight className="h-5 w-5" />
+                  </Button>
+                </Link>
+                <Link href="/blog">
+                  <Button size="lg" variant="outline" className="bg-transparent border-primary-foreground text-primary-foreground hover:bg-primary-foreground/10">
+                    Acessar Blog ou Dicas de Jogo
+                  </Button>
+                </Link>
               </div>
             </div>
-          </section>
-        )}
+          </div>
+        </section>
 
         {/* Features */}
         <section className="py-8 bg-muted/30 border-y border-border">
@@ -166,6 +92,99 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        {/* Promotional Banners Carousel - NOVA SEÇÃO SEPARADA */}
+        {banners && banners.length > 0 && (
+          <section className="py-12">
+            <div className="container">
+              <div className="text-center mb-8">
+                <h2 className="text-3xl font-bold text-foreground mb-2">
+                  Promoções Especiais
+                </h2>
+                <p className="text-muted-foreground">
+                  Confira nossas ofertas imperdíveis
+                </p>
+              </div>
+              
+              <div className="relative h-[300px] md:h-[400px] rounded-xl overflow-hidden shadow-lg">
+                {banners.map((banner, index) => (
+                  <div
+                    key={banner.id}
+                    className={`absolute inset-0 transition-opacity duration-700 ${
+                      index === currentBanner ? "opacity-100" : "opacity-0 pointer-events-none"
+                    }`}
+                  >
+                    <div className="absolute inset-0">
+                      <img
+                        src={banner.imageUrl}
+                        alt={banner.title}
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-black/20" />
+                    </div>
+                    <div className="relative h-full flex items-center px-8 md:px-16">
+                      <div className="max-w-xl text-white">
+                        <Badge className="mb-4 bg-accent text-accent-foreground">
+                          Oferta Especial
+                        </Badge>
+                        <h3 className="text-3xl md:text-5xl font-bold mb-4">
+                          {banner.title}
+                        </h3>
+                        {banner.description && (
+                          <p className="text-lg md:text-xl mb-6 text-white/90">
+                            {banner.description}
+                          </p>
+                        )}
+                        {banner.linkUrl && (
+                          <Link href={banner.linkUrl}>
+                            <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground gap-2">
+                              Ver Oferta
+                              <ArrowRight className="h-5 w-5" />
+                            </Button>
+                          </Link>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                
+                {/* Navigation arrows */}
+                {banners.length > 1 && (
+                  <>
+                    <button
+                      onClick={prevBanner}
+                      className="absolute left-4 top-1/2 -translate-y-1/2 p-2 bg-white/20 hover:bg-white/40 rounded-full text-white transition-colors z-10"
+                      aria-label="Banner anterior"
+                    >
+                      <ChevronLeft className="h-6 w-6" />
+                    </button>
+                    <button
+                      onClick={nextBanner}
+                      className="absolute right-4 top-1/2 -translate-y-1/2 p-2 bg-white/20 hover:bg-white/40 rounded-full text-white transition-colors z-10"
+                      aria-label="Próximo banner"
+                    >
+                      <ChevronRight className="h-6 w-6" />
+                    </button>
+                    
+                    {/* Dots */}
+                    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-10">
+                      {banners.map((_, index) => (
+                        <button
+                          key={index}
+                          onClick={() => setCurrentBanner(index)}
+                          className={`w-3 h-3 rounded-full transition-colors ${
+                            index === currentBanner ? "bg-white" : "bg-white/50"
+                          }`}
+                          aria-label={`Ir para banner ${index + 1}`}
+                        />
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Categories */}
         {categories && categories.length > 0 && (
