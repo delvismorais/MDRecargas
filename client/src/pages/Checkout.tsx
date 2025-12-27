@@ -14,6 +14,7 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
+import WhatsAppRedirectModal from "@/components/WhatsAppRedirectModal";
 
 type PaymentMethod = keyof typeof PAYMENT_METHODS;
 
@@ -41,6 +42,9 @@ export default function Checkout() {
   const [gameDataByProduct, setGameDataByProduct] = useState<Record<number, { playerId: string; playerNickname: string }>>({});
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [proofPreview, setProofPreview] = useState<string | null>(null);
+  const [showRedirectModal, setShowRedirectModal] = useState(false);
+  const [whatsappMessage, setWhatsappMessage] = useState("");
+  const [createdOrderNumber, setCreatedOrderNumber] = useState("");
 
   const createBatchMutation = trpc.orders.createBatch.useMutation();
   const uploadProofMutation = trpc.orders.uploadProof.useMutation();
@@ -162,12 +166,36 @@ export default function Checkout() {
       clearCart();
       setProofFile(null);
       setProofPreview(null);
-      setGameDataByProduct({});
-      toast.success("Pedido criado com sucesso!", {
-        description: `Codigo(s) do pedido: ${orderNumberDisplay}`,
+      
+      // Preparar mensagem do WhatsApp
+      const paymentInfo = PAYMENT_METHODS[formData.paymentMethod];
+      let message = `*Novo Pedido - Morásio Digital*\n` +
+        `*Número do Pedido:* ${result.orderNumber}\n\n` +
+        `*Cliente:* ${formData.customerName}\n` +
+        `*Telefone:* ${formData.customerPhone}\n` +
+        `*Email:* ${formData.customerEmail || "N/A"}\n\n` +
+        `*Itens do Pedido:*\n`;
+
+      items.forEach((item) => {
+        const gameData = gameDataByProduct[item.productId];
+        message += `\n• ${item.gameName}\n` +
+          `  Produto: ${item.productName}\n` +
+          `  Quantidade: ${item.quantity}\n` +
+          `  ID do Jogador: ${gameData.playerId}\n` +
+          `  Nickname: ${gameData.playerNickname || "N/A"}\n` +
+          `  Valor: ${formatPrice(item.productPrice * item.quantity)}\n`;
       });
 
-      setLocation(`/acompanhar-pedido?orderNumber=${result.orderNumber}`);
+      message += `\n*Valor Total:* ${formatPrice(totalAmount + totalShippingCost)}\n` +
+        `*Método de Pagamento:* ${paymentInfo.name}\n` +
+        `${"number" in paymentInfo ? `*Número:* ${paymentInfo.number}\n` : ""}` +
+        `${formData.notes ? `\n*Observações:* ${formData.notes}` : ""}`;
+
+      // Salvar dados e mostrar modal
+      setWhatsappMessage(message);
+      setCreatedOrderNumber(result.orderNumber);
+      setGameDataByProduct({});
+      setShowRedirectModal(true);
     } catch (error) {
       toast.error("Erro ao criar pedido", {
         description: "Por favor, tente novamente.",
@@ -177,50 +205,15 @@ export default function Checkout() {
     }
   };
 
-  const handleWhatsAppCheckout = async () => {
-    setIsSubmitting(true);
-    try {
-    for (const item of items) {
-      const gameData = gameDataByProduct[item.productId];
-      if (!gameData || !gameData.playerId) {
-        toast.error(`Por favor, preencha o ID do jogador para ${item.gameName}`);
-        return;
-      }
-    }
+  const handleRedirect = () => {
+    window.open(getWhatsAppLink(whatsappMessage), "_blank");
+    setShowRedirectModal(false);
+    setLocation(`/acompanhar-pedido?orderNumber=${createdOrderNumber}`);
+  };
 
-    const paymentInfo = PAYMENT_METHODS[formData.paymentMethod];
-    const orderNumber = `MD${Date.now()}${Math.floor(Math.random() * 1000)}`;
-    
-    let message = `*Novo Pedido - Morásio Digital*\n` +
-      `*Número do Pedido:* ${orderNumber}\n\n` +
-      `*Cliente:* ${formData.customerName}\n` +
-      `*Telefone:* ${formData.customerPhone}\n` +
-      `*Email:* ${formData.customerEmail || "N/A"}\n\n` +
-      `*Itens do Pedido:*\n`;
-
-    items.forEach((item) => {
-      const gameData = gameDataByProduct[item.productId];
-      message += `\n• ${item.gameName}\n` +
-        `  Produto: ${item.productName}\n` +
-        `  Quantidade: ${item.quantity}\n` +
-        `  ID do Jogador: ${gameData.playerId}\n` +
-        `  Nickname: ${gameData.playerNickname || "N/A"}\n` +
-        `  Valor: ${formatPrice(item.productPrice * item.quantity)}\n`;
-    });
-
-    message += `\n*Valor Total:* ${formatPrice(totalAmount)}\n` +
-      `*Método de Pagamento:* ${paymentInfo.name}\n` +
-      `${"number" in paymentInfo ? `*Número:* ${paymentInfo.number}\n` : ""}` +
-      `${formData.notes ? `\n*Observações:* ${formData.notes}` : ""}`;
-
-      window.open(getWhatsAppLink(message), "_blank");
-    } catch (error) {
-      toast.error("Erro ao criar pedido", {
-        description: "Por favor, tente novamente.",
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
+  const handleCancelRedirect = () => {
+    setShowRedirectModal(false);
+    setLocation(`/acompanhar-pedido?orderNumber=${createdOrderNumber}`);
   };
 
   return (
@@ -548,31 +541,33 @@ export default function Checkout() {
             </Card>
 
             {/* Submit Buttons */}
-            <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex justify-center">
               <Button
                 type="submit"
                 size="lg"
-                className="flex-1"
+                className="w-full sm:w-auto px-12"
                 disabled={isSubmitting}
               >
                 {isSubmitting && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
-                Finalizar no Site
-              </Button>
-              <Button
-                type="button"
-                size="lg"
-                variant="outline"
-                className="flex-1"
-                onClick={handleWhatsAppCheckout}
-              >
-                Continuar no WhatsApp
+                Finalizar Compra
               </Button>
             </div>
+            <p className="text-center text-sm text-muted-foreground mt-4">
+              Após criar o pedido, você será redirecionado para o WhatsApp em 5 segundos
+            </p>
           </form>
         </div>
       </main>
 
       <Footer />
+      
+      {/* WhatsApp Redirect Modal */}
+      <WhatsAppRedirectModal
+        isOpen={showRedirectModal}
+        orderNumber={createdOrderNumber}
+        onRedirect={handleRedirect}
+        onCancel={handleCancelRedirect}
+      />
     </div>
   );
 }
