@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { APP_LOGO, APP_TITLE } from "@/const";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
-import { LayoutDashboard, Package, ShoppingCart, LogOut, Home, Settings, Menu, X, Image, Tag } from "lucide-react";
+import { LayoutDashboard, Package, ShoppingCart, LogOut, Home, Settings, Menu, X, Image, Tag, TrendingUp } from "lucide-react";
 
 interface AdminLayoutProps {
   children: ReactNode;
@@ -45,6 +45,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     { href: "/admin/comentarios", label: "Gerenciar Comentarios", icon: Package },
     { href: "/admin/estatisticas", label: "Estatisticas dos Posts", icon: Package },
     { href: "/admin/redes-sociais", label: "Redes Sociais", icon: Package },
+    { href: "/admin/contador-vendas", label: "Contador de Vendas", icon: TrendingUp },
     { href: "/admin/admins", label: "Gerenciar Admins", icon: Package },
     { href: "/admin/configuracoes", label: "Configurações do Site", icon: Settings },
     { href: "/admin/api-settings", label: "Configurações de APIs", icon: Settings },

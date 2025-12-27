@@ -44,6 +44,7 @@ import CreatorProfile from "./pages/CreatorProfile";
 import BlogSearch from "./pages/BlogSearch";
 import Trending from "./pages/Trending";
 import TestToast from "./pages/TestToast";
+import AdminSalesCounter from "./pages/AdminSalesCounter";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -70,6 +71,7 @@ function Router() {
       <Route path={"/admin/comentarios"} component={AdminComments} />
       <Route path={"/admin/estatisticas"} component={AdminPostStats} />
       <Route path={"/admin/redes-sociais"} component={AdminSocialLinks} />
+      <Route path={"/admin/contador-vendas"} component={AdminSalesCounter} />
       <Route path={"/pedido/:orderNumber"} component={OrderTracking} />
       <Route path={"/acompanhar-pedido"} component={OrderTracking} />
       <Route path={"/acompanhar"} component={OrderTracking} />

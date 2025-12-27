@@ -1327,6 +1327,138 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
         return { success: true };
       }),
   }),
+
+  // Search functionality
+  search: router({ 
+    products: publicProcedure
+      .input(z.object({
+        query: z.string(),
+        limit: z.number().default(5),
+      }))
+      .query(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const { products } = await import("../drizzle/schema");
+        const { like, or, and, eq } = await import("drizzle-orm");
+        const db = await getDb();
+        if (!db) throw new Error("Database not available");
+        
+        const searchTerm = `%${input.query}%`;
+        const results = await db.select().from(products)
+          .where(
+            and(
+              eq(products.isActive, 1),
+              or(
+                like(products.name, searchTerm),
+                like(products.shortDescription, searchTerm),
+                like(products.description, searchTerm)
+              )
+            )
+          )
+          .limit(input.limit);
+        
+        return results;
+      }),
+  }),
+
+  // Sales counter for social proof
+  salesCounter: router({
+    get: publicProcedure.query(async () => {
+      const { getDb } = await import("./db");
+      const { salesCounterSettings, orders } = await import("../drizzle/schema");
+      const { gte, count } = await import("drizzle-orm");
+      const db = await getDb();
+      if (!db) throw new Error("Database not available");
+      
+      // Get settings
+      const settings = await db.select().from(salesCounterSettings).limit(1);
+      const config = settings[0] || { baseCount: 0, isAutomatic: 1, displayPeriod: "today" };
+      
+      let totalCount = config.baseCount;
+      
+      if (config.isAutomatic === 1) {
+        // Calculate date range based on period
+        const now = new Date();
+        let startDate: Date;
+        
+        switch (config.displayPeriod) {
+          case "today":
+            startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            break;
+          case "week":
+            startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+            break;
+          case "month":
+            startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+            break;
+          case "all":
+          default:
+            startDate = new Date(0); // Beginning of time
+            break;
+        }
+        
+        // Count orders in the period
+        const result = await db.select({ count: count() })
+          .from(orders)
+          .where(gte(orders.createdAt, startDate));
+        
+        const ordersCount = result[0]?.count || 0;
+        totalCount += ordersCount;
+      }
+      
+      return {
+        count: totalCount,
+        period: config.displayPeriod,
+        isAutomatic: config.isAutomatic === 1,
+      };
+    }),
+    
+    getSettings: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+      const { getDb } = await import("./db");
+      const { salesCounterSettings } = await import("../drizzle/schema");
+      const db = await getDb();
+      if (!db) throw new Error("Database not available");
+      
+      const settings = await db.select().from(salesCounterSettings).limit(1);
+      return settings[0] || { id: 0, baseCount: 0, isAutomatic: 1, displayPeriod: "today" };
+    }),
+    
+    updateSettings: protectedProcedure
+      .input(z.object({
+        baseCount: z.number(),
+        isAutomatic: z.number(),
+        displayPeriod: z.enum(["today", "week", "month", "all"]),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+        const { getDb } = await import("./db");
+        const { salesCounterSettings } = await import("../drizzle/schema");
+        const db = await getDb();
+        if (!db) throw new Error("Database not available");
+        
+        // Check if settings exist
+        const existing = await db.select().from(salesCounterSettings).limit(1);
+        
+        if (existing.length > 0) {
+          // Update existing
+          await db.update(salesCounterSettings)
+            .set({
+              baseCount: input.baseCount,
+              isAutomatic: input.isAutomatic,
+              displayPeriod: input.displayPeriod,
+            });
+        } else {
+          // Insert new
+          await db.insert(salesCounterSettings).values({
+            baseCount: input.baseCount,
+            isAutomatic: input.isAutomatic,
+            displayPeriod: input.displayPeriod,
+          });
+        }
+        
+        return { success: true };
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

@@ -318,3 +318,16 @@ export const blogCommentReactions = mysqlTable("blogCommentReactions", {
 });
 export type BlogCommentReaction = typeof blogCommentReactions.$inferSelect;
 export type InsertBlogCommentReaction = typeof blogCommentReactions.$inferInsert;
+
+/**
+ * Sales counter settings table for social proof
+ */
+export const salesCounterSettings = mysqlTable("salesCounterSettings", {
+  id: int("id").autoincrement().primaryKey(),
+  baseCount: int("baseCount").default(0).notNull(), // Contador base manual
+  isAutomatic: int("isAutomatic", { unsigned: true }).default(1).notNull(), // 1 = automático (baseado em pedidos), 0 = manual
+  displayPeriod: mysqlEnum("displayPeriod", ["today", "week", "month", "all"]).default("today").notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type SalesCounterSettings = typeof salesCounterSettings.$inferSelect;
+export type InsertSalesCounterSettings = typeof salesCounterSettings.$inferInsert;

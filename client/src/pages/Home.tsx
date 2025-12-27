@@ -10,6 +10,8 @@ import { Link } from "wouter";
 import { ArrowRight, Zap, Shield, Clock, Headphones, ChevronLeft, ChevronRight } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import AnnouncementPopup from "@/components/AnnouncementPopup";
+import ProductSearch from "@/components/ProductSearch";
+import SalesCounter from "@/components/SalesCounter";
 import { useState, useEffect } from "react";
 
 export default function Home() {
@@ -52,7 +54,7 @@ export default function Home() {
               <p className="text-xl md:text-2xl mb-8 text-primary-foreground/90">
                 Free Fire, Delta Force, Black Clover e muito mais. Entrega instantânea!
               </p>
-              <div className="flex flex-wrap gap-4">
+              <div className="flex flex-wrap gap-4 mb-6">
                 <Link href="/produtos">
                   <Button size="lg" variant="secondary" className="gap-2">
                     Fazer Recarga Agora
@@ -64,6 +66,16 @@ export default function Home() {
                     Acessar Blog ou Dicas de Jogo
                   </Button>
                 </Link>
+              </div>
+              
+              {/* Sales Counter */}
+              <div className="mb-6">
+                <SalesCounter className="text-primary-foreground" />
+              </div>
+              
+              {/* Quick Search */}
+              <div className="max-w-2xl">
+                <ProductSearch placeholder="Busque por Free Fire, Delta Force, Black Clover..." />
               </div>
             </div>
           </div>
