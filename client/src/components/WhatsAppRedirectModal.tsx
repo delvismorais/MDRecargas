@@ -28,14 +28,7 @@ export default function WhatsAppRedirectModal({
     }
 
     const interval = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          onRedirect();
-          return 0;
-        }
-        return prev - 1;
-      });
+      setCountdown((prev) => prev - 1);
       
       setProgress((prev) => {
         const newProgress = prev + 20; // 100 / 5 = 20 por segundo
@@ -43,7 +36,15 @@ export default function WhatsAppRedirectModal({
       });
     }, 1000);
 
-    return () => clearInterval(interval);
+    const redirectTimeout = setTimeout(() => {
+      clearInterval(interval);
+      onRedirect();
+    }, 5000); // 5 segundos
+
+    return () => {
+      clearInterval(interval);
+      clearTimeout(redirectTimeout);
+    };
   }, [isOpen, onRedirect]);
 
   return (
