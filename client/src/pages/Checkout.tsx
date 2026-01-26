@@ -206,8 +206,12 @@ export default function Checkout() {
   };
 
   const handleRedirect = () => {
-    window.open(getWhatsAppLink(whatsappMessage), "_blank");
+    // Usamos window.location.href em vez de window.open para evitar bloqueio de pop-ups
+    // e garantir que o redirecionamento ocorra mesmo após o delay do modal.
+    window.location.href = getWhatsAppLink(whatsappMessage);
     setShowRedirectModal(false);
+    // Nota: O setLocation pode não ser executado se a página mudar imediatamente,
+    // mas o usuário já terá os dados do pedido no WhatsApp.
     setLocation(`/acompanhar-pedido?orderNumber=${createdOrderNumber}`);
   };
 
@@ -553,7 +557,7 @@ export default function Checkout() {
               </Button>
             </div>
             <p className="text-center text-sm text-muted-foreground mt-4">
-              Após criar o pedido, você será redirecionado para o WhatsApp em 5 segundos
+              Após criar o pedido, você será redirecionado para o WhatsApp em 3 segundos
             </p>
           </form>
         </div>

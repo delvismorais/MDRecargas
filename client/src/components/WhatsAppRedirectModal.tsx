@@ -17,12 +17,12 @@ export default function WhatsAppRedirectModal({
   onRedirect,
   onCancel,
 }: WhatsAppRedirectModalProps) {
-  const [countdown, setCountdown] = useState(5);
+  const [countdown, setCountdown] = useState(3);
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     if (!isOpen) {
-      setCountdown(5);
+      setCountdown(3);
       setProgress(0);
       return;
     }
@@ -31,15 +31,16 @@ export default function WhatsAppRedirectModal({
       setCountdown((prev) => prev - 1);
       
       setProgress((prev) => {
-        const newProgress = prev + 20; // 100 / 5 = 20 por segundo
+        const newProgress = prev + (100 / 3); // 100 / 3 por segundo
         return newProgress >= 100 ? 100 : newProgress;
       });
     }, 1000);
 
     const redirectTimeout = setTimeout(() => {
       clearInterval(interval);
+      // Chamamos onRedirect diretamente para garantir que a lógica de navegação interna ocorra
       onRedirect();
-    }, 5000); // 5 segundos
+    }, 3000); // 3 segundos
 
     return () => {
       clearInterval(interval);
