@@ -365,7 +365,7 @@ export const appRouter = router({
               proofUrl: input.proofUrl || null,
               status: "pending" as const,
               deliveryAddress: input.deliveryAddress || null,
-              deliveryDate: input.deliveryDate ? new Date(input.deliveryDate) : null,
+              deliveryDate: (input.deliveryDate && input.deliveryDate.trim() !== "") ? new Date(input.deliveryDate) : null,
             }, tx);
 
             const order = await getOrderByNumber(orderNumber, tx);

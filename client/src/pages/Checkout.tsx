@@ -172,13 +172,18 @@ export default function Checkout() {
         `*Email:* ${formData.customerEmail || "N/A"}\n\n` +
         `*Itens do Pedido:*\n`;
 
-      items.forEach((item) => {
-        const gameData = gameDataByProduct[item.productId];
+      // Criamos uma cópia local dos itens e dados dos jogos para garantir que a mensagem seja gerada corretamente
+      // mesmo se o estado global mudar.
+      const itemsForMessage = [...items];
+      const gameDataForMessage = { ...gameDataByProduct };
+
+      itemsForMessage.forEach((item) => {
+        const gameData = gameDataForMessage[item.productId];
         message += `\n• ${item.gameName}\n` +
           `  Produto: ${item.productName}\n` +
           `  Quantidade: ${item.quantity}\n` +
-          `  ID do Jogador: ${gameData.playerId}\n` +
-          `  Nickname: ${gameData.playerNickname || "N/A"}\n` +
+          `  ID do Jogador: ${gameData?.playerId || "N/A"}\n` +
+          `  Nickname: ${gameData?.playerNickname || "N/A"}\n` +
           `  Valor: ${formatPrice(item.productPrice * item.quantity)}\n`;
       });
 
@@ -198,8 +203,9 @@ export default function Checkout() {
       setProofPreview(null);
       setGameDataByProduct({});
     } catch (error) {
+      console.error("Erro detalhado ao criar pedido:", error);
       toast.error("Erro ao criar pedido", {
-        description: "Por favor, tente novamente.",
+        description: error instanceof Error ? error.message : "Por favor, tente novamente.",
       });
     } finally {
       setIsSubmitting(false);
