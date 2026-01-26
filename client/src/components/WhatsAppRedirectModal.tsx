@@ -22,7 +22,7 @@ export default function WhatsAppRedirectModal({
 
   useEffect(() => {
     if (!isOpen) {
-      setCountdown(3);
+      setCountdown(5);
       setProgress(0);
       return;
     }
