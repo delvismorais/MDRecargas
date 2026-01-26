@@ -17,7 +17,7 @@ export default function WhatsAppRedirectModal({
   onRedirect,
   onCancel,
 }: WhatsAppRedirectModalProps) {
-  const [countdown, setCountdown] = useState(3);
+  const [countdown, setCountdown] = useState(5);
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
@@ -31,7 +31,7 @@ export default function WhatsAppRedirectModal({
       setCountdown((prev) => prev - 1);
       
       setProgress((prev) => {
-        const newProgress = prev + (100 / 3); // 100 / 3 por segundo
+        const newProgress = prev + (100 / 5); // 100 / 5 por segundo
         return newProgress >= 100 ? 100 : newProgress;
       });
     }, 1000);
@@ -40,7 +40,7 @@ export default function WhatsAppRedirectModal({
       clearInterval(interval);
       // Chamamos onRedirect diretamente para garantir que a lógica de navegação interna ocorra
       onRedirect();
-    }, 3000); // 3 segundos
+    }, 5000); // 5 segundos
 
     return () => {
       clearInterval(interval);
