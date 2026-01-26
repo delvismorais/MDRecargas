@@ -86,7 +86,7 @@ export default function Checkout() {
     }
   }, [user]);
 
-  if (items.length === 0) {
+  if (items.length === 0 && !showRedirectModal) {
     setLocation("/carrinho");
     return null;
   }
@@ -163,11 +163,7 @@ export default function Checkout() {
 
       const orderNumberDisplay = result.orderNumber;
 
-      clearCart();
-      setProofFile(null);
-      setProofPreview(null);
-      
-      // Preparar mensagem do WhatsApp
+      // Preparar mensagem do WhatsApp ANTES de limpar o carrinho
       const paymentInfo = PAYMENT_METHODS[formData.paymentMethod];
       let message = `*Novo Pedido - Morásio Digital*\n` +
         `*Número do Pedido:* ${result.orderNumber}\n\n` +
@@ -186,7 +182,7 @@ export default function Checkout() {
           `  Valor: ${formatPrice(item.productPrice * item.quantity)}\n`;
       });
 
-      message += `\n*Valor Total:* ${formatPrice(totalAmount + totalShippingCost)}\n` +
+      message += `\n*Valor Total:* ${formatPrice(totalAmount + totalShippingCost - (formData.usePoints * 100))}\n` +
         `*Método de Pagamento:* ${paymentInfo.name}\n` +
         `${"number" in paymentInfo ? `*Número:* ${paymentInfo.number}\n` : ""}` +
         `${formData.notes ? `\n*Observações:* ${formData.notes}` : ""}`;
@@ -194,8 +190,13 @@ export default function Checkout() {
       // Salvar dados e mostrar modal
       setWhatsappMessage(message);
       setCreatedOrderNumber(result.orderNumber);
-      setGameDataByProduct({});
       setShowRedirectModal(true);
+      
+      // Limpar o carrinho e outros estados APÓS configurar o modal
+      clearCart();
+      setProofFile(null);
+      setProofPreview(null);
+      setGameDataByProduct({});
     } catch (error) {
       toast.error("Erro ao criar pedido", {
         description: "Por favor, tente novamente.",
