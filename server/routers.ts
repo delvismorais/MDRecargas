@@ -639,6 +639,26 @@ export const appRouter = router({
         const { getAllOrders } = await import("./db");
         return getAllOrders();
       }),
+
+      stats: protectedProcedure.query(async ({ ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+        const { getAllOrders } = await import("./db");
+        const orders = await getAllOrders();
+        
+        const totalOrders = orders.length;
+        const totalRevenue = orders
+          .filter(o => o.status === "completed" || o.status === "paid")
+          .reduce((sum, o) => sum + (o.totalAmount || 0), 0);
+        const pendingOrders = orders.filter(o => o.status === "pending").length;
+        const completedOrders = orders.filter(o => o.status === "completed").length;
+
+        return {
+          totalOrders,
+          totalRevenue,
+          pendingOrders,
+          completedOrders,
+        };
+      }),
       
       updateStatus: protectedProcedure
         .input(z.object({

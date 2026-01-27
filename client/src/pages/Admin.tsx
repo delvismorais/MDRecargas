@@ -1,8 +1,7 @@
+import { useEffect } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Loader2 } from "lucide-react";
-import AdminLayout from "./admin/AdminLayout";
-import AdminOrders from "./admin/Orders";
 
 export default function Admin() {
   const [, setLocation] = useLocation();
@@ -21,9 +20,14 @@ export default function Admin() {
     return null;
   }
 
+  // Redirecionar para o dashboard por padrão
+  useEffect(() => {
+    setLocation("/admin/dashboard");
+  }, [setLocation]);
+
   return (
-    <AdminLayout>
-      <AdminOrders />
-    </AdminLayout>
+    <div className="min-h-screen flex items-center justify-center">
+      <Loader2 className="h-8 w-8 animate-spin" />
+    </div>
   );
 }
