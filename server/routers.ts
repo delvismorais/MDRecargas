@@ -421,7 +421,7 @@ export const appRouter = router({
               sendEmail({
                 to: input.customerEmail,
                 subject: `Pedido Confirmado - ${orderNumber}`,
-                html: `<h1>Olá, ${input.customerName}!</h1><p>Seu pedido <strong>${orderNumber}</strong> foi recebido e está sendo processado.</p><p><strong>Detalhes do Pedido:</strong></p><ul>${input.items.map(item => `<li>${item.productName} (x${item.quantity}) - ${item.gameName}</li>`).join("")}</ul><p>Valor Total: ${(totalAmount / 100).toFixed(2)} Kz</p><p>Você pode acompanhar o status do seu pedido em nosso site.</p><p>Obrigado por comprar na Morásio Digital!</p>`,
+                html: `<h1>Olá, ${input.customerName}!</h1><p>Seu pedido <strong>${orderNumber}</strong> foi recebido e está sendo processado.</p><p><strong>Detalhes do Pedido:</strong></p><ul>${input.items.map(item => `<li>${item.productName} (x${item.quantity}) - ${item.gameName}</li>`).join("")}</ul><p>Valor Total: ${(totalAmount / 100).toFixed(2)} Kz</p><p>Você pode acompanhar o status do seu pedido em nosso site.</p><p>Obrigado por comprar na MD Recargas!</p>`,
               });
             } catch (emailError) {
               console.error("Erro ao enviar email de confirmação em lote:", emailError);
