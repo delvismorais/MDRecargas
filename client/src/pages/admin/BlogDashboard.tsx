@@ -3,7 +3,7 @@ import { Loader2, TrendingUp, Eye, Heart, MessageSquare, Users } from "lucide-re
 import { trpc } from "@/lib/trpc";
 import AdminLayout from "./AdminLayout";
 
-export default function AdminDashboard() {
+export default function BlogDashboard() {
   const postsQuery = trpc.blog.list.useQuery();
 
   if (postsQuery.isLoading) {
