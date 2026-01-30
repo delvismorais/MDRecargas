@@ -461,3 +461,16 @@ export async function updateOrderItemStatus(itemId: number, status: string) {
   const { orderItems } = await import("../drizzle/schema");
   return db.update(orderItems).set({ status: status as any }).where(eq(orderItems.id, itemId));
 }
+
+export async function deleteOrder(orderId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const { orders, orderItems } = await import("../drizzle/schema");
+  const { eq } = await import("drizzle-orm");
+  
+  // First delete order items due to foreign key constraints if any
+  await db.delete(orderItems).where(eq(orderItems.orderId, orderId));
+  
+  // Then delete the order
+  return db.delete(orders).where(eq(orders.id, orderId));
+}

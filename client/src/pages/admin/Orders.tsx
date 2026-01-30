@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { trpc } from "@/lib/trpc";
 import { formatPrice } from "@/const";
 import { toast } from "sonner";
-import { Eye, Loader2 } from "lucide-react";
+import { Eye, Loader2, Trash2 } from "lucide-react";
 
 const statusColors: Record<string, string> = {
   pending: "bg-yellow-500",
@@ -35,6 +35,21 @@ export default function AdminOrders() {
 
   const { data: orders, isLoading, refetch } = trpc.admin.orders.list.useQuery();
   const updateStatusMutation = trpc.admin.orders.updateStatus.useMutation();
+  const deleteOrderMutation = trpc.admin.orders.delete.useMutation();
+
+  const handleDeleteOrder = async (orderId: number) => {
+    if (!confirm("Tem certeza que deseja excluir este pedido? Esta ação não pode ser desfeita.")) {
+      return;
+    }
+
+    try {
+      await deleteOrderMutation.mutateAsync(orderId);
+      toast.success("Pedido excluído com sucesso!");
+      refetch();
+    } catch (error) {
+      toast.error("Erro ao excluir pedido");
+    }
+  };
 
   const handleUpdateStatus = async () => {
     if (!selectedOrder || !newStatus) return;
@@ -123,6 +138,19 @@ export default function AdminOrders() {
                           Ver Detalhes
                         </Button>
                       </DialogTrigger>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => handleDeleteOrder(order.id)}
+                        disabled={deleteOrderMutation.isPending}
+                      >
+                        {deleteOrderMutation.isPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-4 w-4 mr-2" />
+                        )}
+                        Excluir
+                      </Button>
                       <DialogContent className="max-w-2xl">
                         <DialogHeader>
                           <DialogTitle>Detalhes do Pedido {order.orderNumber}</DialogTitle>

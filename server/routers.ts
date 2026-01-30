@@ -688,6 +688,15 @@ export const appRouter = router({
           
           return { success: true };
         }),
+
+      delete: protectedProcedure
+        .input(z.number())
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { deleteOrder } = await import("./db");
+          await deleteOrder(input);
+          return { success: true };
+        }),
     }),
     
     // Banners management
