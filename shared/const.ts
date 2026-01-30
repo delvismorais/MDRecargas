@@ -5,11 +5,11 @@ export const UNAUTHED_ERR_MSG = 'Please login (10001)';
 export const NOT_ADMIN_ERR_MSG = 'You do not have required permission (10002)';
 
 export const COMPANY_INFO = {
-  name: "Morásio Digital",
-  nif: "5001358351",
+  name: "MD Recargas",
+  nif: "5002678500",
   email: "morasiodigital@gmail.com",
   phone: "+244 973 929 712",
   whatsapp: "244973929712",
   address: "Luanda, Angola",
-  logo: "https://i.postimg.cc/qR7gByXQ/MD-RJA.png",
+  logo: "[url=https://postimages.org/][img]https://i.postimg.cc/wTdkkmmD/MD-RJA-(1).png[/img][/url]",
 };
