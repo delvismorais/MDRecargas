@@ -1,5 +1,5 @@
 
-import { COOKIE_NAME } from "@shared/const";
+import { COOKIE_NAME, COMPANY_INFO } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
@@ -696,6 +696,23 @@ export const appRouter = router({
           const { deleteOrder } = await import("./db");
           await deleteOrder(input);
           return { success: true };
+        }),
+
+      generateInvoice: protectedProcedure
+        .input(z.object({
+          orderNumber: z.string(),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { getOrderByNumberWithItems } = await import("./db");
+          const order = await getOrderByNumberWithItems(input.orderNumber);
+          
+          if (!order) throw new Error("Pedido não encontrado");
+
+          return {
+            order,
+            company: COMPANY_INFO,
+          };
         }),
     }),
     

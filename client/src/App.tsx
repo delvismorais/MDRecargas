@@ -32,6 +32,7 @@ import AdminComments from "./pages/admin/AdminComments";
 import AdminPostStats from "./pages/admin/AdminPostStats";
 import AdminDashboard from "./pages/admin/Dashboard";
 import BlogDashboard from "./pages/admin/BlogDashboard";
+import AdminInvoices from "./pages/admin/AdminInvoices";
 import AdminSocialLinks from "./pages/admin/AdminSocialLinks";
 import CategoryBlog from "./pages/CategoryBlog";
 import Privacy from "./pages/Privacy";
@@ -59,6 +60,7 @@ function Router() {
       <Route path={"/admin"} component={Admin} />
       <Route path={"/admin/dashboard"} component={AdminDashboard} />
       <Route path={"/admin/blog-dashboard"} component={BlogDashboard} />
+      <Route path={"/admin/faturas"} component={AdminInvoices} />
       <Route path={"/admin/pedidos"} component={AdminOrders} />
       <Route path={"/admin/banners"} component={AdminBanners} />
       <Route path={"/admin/produtos"} component={AdminProducts} />
