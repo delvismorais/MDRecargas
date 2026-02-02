@@ -714,6 +714,80 @@ export const appRouter = router({
             company: COMPANY_INFO,
           };
         }),
+
+      sendInvoiceEmail: protectedProcedure
+        .input(z.object({
+          orderNumber: z.string(),
+          customerEmail: z.string().email(),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { getOrderByNumberWithItems } = await import("./db");
+          const { sendEmail } = await import("./_core/email");
+          const { formatPrice } = await import("../client/src/const");
+          
+          const order = await getOrderByNumberWithItems(input.orderNumber);
+          if (!order) throw new Error("Pedido não encontrado");
+
+          const itemsHtml = order.items.map((item: any) => `
+            <tr>
+              <td style="padding: 10px; border-bottom: 1px solid #eee;">${item.productName}</td>
+              <td style="padding: 10px; border-bottom: 1px solid #eee;">${item.quantity}</td>
+              <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">${formatPrice(item.productPrice * item.quantity)}</td>
+            </tr>
+          `).join("");
+
+          const html = `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
+              <div style="background-color: #2563eb; padding: 20px; text-align: center; color: white;">
+                <h1 style="margin: 0;">Fatura do Pedido</h1>
+                <p style="margin: 5px 0 0;">${order.orderNumber}</p>
+              </div>
+              <div style="padding: 20px;">
+                <p>Olá, <strong>${order.customerName}</strong>,</p>
+                <p>Obrigado por comprar na <strong>Morásio Digital</strong>. Aqui estão os detalhes da sua fatura:</p>
+                
+                <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+                  <thead>
+                    <tr style="background-color: #f8fafc;">
+                      <th style="padding: 10px; text-align: left; border-bottom: 2px solid #e2e8f0;">Produto</th>
+                      <th style="padding: 10px; text-align: left; border-bottom: 2px solid #e2e8f0;">Qtd</th>
+                      <th style="padding: 10px; text-align: right; border-bottom: 2px solid #e2e8f0;">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${itemsHtml}
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td colspan="2" style="padding: 10px; text-align: right; font-weight: bold;">TOTAL:</td>
+                      <td style="padding: 10px; text-align: right; font-weight: bold; color: #2563eb; font-size: 18px;">${formatPrice(order.totalAmount)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+
+                <div style="background-color: #f1f5f9; padding: 15px; border-radius: 6px; margin-top: 20px;">
+                  <p style="margin: 0; font-size: 14px; color: #475569;"><strong>Status:</strong> Concluído</p>
+                  <p style="margin: 5px 0 0; font-size: 14px; color: #475569;"><strong>Método de Pagamento:</strong> ${order.paymentMethod.toUpperCase()}</p>
+                </div>
+
+                <p style="margin-top: 30px; text-align: center; font-size: 12px; color: #94a3b8;">
+                  Se tiver alguma dúvida, entre em contato conosco via WhatsApp: ${COMPANY_INFO.phone}
+                </p>
+              </div>
+            </div>
+          `;
+
+          const success = await sendEmail({
+            to: input.customerEmail,
+            subject: `Fatura do seu Pedido - ${order.orderNumber} | Morásio Digital`,
+            text: `Olá ${order.customerName}, aqui está a fatura do seu pedido ${order.orderNumber} no valor de ${formatPrice(order.totalAmount)}.`,
+            html,
+          });
+
+          if (!success) throw new Error("Falha ao enviar e-mail");
+          return { success: true };
+        }),
     }),
     
     // Banners management
