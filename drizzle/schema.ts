@@ -331,3 +331,16 @@ export const salesCounterSettings = mysqlTable("salesCounterSettings", {
 });
 export type SalesCounterSettings = typeof salesCounterSettings.$inferSelect;
 export type InsertSalesCounterSettings = typeof salesCounterSettings.$inferInsert;
+
+/**
+ * Settings table for general app configurations
+ */
+export const settings = mysqlTable("settings", {
+  id: int("id").autoincrement().primaryKey(),
+  key: varchar("key", { length: 100 }).notNull().unique(),
+  value: text("value").notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Setting = typeof settings.$inferSelect;
+export type InsertSetting = typeof settings.$inferInsert;

@@ -632,6 +632,29 @@ export const appRouter = router({
         }),
     }),
     
+    // Settings management
+    settings: router({
+      get: protectedProcedure
+        .input(z.string())
+        .query(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { getSetting } = await import("./db");
+          return getSetting(input);
+        }),
+      
+      upsert: protectedProcedure
+        .input(z.object({
+          key: z.string(),
+          value: z.string(),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { upsertSetting } = await import("./db");
+          await upsertSetting(input.key, input.value);
+          return { success: true };
+        }),
+    }),
+
     // Orders management
     orders: router({
       list: protectedProcedure.query(async ({ ctx }) => {
@@ -704,14 +727,19 @@ export const appRouter = router({
         }))
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-          const { getOrderByNumberWithItems } = await import("./db");
+          const { getOrderByNumberWithItems, getSetting } = await import("./db");
           const order = await getOrderByNumberWithItems(input.orderNumber);
           
           if (!order) throw new Error("Pedido não encontrado");
 
+          const customLogo = await getSetting("invoice_logo");
+
           return {
             order,
-            company: COMPANY_INFO,
+            company: {
+              ...COMPANY_INFO,
+              logo: customLogo || COMPANY_INFO.logo,
+            },
           };
         }),
 

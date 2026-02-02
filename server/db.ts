@@ -489,3 +489,21 @@ export async function deleteOrder(orderId: number) {
   // Then delete the order
   return db.delete(orders).where(eq(orders.id, orderId));
 }
+
+export async function getSetting(key: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const { settings } = await import("../drizzle/schema");
+  const result = await db.select().from(settings).where(eq(settings.key, key)).limit(1);
+  return result.length > 0 ? result[0].value : undefined;
+}
+
+export async function upsertSetting(key: string, value: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const { settings } = await import("../drizzle/schema");
+  
+  return db.insert(settings)
+    .values({ key, value })
+    .onDuplicateKeyUpdate({ set: { value } });
+}

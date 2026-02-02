@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import { FileText, Loader2, Search, Printer, Mail, MessageSquare, Eye, Download } from "lucide-react";
+import { FileText, Loader2, Search, Printer, Mail, MessageSquare, Eye, Download, Upload, Image as ImageIcon } from "lucide-react";
 import { formatPrice } from "@/const";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -21,9 +21,20 @@ export default function AdminInvoices() {
   const [isSearching, setIsSearching] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSendingEmail, setIsSendingEmail] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [companyLogo, setCompanyLogo] = useState<string | null>(null);
 
   const generateInvoiceMutation = trpc.admin.orders.generateInvoice.useMutation();
   const sendEmailMutation = trpc.admin.orders.sendInvoiceEmail.useMutation();
+  const uploadImageMutation = trpc.admin.products.uploadImage.useMutation();
+  const upsertSettingMutation = trpc.admin.settings.upsert.useMutation();
+  const getLogoSetting = trpc.admin.settings.get.useQuery("invoice_logo");
+
+  useEffect(() => {
+    if (getLogoSetting.data) {
+      setCompanyLogo(getLogoSetting.data);
+    }
+  }, [getLogoSetting.data]);
 
   // Helper function to load image as base64
   const loadImage = (url: string): Promise<string> => {
@@ -45,6 +56,45 @@ export default function AdminInvoices() {
       img.onerror = () => reject(new Error(`Failed to load image: ${url}`));
       img.src = url;
     });
+  };
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    try {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const base64 = (reader.result as string).split(",")[1];
+        const { url } = await uploadImageMutation.mutateAsync({
+          fileData: base64,
+          fileName: file.name,
+          mimeType: file.type,
+        });
+        
+        await upsertSettingMutation.mutateAsync({
+          key: "invoice_logo",
+          value: url,
+        });
+        
+        setCompanyLogo(url);
+        toast.success("Logotipo da empresa atualizado!");
+        
+        // If we already have preview data, update it too
+        if (previewData) {
+          setPreviewData({
+            ...previewData,
+            company: { ...previewData.company, logo: url }
+          });
+        }
+      };
+      reader.readAsDataURL(file);
+    } catch (error) {
+      toast.error("Erro ao fazer upload do logotipo.");
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const handleSearchOrder = async () => {
@@ -75,17 +125,19 @@ export default function AdminInvoices() {
       const doc = new jsPDF();
       const primaryColor = [37, 99, 235];
 
-      // Header Background
       doc.setFillColor(249, 250, 251);
       doc.rect(0, 0, 210, 45, "F");
       
-      try {
-        const logoBase64 = await loadImage(company.logo);
-        doc.addImage(logoBase64, "PNG", 20, 10, 25, 25);
-      } catch (e) {
-        doc.setFontSize(22);
-        doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-        doc.text(company.name, 20, 25);
+      const logoToUse = companyLogo || company.logo;
+      if (logoToUse) {
+        try {
+          const logoBase64 = await loadImage(logoToUse);
+          doc.addImage(logoBase64, "PNG", 20, 10, 25, 25);
+        } catch (e) {
+          doc.setFontSize(22);
+          doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+          doc.text(company.name, 20, 25);
+        }
       }
 
       doc.setFontSize(10);
@@ -102,7 +154,6 @@ export default function AdminInvoices() {
       doc.setFontSize(10);
       doc.text(`Nº ${order.orderNumber}`, 150, 32);
 
-      // Client Data
       doc.setFontSize(10);
       doc.setTextColor(31, 41, 55);
       doc.setFont("helvetica", "bold");
@@ -167,7 +218,6 @@ export default function AdminInvoices() {
     const { order } = previewData;
     const whatsappUrl = `https://wa.me/${order.customerPhone.replace(/\D/g, "")}?text=${encodeURIComponent(customMessage)}`;
     window.open(whatsappUrl, "_blank");
-    toast.success("WhatsApp aberto!");
   };
 
   const handleSendEmail = async () => {
@@ -194,11 +244,9 @@ export default function AdminInvoices() {
   return (
     <AdminLayout>
       <div className="space-y-6">
-        <div className="flex justify-between items-center">
-          <div>
-            <h1 className="text-3xl font-bold">Gerador de Faturas</h1>
-            <p className="text-muted-foreground mt-2">Personalize, visualize e envie faturas profissionais</p>
-          </div>
+        <div>
+          <h1 className="text-3xl font-bold">Gerador de Faturas</h1>
+          <p className="text-muted-foreground mt-2">Configure sua empresa e emita faturas profissionais</p>
         </div>
 
         <div className="grid lg:grid-cols-12 gap-6">
@@ -206,7 +254,31 @@ export default function AdminInvoices() {
           <div className="lg:col-span-4 space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">Buscar Pedido</CardTitle>
+                <CardTitle className="text-lg">Configuração da Empresa</CardTitle>
+                <CardDescription>Carregue o logotipo da sua fatura</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex flex-col items-center gap-4">
+                  <div className="h-32 w-32 border-2 border-dashed rounded-lg flex items-center justify-center overflow-hidden bg-slate-50 relative group">
+                    {companyLogo ? (
+                      <img src={companyLogo} alt="Logo" className="h-full w-full object-contain" />
+                    ) : (
+                      <ImageIcon className="h-10 w-10 text-slate-300" />
+                    )}
+                    <label className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                      <Upload className="h-6 w-6 text-white" />
+                      <input type="file" className="hidden" accept="image/*" onChange={handleLogoUpload} disabled={isUploading} />
+                    </label>
+                  </div>
+                  {isUploading && <p className="text-xs text-blue-600 flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> Carregando logo...</p>}
+                  {!companyLogo && <p className="text-xs text-slate-500">Nenhum logotipo configurado</p>}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Gerenciar Pedido</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
@@ -240,21 +312,20 @@ export default function AdminInvoices() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label>Personalizar Mensagem (WhatsApp)</Label>
+                      <Label>Mensagem WhatsApp</Label>
                       <Textarea 
-                        rows={4} 
+                        rows={3} 
                         value={customMessage}
                         onChange={(e) => setCustomMessage(e.target.value)}
-                        placeholder="Escreva a mensagem personalizada..."
                       />
                     </div>
 
                     <div className="grid grid-cols-1 gap-2 pt-4">
-                      <Button onClick={handleDownloadPDF} disabled={isGenerating} className="bg-blue-600 hover:bg-blue-700">
+                      <Button onClick={handleDownloadPDF} disabled={isGenerating} className="bg-blue-600">
                         {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-                        Baixar Fatura PDF
+                        Baixar PDF
                       </Button>
-                      <Button onClick={handleSendWhatsApp} variant="outline" className="border-green-600 text-green-600 hover:bg-green-50">
+                      <Button onClick={handleSendWhatsApp} variant="outline" className="border-green-600 text-green-600">
                         <MessageSquare className="mr-2 h-4 w-4" />
                         Enviar WhatsApp
                       </Button>
@@ -275,24 +346,24 @@ export default function AdminInvoices() {
               <CardHeader className="border-b bg-slate-50/50">
                 <CardTitle className="text-lg flex items-center gap-2">
                   <Eye className="h-5 w-5 text-blue-600" />
-                  Pré-visualização da Fatura
+                  Pré-visualização
                 </CardTitle>
               </CardHeader>
               <CardContent className="flex-1 p-0 flex items-center justify-center">
                 {!previewData ? (
                   <div className="text-center p-12">
-                    <div className="h-16 w-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                      <FileText className="h-8 w-8 text-slate-400" />
-                    </div>
-                    <h3 className="text-slate-500 font-medium">Nenhum pedido carregado</h3>
-                    <p className="text-slate-400 text-sm mt-1">Busque um pedido para ver a prévia aqui</p>
+                    <FileText className="h-12 w-12 text-slate-200 mx-auto mb-4" />
+                    <p className="text-slate-400">Busque um pedido para ver a prévia</p>
                   </div>
                 ) : (
                   <div className="w-full max-w-2xl mx-auto p-8 bg-white shadow-lg my-8 border rounded-sm">
-                    {/* Invoice Preview Content */}
                     <div className="flex justify-between items-start mb-8">
                       <div className="flex gap-4 items-center">
-                        <img src={previewData.company.logo} alt="Logo" className="h-12 w-12 object-contain" />
+                        {companyLogo || previewData.company.logo ? (
+                          <img src={companyLogo || previewData.company.logo} alt="Logo" className="h-12 w-12 object-contain" />
+                        ) : (
+                          <div className="h-12 w-12 bg-slate-100 rounded flex items-center justify-center text-[10px] text-slate-400">SEM LOGO</div>
+                        )}
                         <div>
                           <h2 className="font-bold text-xl text-blue-600">{previewData.company.name}</h2>
                           <p className="text-xs text-slate-500">NIF: {previewData.company.nif}</p>
@@ -306,16 +377,14 @@ export default function AdminInvoices() {
 
                     <div className="grid grid-cols-2 gap-8 mb-8 text-sm">
                       <div>
-                        <h4 className="font-bold text-slate-700 mb-2 border-b pb-1">CLIENTE</h4>
+                        <h4 className="font-bold text-slate-700 mb-2 border-b pb-1 uppercase">Cliente</h4>
                         <p><strong>Nome:</strong> {previewData.order.customerName}</p>
                         <p><strong>Tel:</strong> {previewData.order.customerPhone}</p>
-                        {previewData.order.customerEmail && <p><strong>Email:</strong> {previewData.order.customerEmail}</p>}
                       </div>
                       <div>
-                        <h4 className="font-bold text-slate-700 mb-2 border-b pb-1">DETALHES</h4>
+                        <h4 className="font-bold text-slate-700 mb-2 border-b pb-1 uppercase">Detalhes</h4>
                         <p><strong>Data:</strong> {new Date(previewData.order.createdAt).toLocaleDateString("pt-AO")}</p>
                         <p><strong>Estado:</strong> <span className="uppercase text-blue-600 font-bold">{orderStatus}</span></p>
-                        <p><strong>Pagamento:</strong> <span className="uppercase">{previewData.order.paymentMethod}</span></p>
                       </div>
                     </div>
 
@@ -323,7 +392,6 @@ export default function AdminInvoices() {
                       <thead>
                         <tr className="bg-slate-100 text-slate-700">
                           <th className="p-2 text-left">Item</th>
-                          <th className="p-2 text-left">ID Jogador</th>
                           <th className="p-2 text-center">Qtd</th>
                           <th className="p-2 text-right">Preço</th>
                         </tr>
@@ -338,7 +406,6 @@ export default function AdminInvoices() {
                                 <p className="text-xs text-slate-500">{item.gameName}</p>
                               </div>
                             </td>
-                            <td className="p-2">{item.playerId}</td>
                             <td className="p-2 text-center">{item.quantity}</td>
                             <td className="p-2 text-right">{formatPrice(item.productPrice * item.quantity)}</td>
                           </tr>
@@ -347,20 +414,12 @@ export default function AdminInvoices() {
                     </table>
 
                     <div className="flex justify-end">
-                      <div className="w-48 space-y-2">
-                        <div className="flex justify-between text-slate-600">
-                          <span>Subtotal:</span>
-                          <span>{formatPrice(previewData.order.totalAmount)}</span>
-                        </div>
+                      <div className="w-48">
                         <div className="flex justify-between text-lg font-bold text-blue-600 border-t pt-2">
                           <span>TOTAL:</span>
                           <span>{formatPrice(previewData.order.totalAmount)}</span>
                         </div>
                       </div>
-                    </div>
-
-                    <div className="mt-12 pt-8 border-t text-center text-[10px] text-slate-400 italic">
-                      Este é um documento de pré-visualização. Gere o PDF oficial para validade legal.
                     </div>
                   </div>
                 )}
