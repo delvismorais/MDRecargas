@@ -210,13 +210,28 @@ export async function getOrderWithItems(orderId: number) {
 export async function getOrderByNumberWithItems(orderNumber: string) {
   const db = await getDb();
   if (!db) return null;
-  const { orders, orderItems } = await import("../drizzle/schema");
+  const { orders, orderItems, products } = await import("../drizzle/schema");
   const { eq } = await import("drizzle-orm");
   
   const order = await db.select().from(orders).where(eq(orders.orderNumber, orderNumber)).limit(1);
   if (order.length === 0) return null;
   
-  const items = await db.select().from(orderItems).where(eq(orderItems.orderId, order[0].id));
+  const items = await db.select({
+    id: orderItems.id,
+    orderId: orderItems.orderId,
+    productId: orderItems.productId,
+    productName: orderItems.productName,
+    productPrice: orderItems.productPrice,
+    quantity: orderItems.quantity,
+    gameName: orderItems.gameName,
+    playerId: orderItems.playerId,
+    playerNickname: orderItems.playerNickname,
+    status: orderItems.status,
+    productImage: products.imageUrl,
+  })
+  .from(orderItems)
+  .leftJoin(products, eq(orderItems.productId, products.id))
+  .where(eq(orderItems.orderId, order[0].id));
   
   return {
     ...order[0],
