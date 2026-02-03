@@ -333,11 +333,11 @@ export default function AdminInvoices() {
                         {isSendingEmail ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Mail className="mr-2 h-4 w-4" />}
                         Enviar por E-mail
                       </Button>
-                    </>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
+                    </div>
+                  </>
+                )}
+              </CardContent>
+            </Card>
           </div>
 
           {/* Pré-visualização */}
