@@ -160,6 +160,36 @@ export default function Checkout() {
         deliveryAddress: hasPhysicalProduct ? formData.deliveryAddress : undefined,
         deliveryDate: hasPhysicalProduct ? formData.deliveryDate : undefined,
       });
+      try {
+        await fetch('https://mdrecargas.app.n8n.cloud/webhook-test/pedido', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            orderNumber: result.orderNumber,
+            customerName: formData.customerName,
+            customerEmail: formData.customerEmail || "N/A",
+            customerPhone: formData.customerPhone,
+            paymentMethod: formData.paymentMethod,
+            notes: formData.notes || undefined,
+            totalAmount: totalAmount + totalShippingCost - (formData.usePoints * 100),
+            deliveryAddress: hasPhysicalProduct ? formData.deliveryAddress : undefined,
+            deliveryDate: hasPhysicalProduct ? formData.deliveryDate : undefined,
+            proofUrl: proofUrl || undefined,
+            items: orderItems.map(item => ({
+              productId: item.productId,
+              productName: item.productName,
+              gameName: item.gameName,
+              playerId: item.playerId,
+              playerNickname: item.playerNickname,
+              quantity: item.quantity,
+              productPrice: item.productPrice,
+            })),
+          }),
+        });
+        console.log('Pedido enviado para webhook n8n com sucesso!');
+      } catch (err) {
+        console.error('Erro ao enviar pedido para webhook n8n:', err);
+      }
 
       const orderNumberDisplay = result.orderNumber;
 
