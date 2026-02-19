@@ -161,7 +161,7 @@ export default function Checkout() {
         deliveryDate: hasPhysicalProduct ? formData.deliveryDate : undefined,
       });
       try {
-        await fetch('https://mdrecargas.app.n8n.cloud/webhook-test/pedido', {
+        await fetch('https://mdrecargas.app.n8n.cloud/webhook/pedido', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
