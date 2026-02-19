@@ -502,7 +502,7 @@ export default function Checkout() {
                     className="cursor-pointer"
                   />
                   <p className="text-xs text-muted-foreground">
-                    Formatos aceitos: JPG, PNG, GIF, PDF. Tamanho maximo: 5MB
+                    Formatos aceitos: JPG, PNG, GIF, PDF. Tamanho máximo: 5MB
                   </p>
                 </div>
                 {proofFile && (
@@ -590,11 +590,11 @@ export default function Checkout() {
                 disabled={isSubmitting}
               >
                 {isSubmitting && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
-                Finalizar Compra
+                Finalizar a Compra
               </Button>
             </div>
             <p className="text-center text-sm text-muted-foreground mt-4">
-              Após criar o pedido, você será redirecionado para o WhatsApp em 3 segundos
+              Após criar o pedido, você será redirecionado para o WhatsApp em 5 segundos
             </p>
           </form>
         </div>
