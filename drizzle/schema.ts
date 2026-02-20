@@ -26,6 +26,10 @@ export const users = mysqlTable("users", {
   // Novos campos para afiliados
   affiliateCode: varchar("affiliateCode", { length: 50 }).unique(),
   affiliateBalance: int("affiliateBalance").default(0).notNull(), // Em centavos
+  
+  // Colunas existentes no banco de dados
+  deliveryAddress: text("deliveryAddress"),
+  avatarUrl: text("avatarUrl"),
 
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
@@ -105,6 +109,7 @@ export const orders = mysqlTable("orders", {
   
   // Campo para código de afiliado usado no pedido
   affiliateCode: varchar("affiliateCode", { length: 50 }),
+  deliveryAddress: text("deliveryAddress"),
 
   shippingCost: int("shippingCost").default(0).notNull(),
   deliveryDate: date("deliveryDate"),
