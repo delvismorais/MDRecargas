@@ -173,7 +173,7 @@ export default function Checkout() {
         // Obter detalhes do método de pagamento
         const paymentDetails = PAYMENT_METHODS[formData.paymentMethod];
         
-        await fetch('https://n8n.recargas.shop/webhook/pedido', {
+        await fetch('https://mdrecargas.app.n8n.cloud/webhook/pedido', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
