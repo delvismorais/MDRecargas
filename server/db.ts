@@ -298,8 +298,58 @@ export async function getUserById(id: number) {
 export async function createUser(userData: any) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
+  
+  // Geração automática de código de afiliado
+  if (!userData.affiliateCode && userData.firstName) {
+    const firstName = userData.firstName.toUpperCase().replace(/\s/g, '');
+    // Número aleatório de 1 a 3 dígitos, começando do 7 (excluindo 1-6)
+    // Para simplificar: um número entre 7 e 999
+    const randomNum = Math.floor(Math.random() * (999 - 7 + 1)) + 7;
+    userData.affiliateCode = `MD${firstName}${randomNum}`;
+  }
+  
   const result = await db.insert(users).values(userData);
   return result;
+}
+
+// Affiliate specific functions
+export async function getUserByAffiliateCode(code: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const { users } = await import("../drizzle/schema");
+  const result = await db.select().from(users).where(eq(users.affiliateCode, code)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getAffiliateCommissions(affiliateId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  const { affiliateCommissions } = await import("../drizzle/schema");
+  const { desc } = await import("drizzle-orm");
+  return db.select().from(affiliateCommissions).where(eq(affiliateCommissions.affiliateId, affiliateId)).orderBy(desc(affiliateCommissions.createdAt));
+}
+
+export async function getAffiliateWithdrawals(affiliateId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  const { affiliateWithdrawals } = await import("../drizzle/schema");
+  const { desc } = await import("drizzle-orm");
+  return db.select().from(affiliateWithdrawals).where(eq(affiliateWithdrawals.affiliateId, affiliateId)).orderBy(desc(affiliateWithdrawals.createdAt));
+}
+
+export async function createAffiliateWithdrawal(data: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const { affiliateWithdrawals } = await import("../drizzle/schema");
+  return db.insert(affiliateWithdrawals).values(data);
+}
+
+export async function updateAffiliateBalance(userId: number, amount: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const { users } = await import("../drizzle/schema");
+  const { sql } = await import("drizzle-orm");
+  return db.update(users).set({ affiliateBalance: sql`${users.affiliateBalance} + ${amount}` }).where(eq(users.id, userId));
 }
 
 export async function updateUser(userId: number, updateData: any) {

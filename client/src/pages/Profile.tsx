@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { Loader2, Trash2, Plus, Upload, Edit2, FileUp } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -111,11 +111,12 @@ export default function Profile() {
           <h1 className="text-3xl font-bold mb-8">Minha Conta</h1>
 
           <Tabs defaultValue="perfil" className="w-full">
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className="grid w-full grid-cols-5">
               <TabsTrigger value="perfil">Perfil</TabsTrigger>
               <TabsTrigger value="criador">Meus Posts</TabsTrigger>
               <TabsTrigger value="jogos">Dados de Jogo</TabsTrigger>
               <TabsTrigger value="pedidos">Meus Pedidos</TabsTrigger>
+              <TabsTrigger value="afiliado">Afiliado</TabsTrigger>
             </TabsList>
 
             {/* Perfil Tab */}
@@ -434,11 +435,28 @@ export default function Profile() {
                   )}
                 </CardContent>
               </Card>
+            </TabsContent>            {/* Afiliado Tab */}
+            <TabsContent value="afiliado" className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Sistema de Afiliados</CardTitle>
+                  <CardDescription>Acesse seu painel para ver ganhos e links</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <p className="text-sm text-blue-800 mb-4">
+                      Como afiliado, você ganha 10% de comissão por cada venda concluída através do seu link ou código.
+                    </p>
+                    <Button onClick={() => setLocation("/afiliados")} className="w-full">
+                      Acessar Painel de Afiliado
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
             </TabsContent>
 
-            {/* Pedidos Tab */}
-            <TabsContent value="pedidos" className="space-y-6">
-              <Card>
+            {/* Meus Pedidos Tab */}
+            <TabsContent value="pedidos" className="space-y-6">            <Card>
                 <CardHeader>
                   <CardTitle>Histórico de Pedidos</CardTitle>
                   <CardDescription>Acompanhe todos os seus pedidos</CardDescription>

@@ -126,12 +126,18 @@ export default function Header() {
                       <DropdownMenuItem asChild>
                         <Link href="/admin">Painel Admin</Link>
                       </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link href="/afiliados">Painel de Afiliado</Link>
+                      </DropdownMenuItem>
                       <DropdownMenuSeparator />
                     </>
                   ) : (
                     <>
                       <DropdownMenuItem asChild>
                         <Link href="/perfil">Minha Conta</Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link href="/afiliados">Painel de Afiliado</Link>
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                     </>
@@ -172,13 +178,23 @@ export default function Header() {
                     <p className="text-xs text-muted-foreground">{user.email}</p>
                   </div>
                   {user.role === "admin" ? (
-                    <Link href="/admin" className="text-sm font-medium hover:text-primary transition-colors">
-                      Painel Admin
-                    </Link>
+                    <>
+                      <Link href="/admin" className="text-sm font-medium hover:text-primary transition-colors">
+                        Painel Admin
+                      </Link>
+                      <Link href="/afiliados" className="text-sm font-medium hover:text-primary transition-colors">
+                        Painel de Afiliado
+                      </Link>
+                    </>
                   ) : (
-                    <Link href="/perfil" className="text-sm font-medium hover:text-primary transition-colors">
-                      Minha Conta
-                    </Link>
+                    <>
+                      <Link href="/perfil" className="text-sm font-medium hover:text-primary transition-colors">
+                        Minha Conta
+                      </Link>
+                      <Link href="/afiliados" className="text-sm font-medium hover:text-primary transition-colors">
+                        Painel de Afiliado
+                      </Link>
+                    </>
                   )}
                 </>
               )}

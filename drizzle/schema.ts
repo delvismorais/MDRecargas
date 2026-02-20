@@ -22,6 +22,10 @@ export const users = mysqlTable("users", {
   loginMethod: varchar("loginMethod", { length: 64 }),
   role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
   points: int("points").default(0).notNull(), // Novo campo para o sistema de pontos
+  
+  // Novos campos para afiliados
+  affiliateCode: varchar("affiliateCode", { length: 50 }).unique(),
+  affiliateBalance: int("affiliateBalance").default(0).notNull(), // Em centavos
 
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
@@ -93,17 +97,45 @@ export const orders = mysqlTable("orders", {
   customerPhone: varchar("customerPhone", { length: 50 }).notNull(),
   totalAmount: int("totalAmount").notNull(),
   paymentMethod: mysqlEnum("paymentMethod", ["express", "paypay", "unitel", "iban_bai", "iban_bfa", "presencial", "whatsapp"]).notNull(),
-  status: mysqlEnum("status", ["pending", "paid", "processing", "completed", "cancelled"]).default("pending").notNull(),
+  status: mysqlEnum("status", ["pending", "paid", "processing", "completed", "cancelled", "refunded"]).default("pending").notNull(),
   proofUrl: text("proofUrl"),
   proofFileKey: text("proofFileKey"),
   notes: text("notes"),
   adminNotes: text("adminNotes"),
   
-  // Novos campos para produtos físicos
+  // Campo para código de afiliado usado no pedido
+  affiliateCode: varchar("affiliateCode", { length: 50 }),
 
   shippingCost: int("shippingCost").default(0).notNull(),
   deliveryDate: date("deliveryDate"),
   
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+/**
+ * Affiliate Commissions table
+ */
+export const affiliateCommissions = mysqlTable("affiliateCommissions", {
+  id: int("id").autoincrement().primaryKey(),
+  affiliateId: int("affiliateId").notNull(),
+  orderId: int("orderId").notNull(),
+  amount: int("amount").notNull(), // Comissão em centavos (10% do totalAmount)
+  status: mysqlEnum("status", ["pending", "valid", "cancelled"]).default("pending").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+/**
+ * Affiliate Withdrawals table
+ */
+export const affiliateWithdrawals = mysqlTable("affiliateWithdrawals", {
+  id: int("id").autoincrement().primaryKey(),
+  affiliateId: int("affiliateId").notNull(),
+  amount: int("amount").notNull(),
+  status: mysqlEnum("status", ["pending", "completed", "rejected"]).default("pending").notNull(),
+  paymentMethod: varchar("paymentMethod", { length: 100 }).notNull(),
+  paymentDetails: text("paymentDetails").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -131,6 +163,13 @@ export type InsertOrder = typeof orders.$inferInsert;
 
 export type OrderItem = typeof orderItems.$inferSelect;
 export type InsertOrderItem = typeof orderItems.$inferInsert;
+
+export type AffiliateCommission = typeof affiliateCommissions.$inferSelect;
+export type InsertAffiliateCommission = typeof affiliateCommissions.$inferInsert;
+
+export type AffiliateWithdrawal = typeof affiliateWithdrawals.$inferSelect;
+export type InsertAffiliateWithdrawal = typeof affiliateWithdrawals.$inferInsert;
+
 /**
  * Notifications table for order notifications
  */
@@ -269,7 +308,7 @@ export const blogComments = mysqlTable("blogComments", {
   authorName: varchar("authorName", { length: 100 }).notNull(),
   authorEmail: varchar("authorEmail", { length: 320 }).notNull(),
   content: text("content").notNull(),
-  isApproved: int("isApproved", { unsigned: true }).default(0).notNull(),
+  isApproved: int("isApproved", { unsigned: true }).default(1).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });

@@ -19,6 +19,7 @@ import AdminProducts from "./pages/AdminProducts";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Profile from "./pages/Profile";
+import AffiliateDashboard from "./pages/AffiliateDashboard";
 import AdminAdmins from "./pages/AdminAdmins";
 import AdminApiSettings from "./pages/AdminApiSettings";
 import AdminBanners from "./pages/admin/AdminBanners";
@@ -47,6 +48,7 @@ import BlogSearch from "./pages/BlogSearch";
 import Trending from "./pages/Trending";
 import TestToast from "./pages/TestToast";
 import AdminSalesCounter from "./pages/AdminSalesCounter";
+import AdminAffiliates from "./pages/admin/Affiliates";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -76,6 +78,7 @@ function Router() {
       <Route path={"/admin/estatisticas"} component={AdminPostStats} />
       <Route path={"/admin/redes-sociais"} component={AdminSocialLinks} />
       <Route path={"/admin/contador-vendas"} component={AdminSalesCounter} />
+      <Route path={"/admin/afiliados"} component={AdminAffiliates} />
       <Route path={"/pedido/:orderNumber"} component={OrderTracking} />
       <Route path={"/acompanhar-pedido"} component={OrderTracking} />
       <Route path={"/acompanhar"} component={OrderTracking} />
@@ -84,6 +87,7 @@ function Router() {
       <Route path={"/login"} component={Login} />
       <Route path={"/register"} component={Register} />
       <Route path={"/perfil"} component={Profile} />
+      <Route path={"/afiliados"} component={AffiliateDashboard} />
       <Route path={"/privacidade"} component={Privacy} />
       <Route path={"/termos"} component={Terms} />
       <Route path={"/suporte"} component={Support} />

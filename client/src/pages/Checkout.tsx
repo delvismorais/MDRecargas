@@ -35,6 +35,8 @@ export default function Checkout() {
     paymentMethod: "express" as PaymentMethod,
     notes: "",
     usePoints: 0, // Novo campo para resgate de pontos
+    useAffiliateBalance: 0, // Novo campo para usar saldo de afiliado
+    affiliateCode: "", // Novo campo para código de afiliado
     deliveryAddress: "",
     deliveryDate: "",
   });
@@ -83,6 +85,11 @@ export default function Checkout() {
         customerEmail: prev.customerEmail || user.email || "",
         customerPhone: prev.customerPhone || user.phone || "",
       }));
+    }
+    // Preencher código de afiliado do localStorage
+    const savedRef = localStorage.getItem("affiliate_code");
+    if (savedRef) {
+      setFormData(prev => ({ ...prev, affiliateCode: savedRef }));
     }
   }, [user]);
 
@@ -157,6 +164,8 @@ export default function Checkout() {
         proofUrl: proofUrl,
         items: orderItems,
         usePoints: formData.usePoints,
+        useAffiliateBalance: formData.useAffiliateBalance,
+        affiliateCode: formData.affiliateCode || undefined,
         deliveryAddress: hasPhysicalProduct ? formData.deliveryAddress : undefined,
         deliveryDate: hasPhysicalProduct ? formData.deliveryDate : undefined,
       });
@@ -217,9 +226,11 @@ export default function Checkout() {
           `  Valor: ${formatPrice(item.productPrice * item.quantity)}\n`;
       });
 
-      message += `\n*Valor Total:* ${formatPrice(totalAmount + totalShippingCost - (formData.usePoints * 100))}\n` +
+      const totalWithDiscounts = totalAmount + totalShippingCost - (formData.usePoints * 100) - formData.useAffiliateBalance;
+      message += `\n*Valor Total:* ${formatPrice(totalWithDiscounts)}\n` +
         `*Método de Pagamento:* ${paymentInfo.name}\n` +
         `${"number" in paymentInfo ? `*Número:* ${paymentInfo.number}\n` : ""}` +
+        `${formData.affiliateCode ? `*Código de Convite:* ${formData.affiliateCode}\n` : ""}` +
         `${formData.notes ? `\n*Observações:* ${formData.notes}` : ""}`;
 
       // Salvar dados e mostrar modal
@@ -429,6 +440,58 @@ export default function Checkout() {
               </Card>
             )}
 
+            {/* Affiliate System */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Convite e Descontos</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label htmlFor="affiliateCode">Código de Convite (Opcional)</Label>
+                  <Input
+                    id="affiliateCode"
+                    placeholder="Ex: MDDELVIS11"
+                    value={formData.affiliateCode}
+                    onChange={(e) => setFormData({ ...formData, affiliateCode: e.target.value })}
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Se você foi convidado por alguém, insira o código aqui.
+                  </p>
+                </div>
+
+                {user && (trpc.user.affiliate.stats.useQuery().data?.balance || 0) > 0 && (
+                  <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
+                    <div className="flex items-center justify-between mb-2">
+                      <Label htmlFor="useAffiliateBalance" className="text-green-800 font-bold">Usar Saldo de Afiliado</Label>
+                      <span className="text-sm font-medium text-green-700">
+                        Disponível: {formatPrice(trpc.user.affiliate.stats.useQuery().data?.balance || 0)}
+                      </span>
+                    </div>
+                    <div className="flex gap-2">
+                      <Input
+                        id="useAffiliateBalance"
+                        type="number"
+                        placeholder="Valor a usar"
+                        value={formData.useAffiliateBalance || ""}
+                        onChange={(e) => {
+                          const val = parseInt(e.target.value) || 0;
+                          const max = trpc.user.affiliate.stats.useQuery().data?.balance || 0;
+                          setFormData({ ...formData, useAffiliateBalance: Math.min(val, max) });
+                        }}
+                      />
+                      <Button 
+                        type="button" 
+                        variant="outline" 
+                        onClick={() => setFormData({ ...formData, useAffiliateBalance: trpc.user.affiliate.stats.useQuery().data?.balance || 0 })}
+                      >
+                        Máximo
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
             {/* Payment Method */}
             <Card>
               <CardHeader>
@@ -573,9 +636,15 @@ export default function Checkout() {
                       <span>{formatPrice(totalShippingCost)}</span>
                     </div>
                   )}
+                  {formData.useAffiliateBalance > 0 && (
+                    <div className="flex justify-between text-sm text-green-600">
+                      <span>Desconto de Afiliado</span>
+                      <span>- {formatPrice(formData.useAffiliateBalance)}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between text-lg font-bold">
                     <span>Total Final</span>
-                    <span className="text-primary">{formatPrice(totalAmount + totalShippingCost - (formData.usePoints * 100))}</span>
+                    <span className="text-primary">{formatPrice(Math.max(0, totalAmount + totalShippingCost - (formData.usePoints * 100) - formData.useAffiliateBalance))}</span>
                   </div>
                 </div>
               </CardContent>

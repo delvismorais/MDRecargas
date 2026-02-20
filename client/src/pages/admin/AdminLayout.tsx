@@ -48,6 +48,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     { href: "/admin/estatisticas", label: "Estatisticas dos Posts", icon: Package },
     { href: "/admin/redes-sociais", label: "Redes Sociais", icon: Package },
     { href: "/admin/contador-vendas", label: "Contador de Vendas", icon: TrendingUp },
+    { href: "/admin/afiliados", label: "Gerenciar Afiliados", icon: Package },
     { href: "/admin/admins", label: "Gerenciar Admins", icon: Package },
     { href: "/admin/configuracoes", label: "Configurações do Site", icon: Settings },
     { href: "/admin/api-settings", label: "Configurações de APIs", icon: Settings },

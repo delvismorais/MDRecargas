@@ -52,6 +52,15 @@ const trpcClient = trpc.createClient({
   ],
 });
 
+// Affiliate tracking logic
+if (typeof window !== "undefined") {
+  const urlParams = new URLSearchParams(window.location.search);
+  const ref = urlParams.get("ref");
+  if (ref) {
+    localStorage.setItem("affiliate_code", ref);
+  }
+}
+
 createRoot(document.getElementById("root")!).render(
   <trpc.Provider client={trpcClient} queryClient={queryClient}>
     <QueryClientProvider client={queryClient}>

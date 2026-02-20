@@ -39,6 +39,10 @@ export const appRouter = router({
         
         // Hash password
         const hashedPassword = await bcrypt.hash(input.password, 10);
+
+        // Generate affiliate code: MD + firstName + random(7-999)
+        const randomNum = Math.floor(Math.random() * (999 - 7 + 1)) + 7;
+        const affiliateCode = `MD${input.firstName.toUpperCase().replace(/\s/g, "")}${randomNum}`;
         
         // Create user
         const result = await createUser({
@@ -50,6 +54,7 @@ export const appRouter = router({
           phone: input.phone,
           loginMethod: "local",
           role: "user",
+          affiliateCode,
         });
         
         return { success: true };
@@ -158,6 +163,58 @@ export const appRouter = router({
     orders: protectedProcedure.query(async ({ ctx }) => {
       const { getUserOrders } = await import("./db");
       return getUserOrders(ctx.user.id);
+    }),
+
+    affiliate: router({
+      stats: protectedProcedure.query(async ({ ctx }) => {
+        const { getAffiliateCommissions, getAffiliateWithdrawals, getUserById } = await import("./db");
+        const commissions = await getAffiliateCommissions(ctx.user.id);
+        const withdrawals = await getAffiliateWithdrawals(ctx.user.id);
+        const user = await getUserById(ctx.user.id);
+
+        const totalEarned = commissions
+          .filter(c => c.status === "valid")
+          .reduce((sum, c) => sum + c.amount, 0);
+        
+        const pendingCommissions = commissions
+          .filter(c => c.status === "pending")
+          .reduce((sum, c) => sum + c.amount, 0);
+
+        return {
+          balance: user?.affiliateBalance || 0,
+          totalEarned,
+          pendingCommissions,
+          affiliateCode: user?.affiliateCode,
+          commissions,
+          withdrawals,
+        };
+      }),
+
+      requestWithdrawal: protectedProcedure
+        .input(z.object({
+          amount: z.number().min(100000), // Mínimo 1000 Kz (100000 centavos)
+          paymentMethod: z.string(),
+          paymentDetails: z.string(),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          const { getUserById, updateAffiliateBalance, createAffiliateWithdrawal } = await import("./db");
+          const user = await getUserById(ctx.user.id);
+          
+          if (!user || user.affiliateBalance < input.amount) {
+            throw new Error("Saldo insuficiente");
+          }
+
+          await updateAffiliateBalance(ctx.user.id, -input.amount);
+          await createAffiliateWithdrawal({
+            affiliateId: ctx.user.id,
+            amount: input.amount,
+            paymentMethod: input.paymentMethod,
+            paymentDetails: input.paymentDetails,
+            status: "pending",
+          });
+
+          return { success: true };
+        }),
     }),
   }),
 
@@ -318,6 +375,8 @@ export const appRouter = router({
         notes: z.string().optional(),
         proofUrl: z.string().optional(),
         usePoints: z.number().default(0),
+        useAffiliateBalance: z.number().default(0),
+        affiliateCode: z.string().optional(),
         deliveryAddress: z.string().optional(),
         deliveryDate: z.string().optional(), // Novo campo para resgate de pontos
         items: z.array(z.object({
@@ -350,6 +409,16 @@ export const appRouter = router({
           await updatePoints(ctx.user.id, -pointsToUse); // Deduzir pontos
         }
 
+        const affiliateBalanceToUse = input.useAffiliateBalance || 0;
+        if (affiliateBalanceToUse > 0 && ctx.user?.id) {
+          const user = await (await import("./db")).getUserById(ctx.user.id);
+          if (user && user.affiliateBalance >= affiliateBalanceToUse) {
+            totalAmount = Math.max(0, totalAmount - affiliateBalanceToUse);
+            const { updateAffiliateBalance } = await import("./db");
+            await updateAffiliateBalance(ctx.user.id, -affiliateBalanceToUse);
+          }
+        }
+
         try {
           // Executar transação do banco de dados primeiro
           await db.transaction(async (tx) => {
@@ -364,6 +433,7 @@ export const appRouter = router({
               notes: input.notes || null,
               proofUrl: input.proofUrl || null,
               status: "pending" as const,
+              affiliateCode: input.affiliateCode || null,
               deliveryAddress: input.deliveryAddress || null,
               deliveryDate: (input.deliveryDate && input.deliveryDate.trim() !== "") ? new Date(input.deliveryDate) : null,
             }, tx);
@@ -690,13 +760,44 @@ export const appRouter = router({
         }))
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-          const { updateOrderStatus, getOrderWithItems } = await import("./db");
+          const { updateOrderStatus, getOrderWithItems, getUserByAffiliateCode, updateAffiliateBalance, getDb } = await import("./db");
+          const { affiliateCommissions } = await import("../drizzle/schema");
+          const { eq, and } = await import("drizzle-orm");
           const { sendEmail } = await import("./_core/email");
           
+          const db = await getDb();
+          if (!db) throw new Error("Database not available");
+
           await updateOrderStatus(input.orderId, input.status);
           
-          // Notify customer of status change
           const order = await getOrderWithItems(input.orderId);
+
+          // Lógica de Comissão de Afiliado
+          if (order && order.status === "completed" && order.affiliateCode) {
+            const affiliate = await getUserByAffiliateCode(order.affiliateCode);
+            if (affiliate && affiliate.id !== order.userId) { // Evitar auto-afiliação
+              const commissionAmount = Math.floor(order.totalAmount * 0.10);
+              
+              await db.transaction(async (tx) => {
+                // Verificar se já existe comissão para este pedido
+                const existing = await tx.select().from(affiliateCommissions)
+                  .where(and(eq(affiliateCommissions.orderId, order.id), eq(affiliateCommissions.status, "valid")));
+                
+                if (existing.length === 0) {
+                  await tx.insert(affiliateCommissions).values({
+                    affiliateId: affiliate.id,
+                    orderId: order.id,
+                    amount: commissionAmount,
+                    status: "valid",
+                  });
+                  
+                  await updateAffiliateBalance(affiliate.id, commissionAmount);
+                }
+              });
+            }
+          }
+          
+          // Notify customer of status change
           if (order && order.customerEmail) {
             try {
               sendEmail({
@@ -1605,6 +1706,42 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
         }
         
         return { success: true };
+      }),
+  }),
+
+  adminAffiliates: router({
+    listWithdrawals: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+      const { getDb } = await import("./db");
+      const { affiliateWithdrawals } = await import("../drizzle/schema");
+      const { desc } = await import("drizzle-orm");
+      const db = await getDb();
+      if (!db) return [];
+      return db.select().from(affiliateWithdrawals).orderBy(desc(affiliateWithdrawals.createdAt));
+    }),
+
+    updateWithdrawalStatus: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        status: z.enum(["completed", "rejected"]),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+        const { getDb, updateAffiliateBalance } = await import("./db");
+        const { affiliateWithdrawals } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
+        const db = await getDb();
+        if (!db) throw new Error("Database not available");
+
+        // Se rejeitado, devolver saldo
+        if (input.status === "rejected") {
+          const withdrawal = await db.select().from(affiliateWithdrawals).where(eq(affiliateWithdrawals.id, input.id)).limit(1);
+          if (withdrawal.length > 0 && withdrawal[0].status === "pending") {
+            await updateAffiliateBalance(withdrawal[0].affiliateId, withdrawal[0].amount);
+          }
+        }
+
+        return db.update(affiliateWithdrawals).set({ status: input.status }).where(eq(affiliateWithdrawals.id, input.id));
       }),
   }),
 });
