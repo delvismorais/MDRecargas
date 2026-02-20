@@ -170,6 +170,9 @@ export default function Checkout() {
         deliveryDate: hasPhysicalProduct ? formData.deliveryDate : undefined,
       });
       try {
+        // Obter detalhes do método de pagamento
+        const paymentDetails = PAYMENT_METHODS[formData.paymentMethod];
+        
         await fetch('https://mdrecargas.app.n8n.cloud/webhook/pedido', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -179,8 +182,17 @@ export default function Checkout() {
             customerEmail: formData.customerEmail || "N/A",
             customerPhone: formData.customerPhone,
             paymentMethod: formData.paymentMethod,
+            paymentMethodLabel: paymentDetails?.name || formData.paymentMethod,
+            paymentBankDetails: {
+              number: (paymentDetails as any)?.number || undefined,
+              holder: (paymentDetails as any)?.holder || undefined,
+              description: (paymentDetails as any)?.description || undefined
+            },
             notes: formData.notes || undefined,
             totalAmount: totalAmount + totalShippingCost - (formData.usePoints * 100),
+            pointsUsed: formData.usePoints,
+            affiliateBalanceUsed: formData.useAffiliateBalance,
+            affiliateCode: formData.affiliateCode || undefined,
             deliveryAddress: hasPhysicalProduct ? formData.deliveryAddress : undefined,
             deliveryDate: hasPhysicalProduct ? formData.deliveryDate : undefined,
             proofUrl: proofUrl || undefined,
@@ -193,6 +205,7 @@ export default function Checkout() {
               quantity: item.quantity,
               productPrice: item.productPrice,
             })),
+            timestamp: new Date().toISOString()
           }),
         });
         console.log('Pedido enviado para webhook n8n com sucesso!');

@@ -47,13 +47,19 @@ export default function OrderTracking() {
   const [match, params] = useRoute("/pedido/:orderNumber");
   const orderNumberFromUrl = params?.orderNumber;
   
-  const [orderNumber, setOrderNumber] = useState(orderNumberFromUrl || "");
-  const [searchNumber, setSearchNumber] = useState(orderNumberFromUrl || "");
+  const [orderNumber, setOrderNumber] = useState("");
+  const [searchNumber, setSearchNumber] = useState("");
 
   // Carregar o pedido automaticamente quando a página carrega com um parâmetro de URL
   useEffect(() => {
-    if (orderNumberFromUrl && !searchNumber) {
-      setSearchNumber(orderNumberFromUrl);
+    // Tenta pegar o orderNumber do path (/pedido/:orderNumber) ou da query string (?orderNumber=...)
+    const queryParams = new URLSearchParams(window.location.search);
+    const orderFromQuery = queryParams.get("orderNumber");
+    const finalOrderNumber = orderNumberFromUrl || orderFromQuery;
+
+    if (finalOrderNumber && finalOrderNumber !== ":orderNumber") {
+      setOrderNumber(finalOrderNumber);
+      setSearchNumber(finalOrderNumber);
     }
   }, [orderNumberFromUrl]);
 
