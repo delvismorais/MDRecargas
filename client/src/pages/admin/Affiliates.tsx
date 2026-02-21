@@ -13,9 +13,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { trpc } from "@/lib/trpc";
 import { formatPrice } from "@/const";
 import { toast } from "sonner";
-import { Loader2, Check, X, Users, TrendingUp, Wallet, ArrowUpRight, Search, DollarSign, Calendar, Copy } from "lucide-react";
+import { 
+  Loader2, Check, X, Users, TrendingUp, Wallet, 
+  Search, DollarSign, Calendar, Copy, ExternalLink,
+  ArrowUpRight, ShoppingBag, UserCheck, ShieldCheck
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export default function AdminAffiliates() {
   const [activeTab, setActiveTab] = useState("withdrawals");
@@ -46,197 +51,183 @@ export default function AdminAffiliates() {
 
   const handleCopyCode = (code: string) => {
     navigator.clipboard.writeText(code);
-    toast.success("Código copiado para a área de transferência!");
+    toast.success("Código copiado!");
   };
 
   const filteredAffiliates = affiliates?.filter(a => 
-    a.name?.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    a.firstName?.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    a.lastName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     a.affiliateCode?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     a.email?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  // Calculate additional stats
   const totalPendingAmount = withdrawals?.reduce((sum, w) => w.status === 'pending' ? sum + w.amount : sum, 0) || 0;
-  const totalCompletedAmount = withdrawals?.reduce((sum, w) => w.status === 'completed' ? sum + w.amount : sum, 0) || 0;
 
   return (
     <div className="container mx-auto py-8 space-y-8 animate-in fade-in duration-500">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b pb-6">
         <div>
-          <h1 className="text-4xl font-extrabold tracking-tight lg:text-5xl">Sistema de Afiliados</h1>
-          <p className="text-muted-foreground mt-2">Gerencie sua rede de parceiros, comissões e pagamentos em um só lugar.</p>
+          <h1 className="text-3xl font-bold tracking-tight">Painel de Afiliados</h1>
+          <p className="text-muted-foreground mt-1">Gerenciamento profissional de parceiros e pagamentos.</p>
+        </div>
+        <div className="flex gap-2">
+           <Badge variant="outline" className="px-3 py-1 text-sm flex gap-2 items-center">
+             <ShieldCheck className="h-4 w-4 text-primary" /> Modo Administrador
+           </Badge>
         </div>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <Card className="relative overflow-hidden border-none shadow-lg bg-gradient-to-br from-blue-600 to-blue-700 text-white">
-          <CardHeader className="pb-2">
-            <CardDescription className="text-blue-100 font-medium uppercase tracking-wider text-xs">Total de Afiliados</CardDescription>
-            <CardTitle className="text-4xl font-bold flex items-center gap-2">
-              <Users className="h-8 w-8 opacity-80" />
-              {isLoadingStats ? <Loader2 className="h-6 w-6 animate-spin" /> : stats?.totalAffiliates || 0}
-            </CardTitle>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <Card className="border-none shadow-sm bg-primary/5">
+          <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
+            <CardDescription className="font-medium text-xs uppercase tracking-wider">Afiliados</CardDescription>
+            <Users className="h-4 w-4 text-primary" />
           </CardHeader>
-          <div className="absolute right-[-20px] bottom-[-20px] opacity-10">
-            <Users className="h-32 w-32" />
-          </div>
+          <CardContent>
+            <div className="text-2xl font-bold">{isLoadingStats ? <Loader2 className="h-4 w-4 animate-spin" /> : stats?.totalAffiliates || 0}</div>
+          </CardContent>
         </Card>
 
-        <Card className="relative overflow-hidden border-none shadow-lg bg-gradient-to-br from-green-600 to-green-700 text-white">
-          <CardHeader className="pb-2">
-            <CardDescription className="text-green-100 font-medium uppercase tracking-wider text-xs">Comissões Pagas</CardDescription>
-            <CardTitle className="text-3xl font-bold flex items-center gap-2">
-              <TrendingUp className="h-8 w-8 opacity-80" />
-              {isLoadingStats ? <Loader2 className="h-6 w-6 animate-spin" /> : formatPrice(stats?.totalCommissions || 0)}
-            </CardTitle>
+        <Card className="border-none shadow-sm bg-green-500/5">
+          <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
+            <CardDescription className="font-medium text-xs uppercase tracking-wider">Vendas Totais</CardDescription>
+            <ShoppingBag className="h-4 w-4 text-green-500" />
           </CardHeader>
-          <div className="absolute right-[-20px] bottom-[-20px] opacity-10">
-            <TrendingUp className="h-32 w-32" />
-          </div>
+          <CardContent>
+            <div className="text-2xl font-bold">{isLoadingStats ? <Loader2 className="h-4 w-4 animate-spin" /> : stats?.totalSales || 0}</div>
+          </CardContent>
         </Card>
 
-        <Card className="relative overflow-hidden border-none shadow-lg bg-gradient-to-br from-amber-500 to-amber-600 text-white">
-          <CardHeader className="pb-2">
-            <CardDescription className="text-amber-100 font-medium uppercase tracking-wider text-xs">Saques Pendentes</CardDescription>
-            <CardTitle className="text-3xl font-bold flex items-center gap-2">
-              <Wallet className="h-8 w-8 opacity-80" />
-              {isLoadingStats ? <Loader2 className="h-6 w-6 animate-spin" /> : stats?.pendingWithdrawals || 0}
-            </CardTitle>
+        <Card className="border-none shadow-sm bg-blue-500/5">
+          <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
+            <CardDescription className="font-medium text-xs uppercase tracking-wider">Comissões Pagas</CardDescription>
+            <TrendingUp className="h-4 w-4 text-blue-500" />
           </CardHeader>
-          <div className="absolute right-[-20px] bottom-[-20px] opacity-10">
-            <Wallet className="h-32 w-32" />
-          </div>
+          <CardContent>
+            <div className="text-2xl font-bold">{isLoadingStats ? <Loader2 className="h-4 w-4 animate-spin" /> : formatPrice(stats?.totalCommissions || 0)}</div>
+          </CardContent>
         </Card>
 
-        <Card className="relative overflow-hidden border-none shadow-lg bg-gradient-to-br from-purple-600 to-purple-700 text-white">
-          <CardHeader className="pb-2">
-            <CardDescription className="text-purple-100 font-medium uppercase tracking-wider text-xs">Valor Pendente</CardDescription>
-            <CardTitle className="text-3xl font-bold flex items-center gap-2">
-              <DollarSign className="h-8 w-8 opacity-80" />
-              {isLoadingWithdrawals ? <Loader2 className="h-6 w-6 animate-spin" /> : formatPrice(totalPendingAmount)}
-            </CardTitle>
+        <Card className="border-none shadow-sm bg-amber-500/5">
+          <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
+            <CardDescription className="font-medium text-xs uppercase tracking-wider">Saques Pendentes</CardDescription>
+            <Wallet className="h-4 w-4 text-amber-500" />
           </CardHeader>
-          <div className="absolute right-[-20px] bottom-[-20px] opacity-10">
-            <DollarSign className="h-32 w-32" />
-          </div>
+          <CardContent>
+            <div className="text-2xl font-bold">{isLoadingStats ? <Loader2 className="h-4 w-4 animate-spin" /> : stats?.pendingWithdrawals || 0}</div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-none shadow-sm bg-purple-500/5">
+          <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
+            <CardDescription className="font-medium text-xs uppercase tracking-wider">Saldo Retido</CardDescription>
+            <DollarSign className="h-4 w-4 text-purple-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{isLoadingStats ? <Loader2 className="h-4 w-4 animate-spin" /> : formatPrice(stats?.totalBalance || 0)}</div>
+          </CardContent>
         </Card>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-          <TabsList className="grid w-full md:w-auto grid-cols-2">
+          <TabsList>
             <TabsTrigger value="withdrawals" className="flex items-center gap-2">
-              <Wallet className="h-4 w-4" /> Solicitações de Saque
+              <ArrowUpRight className="h-4 w-4" /> Solicitações de Saque
             </TabsTrigger>
             <TabsTrigger value="affiliates" className="flex items-center gap-2">
-              <Users className="h-4 w-4" /> Afiliados
+              <UserCheck className="h-4 w-4" /> Gestão de Afiliados
             </TabsTrigger>
           </TabsList>
           
-          {activeTab === "affiliates" && (
-            <div className="relative w-full md:w-72">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input 
-                placeholder="Buscar por nome, código ou email..." 
-                className="pl-10"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
-          )}
+          <div className="relative w-full md:w-80">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input 
+              placeholder="Pesquisar..." 
+              className="pl-10 h-9"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
         </div>
 
         <TabsContent value="withdrawals" className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-            <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 border-green-200 dark:border-green-800">
-              <CardHeader className="pb-2">
-                <CardDescription className="text-green-700 dark:text-green-300 font-medium">Saques Completados</CardDescription>
-                <CardTitle className="text-2xl font-bold text-green-600 dark:text-green-400">
-                  {formatPrice(totalCompletedAmount)}
-                </CardTitle>
-              </CardHeader>
-            </Card>
-            <Card className="bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-950 dark:to-amber-900 border-amber-200 dark:border-amber-800">
-              <CardHeader className="pb-2">
-                <CardDescription className="text-amber-700 dark:text-amber-300 font-medium">Saques Aguardando Aprovação</CardDescription>
-                <CardTitle className="text-2xl font-bold text-amber-600 dark:text-amber-400">
-                  {formatPrice(totalPendingAmount)}
-                </CardTitle>
-              </CardHeader>
-            </Card>
-          </div>
-
-          <Card className="shadow-md border-muted">
-            <CardHeader>
-              <CardTitle>Solicitações de Saque</CardTitle>
-              <CardDescription>Aprove ou rejeite os pedidos de retirada de saldo dos afiliados.</CardDescription>
+          <Card className="shadow-sm border-muted/40">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg">Pedidos de Retirada</CardTitle>
+              <CardDescription>Aprove ou rejeite solicitações de pagamento dos afiliados.</CardDescription>
             </CardHeader>
             <CardContent>
               {isLoadingWithdrawals ? (
-                <div className="flex justify-center py-12"><Loader2 className="animate-spin h-10 w-10 text-primary" /></div>
+                <div className="flex justify-center py-12"><Loader2 className="animate-spin h-8 w-8 text-primary" /></div>
               ) : withdrawals && withdrawals.length > 0 ? (
                 <div className="rounded-md border overflow-x-auto">
                   <Table>
-                    <TableHeader className="bg-muted/50">
+                    <TableHeader className="bg-muted/30">
                       <TableRow>
-                        <TableHead>Data</TableHead>
                         <TableHead>Afiliado</TableHead>
+                        <TableHead>Data</TableHead>
                         <TableHead>Valor</TableHead>
                         <TableHead>Método</TableHead>
-                        <TableHead>Detalhes de Pagamento</TableHead>
+                        <TableHead>Detalhes</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead className="text-right">Ações</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {withdrawals.map((w) => (
-                        <TableRow key={w.id} className="hover:bg-muted/30 transition-colors">
-                          <TableCell className="font-medium">
-                            <div className="flex items-center gap-1">
-                              <Calendar className="h-3 w-3 text-muted-foreground" />
-                              {new Date(w.createdAt).toLocaleDateString("pt-AO")}
+                      {withdrawals.map((w: any) => (
+                        <TableRow key={w.id} className="hover:bg-muted/10">
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              <Avatar className="h-8 w-8">
+                                <AvatarFallback className="bg-primary/10 text-primary text-xs uppercase">
+                                  {w.affiliateName?.[0] || 'A'}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div className="flex flex-col">
+                                <span className="font-medium text-sm">{w.affiliateName} {w.affiliateLastName}</span>
+                                <span className="text-xs text-muted-foreground">{w.affiliateEmail}</span>
+                              </div>
                             </div>
                           </TableCell>
-                          <TableCell>
-                            <Badge variant="outline" className="font-mono">#{w.affiliateId}</Badge>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {new Date(w.createdAt).toLocaleDateString("pt-AO")}
                           </TableCell>
-                          <TableCell className="font-bold text-green-600">{formatPrice(w.amount)}</TableCell>
+                          <TableCell className="font-semibold text-sm">{formatPrice(w.amount)}</TableCell>
                           <TableCell>
-                            <Badge variant="secondary" className="capitalize">{w.paymentMethod}</Badge>
+                            <Badge variant="secondary" className="text-[10px] uppercase font-bold tracking-tight">
+                              {w.paymentMethod}
+                            </Badge>
                           </TableCell>
-                          <TableCell className="max-w-[200px] truncate text-xs" title={w.paymentDetails}>
+                          <TableCell className="max-w-[150px] truncate text-xs text-muted-foreground" title={w.paymentDetails}>
                             {w.paymentDetails}
                           </TableCell>
                           <TableCell>
                             <Badge className={
-                              w.status === 'completed' ? 'bg-green-500 hover:bg-green-600' :
-                              w.status === 'pending' ? 'bg-amber-500 hover:bg-amber-600' :
-                              'bg-destructive hover:bg-destructive/90'
-                            }>
-                              {w.status === 'completed' ? 'Concluído' : w.status === 'pending' ? 'Pendente' : 'Rejeitado'}
+                              w.status === 'completed' ? 'bg-green-500/10 text-green-600 hover:bg-green-500/20 border-green-200' :
+                              w.status === 'pending' ? 'bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 border-amber-200' :
+                              'bg-red-500/10 text-red-600 hover:bg-red-500/20 border-red-200'
+                            } variant="outline">
+                              {w.status === 'completed' ? 'Pago' : w.status === 'pending' ? 'Pendente' : 'Rejeitado'}
                             </Badge>
                           </TableCell>
                           <TableCell className="text-right">
                             {w.status === 'pending' && (
                               <div className="flex justify-end gap-2">
                                 <Button 
-                                  size="sm" 
-                                  variant="default" 
-                                  className="bg-green-600 hover:bg-green-700 h-8 w-8 p-0" 
+                                  size="icon" 
+                                  variant="ghost" 
+                                  className="h-8 w-8 text-green-600 hover:text-green-700 hover:bg-green-50"
                                   onClick={() => handleUpdateStatus(w.id, 'completed')}
-                                  title="Aprovar Pagamento"
-                                  disabled={approveMutation.isPending}
                                 >
-                                  {approveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                                  <Check className="h-4 w-4" />
                                 </Button>
                                 <Button 
-                                  size="sm" 
-                                  variant="destructive" 
-                                  className="h-8 w-8 p-0" 
+                                  size="icon" 
+                                  variant="ghost" 
+                                  className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
                                   onClick={() => handleUpdateStatus(w.id, 'rejected')}
-                                  title="Rejeitar Pedido"
-                                  disabled={approveMutation.isPending}
                                 >
                                   <X className="h-4 w-4" />
                                 </Button>
@@ -249,7 +240,8 @@ export default function AdminAffiliates() {
                   </Table>
                 </div>
               ) : (
-                <div className="flex justify-center py-12">
+                <div className="text-center py-12 border rounded-md border-dashed">
+                  <Wallet className="h-10 w-10 mx-auto text-muted-foreground opacity-20 mb-4" />
                   <p className="text-muted-foreground">Nenhuma solicitação de saque encontrada.</p>
                 </div>
               )}
@@ -258,74 +250,64 @@ export default function AdminAffiliates() {
         </TabsContent>
 
         <TabsContent value="affiliates" className="space-y-4">
-          <Card className="shadow-md border-muted">
-            <CardHeader>
-              <CardTitle>Lista de Afiliados</CardTitle>
-              <CardDescription>Visualize o desempenho e saldo atual de todos os seus parceiros. Clique no código para copiar.</CardDescription>
+          <Card className="shadow-sm border-muted/40">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg">Base de Afiliados</CardTitle>
+              <CardDescription>Lista de todos os usuários que participam do programa de parceiros.</CardDescription>
             </CardHeader>
             <CardContent>
               {isLoadingAffiliates ? (
-                <div className="flex justify-center py-12"><Loader2 className="animate-spin h-10 w-10 text-primary" /></div>
+                <div className="flex justify-center py-12"><Loader2 className="animate-spin h-8 w-8 text-primary" /></div>
               ) : filteredAffiliates && filteredAffiliates.length > 0 ? (
                 <div className="rounded-md border overflow-x-auto">
                   <Table>
-                    <TableHeader className="bg-muted/50">
+                    <TableHeader className="bg-muted/30">
                       <TableRow>
-                        <TableHead>Afiliado</TableHead>
+                        <TableHead>Parceiro</TableHead>
                         <TableHead>Código</TableHead>
                         <TableHead>Saldo Atual</TableHead>
-                        <TableHead>Comissões</TableHead>
-                        <TableHead>Membro desde</TableHead>
+                        <TableHead>Data de Adesão</TableHead>
                         <TableHead className="text-right">Ações</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {filteredAffiliates.map((a) => (
-                        <TableRow key={a.id} className="hover:bg-muted/30 transition-colors">
+                      {filteredAffiliates.map((a: any) => (
+                        <TableRow key={a.id} className="hover:bg-muted/10">
                           <TableCell>
-                            <div className="flex flex-col">
-                              <span className="font-bold">{a.name || `${a.firstName} ${a.lastName}`}</span>
-                              <span className="text-xs text-muted-foreground">{a.email}</span>
+                            <div className="flex items-center gap-3">
+                              <Avatar className="h-8 w-8">
+                                <AvatarFallback className="bg-blue-500/10 text-blue-600 text-xs uppercase">
+                                  {a.firstName?.[0] || 'U'}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div className="flex flex-col">
+                                <span className="font-medium text-sm">{a.firstName} {a.lastName}</span>
+                                <span className="text-xs text-muted-foreground">{a.email}</span>
+                              </div>
                             </div>
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center gap-2">
-                              <Badge variant="secondary" className="font-mono tracking-tighter cursor-pointer hover:bg-secondary/80 transition-colors" onClick={() => handleCopyCode(a.affiliateCode || '')}>
-                                {a.affiliateCode}
-                              </Badge>
-                              <button 
-                                onClick={() => handleCopyCode(a.affiliateCode || '')}
-                                className="p-1 hover:bg-muted rounded transition-colors"
-                                title="Copiar código"
-                              >
-                                <Copy className="h-3 w-3 text-muted-foreground" />
-                              </button>
+                              <code className="bg-muted px-2 py-0.5 rounded text-xs font-mono">{a.affiliateCode}</code>
+                              <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => handleCopyCode(a.affiliateCode)}>
+                                <Copy className="h-3 w-3" />
+                              </Button>
                             </div>
                           </TableCell>
-                          <TableCell className="font-bold text-primary">
-                            {formatPrice(a.affiliateBalance || 0)}
+                          <TableCell className="font-bold text-sm text-green-600">
+                            {formatPrice(a.affiliateBalance)}
                           </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-1">
-                              <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-400 dark:border-green-800">
-                                {a.points || 0} comissões
-                              </Badge>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-muted-foreground text-sm">
-                            <div className="flex items-center gap-1">
-                              <Calendar className="h-3 w-3" />
-                              {new Date(a.createdAt).toLocaleDateString("pt-AO")}
-                            </div>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {new Date(a.createdAt).toLocaleDateString("pt-AO")}
                           </TableCell>
                           <TableCell className="text-right">
                             <Button 
                               variant="ghost" 
                               size="sm" 
-                              className="h-8 gap-1 text-xs"
+                              className="gap-2 text-xs"
                               onClick={() => setSelectedAffiliate(a)}
                             >
-                              Ver Detalhes <ArrowUpRight className="h-3 w-3" />
+                              <ExternalLink className="h-3.3 w-3" /> Detalhes
                             </Button>
                           </TableCell>
                         </TableRow>
@@ -334,10 +316,9 @@ export default function AdminAffiliates() {
                   </Table>
                 </div>
               ) : (
-                <div className="flex justify-center py-12">
-                  <p className="text-muted-foreground">
-                    {searchTerm ? "Nenhum afiliado encontrado com estes critérios." : "Nenhum afiliado registrado ainda."}
-                  </p>
+                <div className="text-center py-12 border rounded-md border-dashed">
+                  <Users className="h-10 w-10 mx-auto text-muted-foreground opacity-20 mb-4" />
+                  <p className="text-muted-foreground">Nenhum afiliado encontrado.</p>
                 </div>
               )}
             </CardContent>
@@ -345,72 +326,56 @@ export default function AdminAffiliates() {
         </TabsContent>
       </Tabs>
 
-      {/* Affiliate Details Modal */}
-      <Dialog open={!!selectedAffiliate} onOpenChange={(open) => !open && setSelectedAffiliate(null)}>
-        <DialogContent className="max-w-2xl">
+      {/* Affiliate Detail Dialog */}
+      <Dialog open={!!selectedAffiliate} onOpenChange={() => setSelectedAffiliate(null)}>
+        <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
             <DialogTitle>Detalhes do Afiliado</DialogTitle>
-            <DialogDescription>
-              Informações completas e histórico de comissões
-            </DialogDescription>
+            <DialogDescription>Informações completas do parceiro.</DialogDescription>
           </DialogHeader>
           {selectedAffiliate && (
-            <div className="space-y-6">
-              {/* Affiliate Info */}
-              <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-6 py-4">
+              <div className="flex items-center gap-4 p-4 bg-muted/30 rounded-lg">
+                <Avatar className="h-16 w-16 border-2 border-primary/20">
+                  <AvatarFallback className="bg-primary/10 text-primary text-xl">
+                    {selectedAffiliate.firstName?.[0]}
+                  </AvatarFallback>
+                </Avatar>
                 <div>
-                  <p className="text-sm text-muted-foreground">Nome</p>
-                  <p className="font-bold">{selectedAffiliate.name || `${selectedAffiliate.firstName} ${selectedAffiliate.lastName}`}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Email</p>
-                  <p className="font-mono text-sm">{selectedAffiliate.email}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Código de Afiliado</p>
-                  <div className="flex items-center gap-2 mt-1">
-                    <Badge variant="secondary" className="font-mono">{selectedAffiliate.affiliateCode}</Badge>
-                    <button 
-                      onClick={() => handleCopyCode(selectedAffiliate.affiliateCode || '')}
-                      className="p-1 hover:bg-muted rounded transition-colors"
-                      title="Copiar código"
-                    >
-                      <Copy className="h-4 w-4 text-muted-foreground" />
-                    </button>
-                  </div>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Membro desde</p>
-                  <p className="font-medium">{new Date(selectedAffiliate.createdAt).toLocaleDateString("pt-AO")}</p>
+                  <h3 className="font-bold text-lg">{selectedAffiliate.firstName} {selectedAffiliate.lastName}</h3>
+                  <p className="text-sm text-muted-foreground">{selectedAffiliate.email}</p>
+                  <Badge className="mt-2" variant="secondary">{selectedAffiliate.affiliateCode}</Badge>
                 </div>
               </div>
 
-              {/* Balance Info */}
-              <div className="grid grid-cols-3 gap-4">
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 border-blue-200 dark:border-blue-800">
-                  <CardHeader className="pb-2">
-                    <CardDescription className="text-blue-700 dark:text-blue-300">Saldo Atual</CardDescription>
-                    <CardTitle className="text-2xl text-blue-600 dark:text-blue-400">
-                      {formatPrice(selectedAffiliate.affiliateBalance || 0)}
-                    </CardTitle>
-                  </CardHeader>
-                </Card>
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 border-green-200 dark:border-green-800">
-                  <CardHeader className="pb-2">
-                    <CardDescription className="text-green-700 dark:text-green-300">Comissões</CardDescription>
-                    <CardTitle className="text-2xl text-green-600 dark:text-green-400">
-                      {selectedAffiliate.points || 0}
-                    </CardTitle>
-                  </CardHeader>
-                </Card>
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900 border-purple-200 dark:border-purple-800">
-                  <CardHeader className="pb-2">
-                    <CardDescription className="text-purple-700 dark:text-purple-300">Telefone</CardDescription>
-                    <CardTitle className="text-sm text-purple-600 dark:text-purple-400 font-mono">
-                      {selectedAffiliate.phone || "N/A"}
-                    </CardTitle>
-                  </CardHeader>
-                </Card>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="p-3 border rounded-md">
+                  <p className="text-[10px] uppercase text-muted-foreground font-bold mb-1">Saldo Disponível</p>
+                  <p className="text-lg font-bold text-green-600">{formatPrice(selectedAffiliate.affiliateBalance)}</p>
+                </div>
+                <div className="p-3 border rounded-md">
+                  <p className="text-[10px] uppercase text-muted-foreground font-bold mb-1">Pontos Fidelidade</p>
+                  <p className="text-lg font-bold">{selectedAffiliate.points || 0}</p>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <div className="flex justify-between text-sm border-b pb-2">
+                  <span className="text-muted-foreground">Telefone:</span>
+                  <span className="font-medium">{selectedAffiliate.phone || 'Não informado'}</span>
+                </div>
+                <div className="flex justify-between text-sm border-b pb-2">
+                  <span className="text-muted-foreground">Membro desde:</span>
+                  <span className="font-medium">{new Date(selectedAffiliate.createdAt).toLocaleDateString("pt-AO")}</span>
+                </div>
+                <div className="flex justify-between text-sm border-b pb-2">
+                  <span className="text-muted-foreground">ID do Usuário:</span>
+                  <span className="font-mono text-xs">#{selectedAffiliate.id}</span>
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <Button variant="outline" onClick={() => setSelectedAffiliate(null)}>Fechar</Button>
               </div>
             </div>
           )}

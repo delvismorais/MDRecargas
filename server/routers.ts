@@ -1713,11 +1713,28 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
     listWithdrawals: protectedProcedure.query(async ({ ctx }) => {
       if (ctx.user.role !== "admin") throw new Error("Unauthorized");
       const { getDb } = await import("./db");
-      const { affiliateWithdrawals } = await import("../drizzle/schema");
-      const { desc } = await import("drizzle-orm");
+      const { affiliateWithdrawals, users } = await import("../drizzle/schema");
+      const { desc, eq } = await import("drizzle-orm");
       const db = await getDb();
       if (!db) return [];
-      return db.select().from(affiliateWithdrawals).orderBy(desc(affiliateWithdrawals.createdAt));
+      
+      return db.select({
+        id: affiliateWithdrawals.id,
+        affiliateId: affiliateWithdrawals.affiliateId,
+        amount: affiliateWithdrawals.amount,
+        status: affiliateWithdrawals.status,
+        paymentMethod: affiliateWithdrawals.paymentMethod,
+        paymentDetails: affiliateWithdrawals.paymentDetails,
+        createdAt: affiliateWithdrawals.createdAt,
+        updatedAt: affiliateWithdrawals.updatedAt,
+        affiliateName: users.firstName,
+        affiliateLastName: users.lastName,
+        affiliateEmail: users.email,
+        affiliateCode: users.affiliateCode,
+      })
+      .from(affiliateWithdrawals)
+      .leftJoin(users, eq(affiliateWithdrawals.affiliateId, users.id))
+      .orderBy(desc(affiliateWithdrawals.createdAt));
     }),
 
     updateWithdrawalStatus: protectedProcedure
@@ -1761,13 +1778,13 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
     getStats: protectedProcedure.query(async ({ ctx }) => {
       if (ctx.user.role !== "admin") throw new Error("Unauthorized");
       const { getDb } = await import("./db");
-      const { affiliateWithdrawals, affiliateCommissions, users } = await import("../drizzle/schema");
-      const { sql, isNotNull, eq } = await import("drizzle-orm");
+      const { affiliateWithdrawals, affiliateCommissions, users, orders } = await import("../drizzle/schema");
+      const { sql, isNotNull, eq, and } = await import("drizzle-orm");
       const db = await getDb();
-      if (!db) return { totalCommissions: 0, pendingWithdrawals: 0, totalAffiliates: 0 };
+      if (!db) return { totalCommissions: 0, pendingWithdrawals: 0, totalAffiliates: 0, totalSales: 0, totalBalance: 0 };
 
       const [commissions] = await db.select({ 
-        total: sql<number>`sum(${affiliateCommissions.amount})` 
+        total: sql<number>`COALESCE(sum(${affiliateCommissions.amount}), 0)` 
       }).from(affiliateCommissions).where(eq(affiliateCommissions.status, 'valid'));
 
       const [withdrawals] = await db.select({ 
@@ -1778,10 +1795,20 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
         count: sql<number>`count(*)` 
       }).from(users).where(isNotNull(users.affiliateCode));
 
+      const [salesCount] = await db.select({
+        count: sql<number>`count(*)`
+      }).from(orders).where(isNotNull(orders.affiliateCode));
+
+      const [balanceSum] = await db.select({
+        total: sql<number>`COALESCE(sum(${users.affiliateBalance}), 0)`
+      }).from(users).where(isNotNull(users.affiliateCode));
+
       return {
-        totalCommissions: Number(commissions?.total || 0),
-        pendingWithdrawals: Number(withdrawals?.count || 0),
-        totalAffiliates: Number(affiliatesCount?.count || 0)
+        totalCommissions: Number(commissions?.total) || 0,
+        pendingWithdrawals: withdrawals?.count || 0,
+        totalAffiliates: affiliatesCount?.count || 0,
+        totalSales: salesCount?.count || 0,
+        totalBalance: Number(balanceSum?.total) || 0,
       };
     }),
   }),

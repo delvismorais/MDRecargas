@@ -60,7 +60,13 @@ export default function OrderTracking() {
     // Prioriza o parâmetro da URL amigável se existir, caso contrário usa a query string
     let finalOrderNumber = "";
     
-    if (orderNumberFromUrl && orderNumberFromUrl !== ":orderNumber") {
+    // Extrai o número do pedido do path da URL (/pedido/MD...)
+    const pathParts = window.location.pathname.split("/");
+    const orderFromPath = pathParts.includes("pedido") ? pathParts[pathParts.indexOf("pedido") + 1] : null;
+
+    if (orderFromPath && orderFromPath !== ":orderNumber") {
+      finalOrderNumber = decodeURIComponent(orderFromPath);
+    } else if (orderNumberFromUrl && orderNumberFromUrl !== ":orderNumber") {
       finalOrderNumber = decodeURIComponent(orderNumberFromUrl);
     } else if (orderFromQuery) {
       finalOrderNumber = decodeURIComponent(orderFromQuery);
