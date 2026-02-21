@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useRoute } from "wouter";
+import { useRoute, useLocation } from "wouter";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -44,6 +44,7 @@ const statusDescriptions: Record<string, string> = {
 };
 
 export default function OrderTracking() {
+  const [location] = useLocation();
   const [match, params] = useRoute("/pedido/:orderNumber");
   const orderNumberFromUrl = params?.orderNumber;
   
@@ -57,18 +58,18 @@ export default function OrderTracking() {
     const orderFromQuery = queryParams.get("orderNumber");
     
     // Prioriza o parâmetro da URL amigável se existir, caso contrário usa a query string
-    const finalOrderNumber = (orderNumberFromUrl && orderNumberFromUrl !== ":orderNumber") 
-      ? orderNumberFromUrl 
-      : orderFromQuery;
+    const finalOrderNumber = (orderNumberFromUrl && orderNumberFromUrl !== ":orderNumber" && orderNumberFromUrl) 
+      ? decodeURIComponent(orderNumberFromUrl) 
+      : orderFromQuery ? decodeURIComponent(orderFromQuery) : "";
 
-    if (finalOrderNumber) {
-      setOrderNumber(finalOrderNumber);
-      setSearchNumber(finalOrderNumber);
+    if (finalOrderNumber && finalOrderNumber.trim()) {
+      setOrderNumber(finalOrderNumber.trim());
+      setSearchNumber(finalOrderNumber.trim());
     }
-  }, [orderNumberFromUrl, window.location.search]);
+  }, [orderNumberFromUrl, location]);
 
   const { data: order, isLoading, error } = trpc.orders.getByNumber.useQuery(searchNumber || "", {
-    enabled: !!searchNumber && searchNumber !== ":orderNumber",
+    enabled: !!searchNumber && searchNumber.trim() !== "" && searchNumber !== ":orderNumber",
   });
 
   const { data: notifications } = trpc.notifications.getByOrderId.useQuery(order?.id || 0, {
@@ -251,37 +252,14 @@ export default function OrderTracking() {
                                 )}
                               </div>
                               <div className="text-right">
-                                <p className="font-medium">Qtd: {item.quantity}</p>
-                                <p className="text-sm text-muted-foreground">{formatPrice(item.productPrice * item.quantity)}</p>
+                                <p className="font-bold">{formatPrice(item.productPrice)}</p>
+                                <p className="text-xs text-muted-foreground">Qtd: {item.quantity}</p>
                               </div>
                             </div>
                           ))}
                         </div>
                       ) : (
-                        <p className="text-muted-foreground">Nenhum item encontrado</p>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  {/* Customer Info */}
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Informações do Cliente</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-2">
-                      <div>
-                        <p className="text-sm text-muted-foreground">Nome</p>
-                        <p className="font-medium">{order.customerName}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Telefone</p>
-                        <p className="font-medium">{order.customerPhone}</p>
-                      </div>
-                      {order.customerEmail && (
-                        <div>
-                          <p className="text-sm text-muted-foreground">E-mail</p>
-                          <p className="font-medium">{order.customerEmail}</p>
-                        </div>
+                        <p className="text-muted-foreground text-center py-6">Nenhum item encontrado</p>
                       )}
                     </CardContent>
                   </Card>
@@ -295,15 +273,12 @@ export default function OrderTracking() {
                       <CardContent>
                         <div className="space-y-3">
                           {notifications.map((notif: any) => (
-                            <div key={notif.id} className="flex gap-3 pb-3 border-b last:border-b-0">
-                              <div className="h-2 w-2 rounded-full bg-primary mt-2 flex-shrink-0" />
-                              <div className="flex-1">
-                                <p className="font-medium text-sm">{notif.title}</p>
-                                <p className="text-xs text-muted-foreground">{notif.message}</p>
-                                <p className="text-xs text-muted-foreground mt-1">
-                                  {new Date(notif.createdAt).toLocaleString("pt-AO")}
-                                </p>
-                              </div>
+                            <div key={notif.id} className="p-3 border rounded bg-muted/30">
+                              <p className="font-medium text-sm">{notif.title}</p>
+                              <p className="text-xs text-muted-foreground mt-1">{notif.message}</p>
+                              <p className="text-xs text-muted-foreground mt-2">
+                                {new Date(notif.createdAt).toLocaleString("pt-AO")}
+                              </p>
                             </div>
                           ))}
                         </div>

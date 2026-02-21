@@ -36,6 +36,13 @@
       "when": 1764606451986,
       "tag": "0004_melted_leader",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1771662971876,
+      "tag": "0005_fix_existing_tables",
+      "breakpoints": true
     }
   ]
 }
