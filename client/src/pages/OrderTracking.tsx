@@ -55,13 +55,17 @@ export default function OrderTracking() {
     // Tenta pegar o orderNumber do path (/pedido/:orderNumber) ou da query string (?orderNumber=...)
     const queryParams = new URLSearchParams(window.location.search);
     const orderFromQuery = queryParams.get("orderNumber");
-    const finalOrderNumber = orderNumberFromUrl || orderFromQuery;
+    
+    // Prioriza o parâmetro da URL amigável se existir, caso contrário usa a query string
+    const finalOrderNumber = (orderNumberFromUrl && orderNumberFromUrl !== ":orderNumber") 
+      ? orderNumberFromUrl 
+      : orderFromQuery;
 
-    if (finalOrderNumber && finalOrderNumber !== ":orderNumber") {
+    if (finalOrderNumber) {
       setOrderNumber(finalOrderNumber);
       setSearchNumber(finalOrderNumber);
     }
-  }, [orderNumberFromUrl]);
+  }, [orderNumberFromUrl, window.location.search]);
 
   const { data: order, isLoading, error } = trpc.orders.getByNumber.useQuery(searchNumber || "", {
     enabled: !!searchNumber && searchNumber !== ":orderNumber",

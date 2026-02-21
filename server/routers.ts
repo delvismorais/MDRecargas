@@ -1743,6 +1743,47 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
 
         return db.update(affiliateWithdrawals).set({ status: input.status }).where(eq(affiliateWithdrawals.id, input.id));
       }),
+
+    listAffiliates: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+      const { getDb } = await import("./db");
+      const { users } = await import("../drizzle/schema");
+      const { isNotNull, desc } = await import("drizzle-orm");
+      const db = await getDb();
+      if (!db) return [];
+      
+      // Buscar usuários que têm código de afiliado
+      return db.select().from(users)
+        .where(isNotNull(users.affiliateCode))
+        .orderBy(desc(users.affiliateBalance));
+    }),
+
+    getStats: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+      const { getDb } = await import("./db");
+      const { affiliateWithdrawals, affiliateCommissions, users } = await import("../drizzle/schema");
+      const { sql, isNotNull, eq } = await import("drizzle-orm");
+      const db = await getDb();
+      if (!db) return { totalCommissions: 0, pendingWithdrawals: 0, totalAffiliates: 0 };
+
+      const [commissions] = await db.select({ 
+        total: sql<number>`sum(${affiliateCommissions.amount})` 
+      }).from(affiliateCommissions).where(eq(affiliateCommissions.status, 'valid'));
+
+      const [withdrawals] = await db.select({ 
+        count: sql<number>`count(*)` 
+      }).from(affiliateWithdrawals).where(eq(affiliateWithdrawals.status, 'pending'));
+
+      const [affiliatesCount] = await db.select({ 
+        count: sql<number>`count(*)` 
+      }).from(users).where(isNotNull(users.affiliateCode));
+
+      return {
+        totalCommissions: Number(commissions?.total || 0),
+        pendingWithdrawals: Number(withdrawals?.count || 0),
+        totalAffiliates: Number(affiliatesCount?.count || 0)
+      };
+    }),
   }),
 });
 
