@@ -26,7 +26,11 @@ export default function Checkout() {
     const totalShippingCost = items.reduce((acc, item) => acc + (item.categoryType === 'physical' ? item.shippingCost || 0 : 0), 0);
   const { user } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const gameDataQuery = trpc.user.gameData.useQuery(undefined, { enabled: !!user });
+  const gameDataQuery = trpc.user.gameData.useQuery(undefined, { 
+    enabled: !!user,
+    retry: false,
+    staleTime: 30000,
+  });
 
   const [formData, setFormData] = useState({
     customerName: "",
@@ -81,15 +85,19 @@ export default function Checkout() {
     if (user) {
       setFormData(prev => ({
         ...prev,
-        customerName: prev.customerName || `${user.firstName || ""} ${user.lastName || ""}`.trim(),
+        customerName: prev.customerName || `${user.firstName || ""} ${user.lastName || ""}`.trim() || user.name || "",
         customerEmail: prev.customerEmail || user.email || "",
         customerPhone: prev.customerPhone || user.phone || "",
       }));
     }
     // Preencher código de afiliado do localStorage
-    const savedRef = localStorage.getItem("affiliate_code");
-    if (savedRef) {
-      setFormData(prev => ({ ...prev, affiliateCode: savedRef }));
+    try {
+      const savedRef = localStorage.getItem("affiliate_code");
+      if (savedRef) {
+        setFormData(prev => ({ ...prev, affiliateCode: savedRef }));
+      }
+    } catch (e) {
+      console.error("Erro ao acessar localStorage:", e);
     }
   }, [user]);
 
@@ -515,31 +523,34 @@ export default function Checkout() {
                   value={formData.paymentMethod}
                   onValueChange={(value) => setFormData({ ...formData, paymentMethod: value as PaymentMethod })}
                 >
-                  {Object.entries(PAYMENT_METHODS).map(([key, method]) => (
-                    <div key={key} className="flex items-start space-x-3 space-y-0 rounded-md border p-4">
-                      <RadioGroupItem value={key} id={key} />
-                      <div className="flex-1">
-                        <Label htmlFor={key} className="font-medium cursor-pointer">
-                          {method.name}
-                        </Label>
-                        {"number" in method && (
-                          <p className="text-sm text-muted-foreground mt-1">
-                            Número: {method.number}
-                          </p>
-                        )}
-                        {"holder" in method && (
-                          <p className="text-sm text-muted-foreground">
-                            Titular: {method.holder}
-                          </p>
-                        )}
-                        {"description" in method && (
-                          <p className="text-sm text-muted-foreground mt-1">
-                            {method.description}
-                          </p>
-                        )}
+                  {PAYMENT_METHODS && Object.entries(PAYMENT_METHODS).map(([key, method]) => {
+                    if (!method) return null;
+                    return (
+                      <div key={key} className="flex items-start space-x-3 space-y-0 rounded-md border p-4">
+                        <RadioGroupItem value={key} id={key} />
+                        <div className="flex-1">
+                          <Label htmlFor={key} className="font-medium cursor-pointer">
+                            {method.name || key}
+                          </Label>
+                          {method && "number" in method && (
+                            <p className="text-sm text-muted-foreground mt-1">
+                              Número: {(method as any).number}
+                            </p>
+                          )}
+                          {method && "holder" in method && (
+                            <p className="text-sm text-muted-foreground">
+                              Titular: {(method as any).holder}
+                            </p>
+                          )}
+                          {method && "description" in method && (
+                            <p className="text-sm text-muted-foreground mt-1">
+                              {(method as any).description}
+                            </p>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </RadioGroup>
               </CardContent>
             </Card>
