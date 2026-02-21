@@ -1,4 +1,11 @@
 import { useState } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -13,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 export default function AdminAffiliates() {
   const [activeTab, setActiveTab] = useState("withdrawals");
   const [searchTerm, setSearchTerm] = useState("");
+  const [selectedAffiliate, setSelectedAffiliate] = useState<any>(null);
 
   const { data: stats, isLoading: isLoadingStats } = trpc.adminAffiliates.getStats.useQuery();
   const { data: withdrawals, isLoading: isLoadingWithdrawals, refetch: refetchWithdrawals } = trpc.adminAffiliates.listWithdrawals.useQuery();
@@ -311,7 +319,12 @@ export default function AdminAffiliates() {
                             </div>
                           </TableCell>
                           <TableCell className="text-right">
-                            <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs">
+                            <Button 
+                              variant="ghost" 
+                              size="sm" 
+                              className="h-8 gap-1 text-xs"
+                              onClick={() => setSelectedAffiliate(a)}
+                            >
                               Ver Detalhes <ArrowUpRight className="h-3 w-3" />
                             </Button>
                           </TableCell>
@@ -331,6 +344,78 @@ export default function AdminAffiliates() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Affiliate Details Modal */}
+      <Dialog open={!!selectedAffiliate} onOpenChange={(open) => !open && setSelectedAffiliate(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Detalhes do Afiliado</DialogTitle>
+            <DialogDescription>
+              Informações completas e histórico de comissões
+            </DialogDescription>
+          </DialogHeader>
+          {selectedAffiliate && (
+            <div className="space-y-6">
+              {/* Affiliate Info */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm text-muted-foreground">Nome</p>
+                  <p className="font-bold">{selectedAffiliate.name || `${selectedAffiliate.firstName} ${selectedAffiliate.lastName}`}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Email</p>
+                  <p className="font-mono text-sm">{selectedAffiliate.email}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Código de Afiliado</p>
+                  <div className="flex items-center gap-2 mt-1">
+                    <Badge variant="secondary" className="font-mono">{selectedAffiliate.affiliateCode}</Badge>
+                    <button 
+                      onClick={() => handleCopyCode(selectedAffiliate.affiliateCode || '')}
+                      className="p-1 hover:bg-muted rounded transition-colors"
+                      title="Copiar código"
+                    >
+                      <Copy className="h-4 w-4 text-muted-foreground" />
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Membro desde</p>
+                  <p className="font-medium">{new Date(selectedAffiliate.createdAt).toLocaleDateString("pt-AO")}</p>
+                </div>
+              </div>
+
+              {/* Balance Info */}
+              <div className="grid grid-cols-3 gap-4">
+                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 border-blue-200 dark:border-blue-800">
+                  <CardHeader className="pb-2">
+                    <CardDescription className="text-blue-700 dark:text-blue-300">Saldo Atual</CardDescription>
+                    <CardTitle className="text-2xl text-blue-600 dark:text-blue-400">
+                      {formatPrice(selectedAffiliate.affiliateBalance || 0)}
+                    </CardTitle>
+                  </CardHeader>
+                </Card>
+                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 border-green-200 dark:border-green-800">
+                  <CardHeader className="pb-2">
+                    <CardDescription className="text-green-700 dark:text-green-300">Comissões</CardDescription>
+                    <CardTitle className="text-2xl text-green-600 dark:text-green-400">
+                      {selectedAffiliate.points || 0}
+                    </CardTitle>
+                  </CardHeader>
+                </Card>
+                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900 border-purple-200 dark:border-purple-800">
+                  <CardHeader className="pb-2">
+                    <CardDescription className="text-purple-700 dark:text-purple-300">Telefone</CardDescription>
+                    <CardTitle className="text-sm text-purple-600 dark:text-purple-400 font-mono">
+                      {selectedAffiliate.phone || "N/A"}
+                    </CardTitle>
+                  </CardHeader>
+                </Card>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

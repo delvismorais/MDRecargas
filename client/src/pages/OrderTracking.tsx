@@ -58,13 +58,18 @@ export default function OrderTracking() {
     const orderFromQuery = queryParams.get("orderNumber");
     
     // Prioriza o parâmetro da URL amigável se existir, caso contrário usa a query string
-    const finalOrderNumber = (orderNumberFromUrl && orderNumberFromUrl !== ":orderNumber" && orderNumberFromUrl) 
-      ? decodeURIComponent(orderNumberFromUrl) 
-      : orderFromQuery ? decodeURIComponent(orderFromQuery) : "";
+    let finalOrderNumber = "";
+    
+    if (orderNumberFromUrl && orderNumberFromUrl !== ":orderNumber") {
+      finalOrderNumber = decodeURIComponent(orderNumberFromUrl);
+    } else if (orderFromQuery) {
+      finalOrderNumber = decodeURIComponent(orderFromQuery);
+    }
 
     if (finalOrderNumber && finalOrderNumber.trim()) {
-      setOrderNumber(finalOrderNumber.trim());
-      setSearchNumber(finalOrderNumber.trim());
+      const trimmedNumber = finalOrderNumber.trim();
+      setOrderNumber(trimmedNumber);
+      setSearchNumber(trimmedNumber);
     }
   }, [orderNumberFromUrl, location]);
 
