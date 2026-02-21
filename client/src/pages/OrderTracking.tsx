@@ -44,7 +44,6 @@ const statusDescriptions: Record<string, string> = {
 };
 
 export default function OrderTracking() {
-  const [location] = useLocation();
   const [match, params] = useRoute("/pedido/:orderNumber");
   const orderNumberFromUrl = params?.orderNumber;
   
@@ -53,31 +52,25 @@ export default function OrderTracking() {
 
   // Carregar o pedido automaticamente quando a página carrega com um parâmetro de URL
   useEffect(() => {
-    // Tenta pegar o orderNumber do path (/pedido/:orderNumber) ou da query string (?orderNumber=...)
-    const queryParams = new URLSearchParams(window.location.search);
-    const orderFromQuery = queryParams.get("orderNumber");
-    
-    // Prioriza o parâmetro da URL amigável se existir, caso contrário usa a query string
     let finalOrderNumber = "";
     
-    // Extrai o número do pedido do path da URL (/pedido/MD...)
-    const pathParts = window.location.pathname.split("/");
-    const orderFromPath = pathParts.includes("pedido") ? pathParts[pathParts.indexOf("pedido") + 1] : null;
-
-    if (orderFromPath && orderFromPath !== ":orderNumber") {
-      finalOrderNumber = decodeURIComponent(orderFromPath);
-    } else if (orderNumberFromUrl && orderNumberFromUrl !== ":orderNumber") {
-      finalOrderNumber = decodeURIComponent(orderNumberFromUrl);
-    } else if (orderFromQuery) {
-      finalOrderNumber = decodeURIComponent(orderFromQuery);
+    // Prioriza o parâmetro da rota dinâmica (/pedido/:orderNumber)
+    if (match && orderNumberFromUrl && orderNumberFromUrl.trim()) {
+      finalOrderNumber = decodeURIComponent(orderNumberFromUrl).trim();
+    } else {
+      // Fallback: tenta pegar da query string (?orderNumber=...)
+      const queryParams = new URLSearchParams(window.location.search);
+      const orderFromQuery = queryParams.get("orderNumber");
+      if (orderFromQuery) {
+        finalOrderNumber = decodeURIComponent(orderFromQuery).trim();
+      }
     }
 
-    if (finalOrderNumber && finalOrderNumber.trim()) {
-      const trimmedNumber = finalOrderNumber.trim();
-      setOrderNumber(trimmedNumber);
-      setSearchNumber(trimmedNumber);
+    if (finalOrderNumber) {
+      setOrderNumber(finalOrderNumber);
+      setSearchNumber(finalOrderNumber);
     }
-  }, [orderNumberFromUrl, location]);
+  }, [match, orderNumberFromUrl]);
 
   const { data: order, isLoading, error } = trpc.orders.getByNumber.useQuery(searchNumber || "", {
     enabled: !!searchNumber && searchNumber.trim() !== "" && searchNumber !== ":orderNumber",

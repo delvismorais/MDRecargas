@@ -1775,6 +1775,103 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
         .orderBy(desc(users.affiliateBalance));
     }),
 
+    getAffiliateDetail: protectedProcedure
+      .input(z.object({ affiliateId: z.number() }))
+      .query(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+        const { getDb } = await import("./db");
+        const { affiliateCommissions, affiliateWithdrawals, orders, users } = await import("../drizzle/schema");
+        const { eq, and, desc, sql } = await import("drizzle-orm");
+        const db = await getDb();
+        if (!db) return null;
+
+        // Get affiliate user info
+        const [affiliate] = await db.select().from(users).where(eq(users.id, input.affiliateId)).limit(1);
+        if (!affiliate) return null;
+
+        // Get commissions for this affiliate
+        const commissions = await db.select({
+          id: affiliateCommissions.id,
+          orderId: affiliateCommissions.orderId,
+          amount: affiliateCommissions.amount,
+          status: affiliateCommissions.status,
+          createdAt: affiliateCommissions.createdAt,
+        }).from(affiliateCommissions)
+          .where(eq(affiliateCommissions.affiliateId, input.affiliateId))
+          .orderBy(desc(affiliateCommissions.createdAt))
+          .limit(50);
+
+        // Get withdrawals for this affiliate
+        const withdrawals = await db.select({
+          id: affiliateWithdrawals.id,
+          amount: affiliateWithdrawals.amount,
+          status: affiliateWithdrawals.status,
+          paymentMethod: affiliateWithdrawals.paymentMethod,
+          createdAt: affiliateWithdrawals.createdAt,
+        }).from(affiliateWithdrawals)
+          .where(eq(affiliateWithdrawals.affiliateId, input.affiliateId))
+          .orderBy(desc(affiliateWithdrawals.createdAt))
+          .limit(50);
+
+        // Get sales made through this affiliate code
+        const sales = await db.select({
+          id: orders.id,
+          orderNumber: orders.orderNumber,
+          totalAmount: orders.totalAmount,
+          status: orders.status,
+          createdAt: orders.createdAt,
+        }).from(orders)
+          .where(eq(orders.affiliateCode, affiliate.affiliateCode!))
+          .orderBy(desc(orders.createdAt))
+          .limit(50);
+
+        // Calculate stats
+        const totalCommissionsEarned = commissions.reduce((sum, c) => sum + c.amount, 0);
+        const totalWithdrawn = withdrawals.filter(w => w.status === 'completed').reduce((sum, w) => sum + w.amount, 0);
+        const totalSalesAmount = sales.reduce((sum, s) => sum + s.totalAmount, 0);
+
+        return {
+          affiliate,
+          commissions,
+          withdrawals,
+          sales,
+          stats: {
+            totalCommissionsEarned,
+            totalWithdrawn,
+            currentBalance: affiliate.affiliateBalance || 0,
+            totalSalesAmount,
+            totalSalesCount: sales.length,
+          },
+        };
+      }),
+
+    listCommissions: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+      const { getDb } = await import("./db");
+      const { affiliateCommissions, users, orders } = await import("../drizzle/schema");
+      const { desc, eq } = await import("drizzle-orm");
+      const db = await getDb();
+      if (!db) return [];
+
+      return db.select({
+        id: affiliateCommissions.id,
+        affiliateId: affiliateCommissions.affiliateId,
+        affiliateName: users.firstName,
+        affiliateLastName: users.lastName,
+        affiliateEmail: users.email,
+        affiliateCode: users.affiliateCode,
+        orderId: affiliateCommissions.orderId,
+        orderNumber: orders.orderNumber,
+        amount: affiliateCommissions.amount,
+        status: affiliateCommissions.status,
+        createdAt: affiliateCommissions.createdAt,
+      })
+      .from(affiliateCommissions)
+      .leftJoin(users, eq(affiliateCommissions.affiliateId, users.id))
+      .leftJoin(orders, eq(affiliateCommissions.orderId, orders.id))
+      .orderBy(desc(affiliateCommissions.createdAt));
+    }),
+
     getStats: protectedProcedure.query(async ({ ctx }) => {
       if (ctx.user.role !== "admin") throw new Error("Unauthorized");
       const { getDb } = await import("./db");
