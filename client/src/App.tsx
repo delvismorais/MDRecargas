@@ -18,6 +18,7 @@ import About from "./pages/About";
 import AdminProducts from "./pages/AdminProducts";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import OAuthCallback from "./pages/OAuthCallback";
 import Profile from "./pages/Profile";
 import AffiliateDashboard from "./pages/AffiliateDashboard";
 import AdminAdmins from "./pages/AdminAdmins";
@@ -86,6 +87,7 @@ function Router() {
       <Route path={"/sobre"} component={About} />
       <Route path={"/login"} component={Login} />
       <Route path={"/register"} component={Register} />
+      <Route path={"/auth/callback"} component={OAuthCallback} />
       <Route path={"/perfil"} component={Profile} />
       <Route path={"/afiliados"} component={AffiliateDashboard} />
       <Route path={"/privacidade"} component={Privacy} />

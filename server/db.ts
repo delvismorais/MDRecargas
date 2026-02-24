@@ -557,3 +557,57 @@ export async function upsertSetting(key: string, value: string) {
     .values({ key, value })
     .onDuplicateKeyUpdate({ set: { value } });
 }
+
+
+/**
+ * Busca ou cria usuário a partir de dados de login social (Google/Facebook)
+ * Retorna o usuário existente ou cria um novo
+ */
+export async function findOrCreateSocialUser(socialData: {
+  email: string;
+  firstName: string;
+  lastName: string;
+  avatarUrl: string;
+  loginMethod: "google" | "facebook";
+  socialId: string;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  // Tenta encontrar usuário por email
+  let user = await getUserByEmail(socialData.email);
+
+  if (user) {
+    // Se usuário existe, atualiza dados se necessário
+    if (!user.avatarUrl && socialData.avatarUrl) {
+      await updateUser(user.id, { avatarUrl: socialData.avatarUrl });
+    }
+    // Atualiza loginMethod se ainda é local
+    if (user.loginMethod === "local" || !user.loginMethod) {
+      await updateUser(user.id, { loginMethod: socialData.loginMethod });
+    }
+    return user;
+  }
+
+  // Cria novo usuário se não existe
+  const openId = `${socialData.loginMethod}_${socialData.socialId}`;
+  
+  // Gera código de afiliado
+  const firstName = socialData.firstName.toUpperCase().replace(/\s/g, "");
+  const randomNum = Math.floor(Math.random() * (999 - 7 + 1)) + 7;
+  const affiliateCode = `MD${firstName}${randomNum}`;
+
+  const newUser = await createUser({
+    openId,
+    email: socialData.email,
+    firstName: socialData.firstName,
+    lastName: socialData.lastName,
+    avatarUrl: socialData.avatarUrl,
+    loginMethod: socialData.loginMethod,
+    role: "user",
+    affiliateCode,
+  });
+
+  // Retorna o usuário criado
+  return getUserByEmail(socialData.email);
+}

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SocialLoginButtons } from "@/components/SocialLoginButtons";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -51,12 +52,17 @@ export default function Login() {
     }
   };
 
+  const handleSocialLoginSuccess = () => {
+    // Redireciona para home após login social bem-sucedido
+    setLocation("/");
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-2">
           <CardTitle className="text-2xl">Entrar</CardTitle>
-          <CardDescription>Faça login com seu email e senha</CardDescription>
+          <CardDescription>Faça login com seu email e senha ou use uma rede social</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -102,6 +108,9 @@ export default function Login() {
               </button>
             </div>
           </form>
+
+          {/* Botões de Login Social */}
+          <SocialLoginButtons onSuccess={handleSocialLoginSuccess} />
         </CardContent>
       </Card>
     </div>

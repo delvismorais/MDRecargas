@@ -17,6 +17,129 @@ export const appRouter = router({
         success: true,
       } as const;
     }),
+    
+    // ========== ROTAS OAUTH SOCIAL (GOOGLE E FACEBOOK) ==========
+    
+    /**
+     * Gera URL de autenticação do Google
+     */
+    googleAuthUrl: publicProcedure
+      .input(z.object({
+        redirectUri: z.string().url(),
+      }))
+      .query(async ({ input }) => {
+        const { socialOAuthService } = await import("./_core/oauth-social");
+        const state = Buffer.from(input.redirectUri).toString("base64");
+        const authUrl = socialOAuthService.getGoogleAuthUrl(state);
+        return { authUrl };
+      }),
+    
+    /**
+     * Gera URL de autenticação do Facebook
+     */
+    facebookAuthUrl: publicProcedure
+      .input(z.object({
+        redirectUri: z.string().url(),
+      }))
+      .query(async ({ input }) => {
+        const { socialOAuthService } = await import("./_core/oauth-social");
+        const state = Buffer.from(input.redirectUri).toString("base64");
+        const authUrl = socialOAuthService.getFacebookAuthUrl(state);
+        return { authUrl };
+      }),
+    
+    /**
+     * Callback do Google OAuth
+     */
+    googleCallback: publicProcedure
+      .input(z.object({
+        code: z.string(),
+        state: z.string(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const { socialOAuthService } = await import("./_core/oauth-social");
+        const { findOrCreateSocialUser } = await import("./db");
+        const { sdk } = await import("./_core/sdk");
+        
+        try {
+          const tokenResponse = await socialOAuthService.exchangeGoogleCode(input.code);
+          const userInfo = await socialOAuthService.getGoogleUserInfo(tokenResponse.access_token);
+          
+          const user = await findOrCreateSocialUser({
+            email: userInfo.email,
+            firstName: userInfo.given_name || userInfo.name || "User",
+            lastName: userInfo.family_name || "",
+            avatarUrl: userInfo.picture || "",
+            loginMethod: "google",
+            socialId: userInfo.id,
+          });
+          
+          if (!user) throw new Error("Falha ao criar/buscar usuário");
+          
+          const sessionToken = await sdk.createSessionToken(user.openId, {
+            name: user.firstName || user.name || "",
+          });
+          
+          const cookieOptions = getSessionCookieOptions(ctx.req);
+          ctx.res.cookie(COOKIE_NAME, sessionToken, {
+            ...cookieOptions,
+            maxAge: 365 * 24 * 60 * 60 * 1000,
+          });
+          
+          return { success: true, user };
+        } catch (error: any) {
+          console.error("[OAuth] Google callback error:", error);
+          throw new Error(error.message || "Erro ao fazer login com Google");
+        }
+      }),
+    
+    /**
+     * Callback do Facebook OAuth
+     */
+    facebookCallback: publicProcedure
+      .input(z.object({
+        code: z.string(),
+        state: z.string(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const { socialOAuthService } = await import("./_core/oauth-social");
+        const { findOrCreateSocialUser } = await import("./db");
+        const { sdk } = await import("./_core/sdk");
+        
+        try {
+          const tokenResponse = await socialOAuthService.exchangeFacebookCode(input.code);
+          const userInfo = await socialOAuthService.getFacebookUserInfo(tokenResponse.access_token);
+          
+          const user = await findOrCreateSocialUser({
+            email: userInfo.email,
+            firstName: userInfo.first_name || userInfo.name || "User",
+            lastName: userInfo.last_name || "",
+            avatarUrl: userInfo.picture?.data?.url || "",
+            loginMethod: "facebook",
+            socialId: userInfo.id,
+          });
+          
+          if (!user) throw new Error("Falha ao criar/buscar usuário");
+          
+          const sessionToken = await sdk.createSessionToken(user.openId, {
+            name: user.firstName || user.name || "",
+          });
+          
+          const cookieOptions = getSessionCookieOptions(ctx.req);
+          ctx.res.cookie(COOKIE_NAME, sessionToken, {
+            ...cookieOptions,
+            maxAge: 365 * 24 * 60 * 60 * 1000,
+          });
+          
+          return { success: true, user };
+        } catch (error: any) {
+          console.error("[OAuth] Facebook callback error:", error);
+          throw new Error(error.message || "Erro ao fazer login com Facebook");
+        }
+      }),
+    
+    // ========== FIM DAS ROTAS OAUTH ==========
+    
     register: publicProcedure
       .input(z.object({
         email: z.string().email(),
@@ -30,21 +153,15 @@ export const appRouter = router({
         const { getUserByEmail, createUser } = await import("./db");
         const bcrypt = await import("bcryptjs");
         
-        // Check if user already exists
         const existingUser = await getUserByEmail(input.email);
         if (existingUser) throw new Error("Email ja registrado");
         
-        // Validate passwords match
         if (input.password !== input.confirmPassword) throw new Error("Senhas nao correspondem");
         
-        // Hash password
         const hashedPassword = await bcrypt.hash(input.password, 10);
-
-        // Generate affiliate code: MD + firstName + random(7-999)
         const randomNum = Math.floor(Math.random() * (999 - 7 + 1)) + 7;
         const affiliateCode = `MD${input.firstName.toUpperCase().replace(/\s/g, "")}${randomNum}`;
         
-        // Create user
         const result = await createUser({
           openId: `local_${input.email}`,
           email: input.email,
@@ -75,17 +192,15 @@ export const appRouter = router({
         const isValidPassword = await bcrypt.compare(input.password, user.password);
         if (!isValidPassword) throw new Error("Email ou senha invalidos");
         
-        // Create JWT session token using SDK
         const { sdk } = await import("./_core/sdk");
         const sessionToken = await sdk.createSessionToken(user.openId, {
           name: user.firstName || user.name || "",
         });
         
-        // Set session cookie with maxAge
         const cookieOptions = getSessionCookieOptions(ctx.req);
         ctx.res.cookie(COOKIE_NAME, sessionToken, {
           ...cookieOptions,
-          maxAge: 365 * 24 * 60 * 60 * 1000, // 1 year in milliseconds
+          maxAge: 365 * 24 * 60 * 60 * 1000,
         });
         
         return { user };
