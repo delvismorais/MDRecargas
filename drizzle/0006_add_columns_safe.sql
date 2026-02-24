@@ -1,6 +1,6 @@
--- Recreate affiliate tables with correct schema after DROP in 0005
+-- Create missing tables if they don't exist (idempotent migration)
 
-CREATE TABLE `affiliateCommissions` (
+CREATE TABLE IF NOT EXISTS `affiliateCommissions` (
 	`id` int AUTO_INCREMENT NOT NULL,
 	`affiliateId` int NOT NULL,
 	`orderId` int NOT NULL,
@@ -11,7 +11,7 @@ CREATE TABLE `affiliateCommissions` (
 	CONSTRAINT `affiliateCommissions_id` PRIMARY KEY(`id`)
 );
 --> statement-breakpoint
-CREATE TABLE `affiliateWithdrawals` (
+CREATE TABLE IF NOT EXISTS `affiliateWithdrawals` (
 	`id` int AUTO_INCREMENT NOT NULL,
 	`affiliateId` int NOT NULL,
 	`amount` int NOT NULL,
@@ -23,7 +23,7 @@ CREATE TABLE `affiliateWithdrawals` (
 	CONSTRAINT `affiliateWithdrawals_id` PRIMARY KEY(`id`)
 );
 --> statement-breakpoint
-CREATE TABLE `salesCounterSettings` (
+CREATE TABLE IF NOT EXISTS `salesCounterSettings` (
 	`id` int AUTO_INCREMENT NOT NULL,
 	`baseCount` int NOT NULL DEFAULT 0,
 	`isAutomatic` int unsigned NOT NULL DEFAULT 1,
@@ -32,7 +32,7 @@ CREATE TABLE `salesCounterSettings` (
 	CONSTRAINT `salesCounterSettings_id` PRIMARY KEY(`id`)
 );
 --> statement-breakpoint
-CREATE TABLE `settings` (
+CREATE TABLE IF NOT EXISTS `settings` (
 	`id` int AUTO_INCREMENT NOT NULL,
 	`key` varchar(100) NOT NULL,
 	`value` text NOT NULL,
@@ -41,7 +41,7 @@ CREATE TABLE `settings` (
 	CONSTRAINT `settings_key_unique` UNIQUE(`key`)
 );
 --> statement-breakpoint
-CREATE TABLE `orderItems` (
+CREATE TABLE IF NOT EXISTS `orderItems` (
 	`id` int AUTO_INCREMENT NOT NULL,
 	`orderId` int NOT NULL,
 	`productId` int NOT NULL,
@@ -57,7 +57,7 @@ CREATE TABLE `orderItems` (
 	CONSTRAINT `orderItems_id` PRIMARY KEY(`id`)
 );
 --> statement-breakpoint
-CREATE TABLE `blogCommentReactions` (
+CREATE TABLE IF NOT EXISTS `blogCommentReactions` (
 	`id` int AUTO_INCREMENT NOT NULL,
 	`commentId` int NOT NULL,
 	`userId` int,
