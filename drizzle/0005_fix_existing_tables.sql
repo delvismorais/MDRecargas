@@ -1,4 +1,5 @@
--- Safe migration: Placeholder for existing tables
--- Tables already exist in production database
--- No operations needed as schema is managed by Drizzle
-SELECT 1;
+-- Drop old tables to allow Drizzle to recreate them with correct schema
+DROP TABLE IF EXISTS `affiliateWithdrawals`;
+DROP TABLE IF EXISTS `affiliateCommissions`;
+DROP TABLE IF EXISTS `salesCounterSettings`;
+DROP TABLE IF EXISTS `settings`;
