@@ -70,55 +70,7 @@ export const appRouter = router({
         }
       }),
     
-    /**
-     * Login com Facebook (usando Access Token)
-     * Frontend envia o Access Token obtido do Facebook SDK
-     * Backend valida o token e obtém informações do usuário
-     */
-    facebookLogin: publicProcedure
-      .input(z.object({
-        accessToken: z.string(),
-      }))
-      .mutation(async ({ input, ctx }) => {
-        const { socialOAuthService } = await import("./_core/oauth-social");
-        const { findOrCreateSocialUser } = await import("./db");
-        const { sdk } = await import("./_core/sdk");
-        
-        try {
-          // Validar o Access Token e obter informações do usuário
-          const facebookUserInfo = await socialOAuthService.validateFacebookAccessToken(input.accessToken);
-          const userInfo = socialOAuthService.extractFacebookUserInfo(facebookUserInfo);
-          
-          // Buscar ou criar usuário
-          const user = await findOrCreateSocialUser({
-            email: userInfo.email,
-            firstName: userInfo.firstName || "User",
-            lastName: userInfo.lastName || "",
-            avatarUrl: userInfo.picture || "",
-            loginMethod: "facebook",
-            socialId: userInfo.id,
-          });
-          
-          if (!user) throw new Error("Falha ao criar/buscar usuário");
-          
-          // Criar sessão JWT
-          const sessionToken = await sdk.createSessionToken(user.openId, {
-            name: user.firstName || user.name || "",
-          });
-          
-          // Definir cookie de sessão
-          const cookieOptions = getSessionCookieOptions(ctx.req);
-          ctx.res.cookie(COOKIE_NAME, sessionToken, {
-            ...cookieOptions,
-            maxAge: 365 * 24 * 60 * 60 * 1000,
-          });
-          
-          return { success: true, user };
-        } catch (error: any) {
-          console.error("[OAuth] Facebook login error:", error);
-          throw new Error(error.message || "Erro ao fazer login com Facebook");
-        }
-      }),
+
     
     // ========== FIM DAS ROTAS OAUTH ==========
     

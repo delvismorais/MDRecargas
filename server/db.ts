@@ -560,7 +560,7 @@ export async function upsertSetting(key: string, value: string) {
 
 
 /**
- * Busca ou cria usuário a partir de dados de login social (Google/Facebook)
+ * Busca ou cria usuário a partir de dados de login social (Google)
  * Retorna o usuário existente ou cria um novo
  */
 export async function findOrCreateSocialUser(socialData: {
@@ -568,7 +568,7 @@ export async function findOrCreateSocialUser(socialData: {
   firstName: string;
   lastName: string;
   avatarUrl: string;
-  loginMethod: "google" | "facebook";
+  loginMethod: "google";
   socialId: string;
 }) {
   const db = await getDb();
