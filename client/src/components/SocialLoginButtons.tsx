@@ -1,12 +1,14 @@
 /**
- * Componente de Botões de Login Social
- * Integra Google e Facebook OAuth 2.0
+ * Componente de Botões de Login Social (2026)
+ * Usa Google Identity Services (GIS) e Facebook SDK v25.0+
  * 
- * Uso:
- * <SocialLoginButtons onSuccess={() => navigate("/")} />
+ * Características:
+ * - Google: Usa ID Token (sem Client Secret no frontend)
+ * - Facebook: Usa Access Token
+ * - Ambos validados no backend
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -17,27 +19,117 @@ interface SocialLoginButtonsProps {
   onError?: (error: string) => void;
 }
 
+declare global {
+  interface Window {
+    google?: any;
+    FB?: any;
+  }
+}
+
 export function SocialLoginButtons({ onSuccess, onError }: SocialLoginButtonsProps) {
   const [isLoading, setIsLoading] = useState<"google" | "facebook" | null>(null);
-  const googleAuthUrlQuery = trpc.auth.googleAuthUrl.useQuery(
-    { redirectUri: `${window.location.origin}/auth/callback` },
-    { enabled: false }
-  );
-  const facebookAuthUrlQuery = trpc.auth.facebookAuthUrl.useQuery(
-    { redirectUri: `${window.location.origin}/auth/callback` },
-    { enabled: false }
-  );
+  const [googleLoaded, setGoogleLoaded] = useState(false);
+  const [facebookLoaded, setFacebookLoaded] = useState(false);
+
+  const googleLoginMutation = trpc.auth.googleLogin.useMutation();
+  const facebookLoginMutation = trpc.auth.facebookLogin.useMutation();
+  const utils = trpc.useUtils();
+
+  // Carregar Google Identity Services
+  useEffect(() => {
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    script.onload = () => {
+      if (window.google) {
+        setGoogleLoaded(true);
+      }
+    };
+    document.head.appendChild(script);
+  }, []);
+
+  // Carregar Facebook SDK
+  useEffect(() => {
+    window.fbAsyncInit = function () {
+      if (window.FB) {
+        window.FB.init({
+          appId: import.meta.env.VITE_FACEBOOK_APP_ID,
+          xfbml: true,
+          version: "v25.0",
+        });
+        setFacebookLoaded(true);
+      }
+    };
+
+    const script = document.createElement("script");
+    script.src = "https://connect.facebook.net/en_US/sdk.js";
+    script.async = true;
+    script.defer = true;
+    document.head.appendChild(script);
+  }, []);
 
   const handleGoogleLogin = async () => {
+    if (!googleLoaded || !window.google) {
+      toast.error("Google Identity Services não carregou");
+      return;
+    }
+
     setIsLoading("google");
+
     try {
-      const { data } = await googleAuthUrlQuery.refetch();
-      if (data?.authUrl) {
-        // Salva callback URL no sessionStorage para usar após retorno
-        sessionStorage.setItem("oauth_callback_type", "google");
-        window.location.href = data.authUrl;
-      } else {
-        throw new Error("Falha ao gerar URL de autenticação do Google");
+      // Usar Google Identity Services para obter o ID Token
+      window.google.accounts.id.initialize({
+        client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
+        callback: async (response: any) => {
+          try {
+            if (!response.credential) {
+              throw new Error("Nenhum token recebido do Google");
+            }
+
+            // Enviar o ID Token para o backend para validação
+            const result = await googleLoginMutation.mutateAsync({
+              idToken: response.credential,
+            });
+
+            if (result.success) {
+              // Invalidar cache de usuário
+              await utils.auth.me.invalidate();
+              await utils.auth.me.refetch();
+
+              toast.success("Login com Google realizado com sucesso!");
+              onSuccess?.();
+            }
+          } catch (error: any) {
+            const message = error.message || "Erro ao fazer login com Google";
+            toast.error(message);
+            onError?.(message);
+          } finally {
+            setIsLoading(null);
+          }
+        },
+        error_callback: () => {
+          toast.error("Erro ao fazer login com Google");
+          setIsLoading(null);
+        },
+      });
+
+      // Renderizar o botão do Google
+      window.google.accounts.id.renderButton(
+        document.getElementById("google-login-button"),
+        {
+          theme: "outline",
+          size: "large",
+          width: "100%",
+          text: "signin_with",
+        }
+      );
+
+      // Disparar o clique programaticamente
+      const googleButton = document.getElementById("google-login-button");
+      if (googleButton) {
+        const button = googleButton.querySelector("div[role='button']") as HTMLElement;
+        button?.click();
       }
     } catch (error: any) {
       const message = error.message || "Erro ao conectar com Google";
@@ -48,16 +140,46 @@ export function SocialLoginButtons({ onSuccess, onError }: SocialLoginButtonsPro
   };
 
   const handleFacebookLogin = async () => {
+    if (!facebookLoaded || !window.FB) {
+      toast.error("Facebook SDK não carregou");
+      return;
+    }
+
     setIsLoading("facebook");
+
     try {
-      const { data } = await facebookAuthUrlQuery.refetch();
-      if (data?.authUrl) {
-        // Salva callback URL no sessionStorage para usar após retorno
-        sessionStorage.setItem("oauth_callback_type", "facebook");
-        window.location.href = data.authUrl;
-      } else {
-        throw new Error("Falha ao gerar URL de autenticação do Facebook");
-      }
+      window.FB.login(
+        async (response: any) => {
+          try {
+            if (!response.authResponse) {
+              throw new Error("Falha na autenticação do Facebook");
+            }
+
+            const { accessToken } = response.authResponse;
+
+            // Enviar o Access Token para o backend para validação
+            const result = await facebookLoginMutation.mutateAsync({
+              accessToken,
+            });
+
+            if (result.success) {
+              // Invalidar cache de usuário
+              await utils.auth.me.invalidate();
+              await utils.auth.me.refetch();
+
+              toast.success("Login com Facebook realizado com sucesso!");
+              onSuccess?.();
+            }
+          } catch (error: any) {
+            const message = error.message || "Erro ao fazer login com Facebook";
+            toast.error(message);
+            onError?.(message);
+          } finally {
+            setIsLoading(null);
+          }
+        },
+        { scope: "public_profile,email" }
+      );
     } catch (error: any) {
       const message = error.message || "Erro ao conectar com Facebook";
       toast.error(message);
@@ -78,11 +200,12 @@ export function SocialLoginButtons({ onSuccess, onError }: SocialLoginButtonsPro
       </div>
 
       <div className="grid grid-cols-2 gap-3">
+        {/* Botão Google */}
         <Button
           type="button"
           variant="outline"
           onClick={handleGoogleLogin}
-          disabled={isLoading !== null}
+          disabled={isLoading !== null || !googleLoaded}
           className="w-full"
         >
           {isLoading === "google" ? (
@@ -110,11 +233,12 @@ export function SocialLoginButtons({ onSuccess, onError }: SocialLoginButtonsPro
           {isLoading === "google" ? "Conectando..." : "Google"}
         </Button>
 
+        {/* Botão Facebook */}
         <Button
           type="button"
           variant="outline"
           onClick={handleFacebookLogin}
-          disabled={isLoading !== null}
+          disabled={isLoading !== null || !facebookLoaded}
           className="w-full"
         >
           {isLoading === "facebook" ? (
@@ -131,13 +255,16 @@ export function SocialLoginButtons({ onSuccess, onError }: SocialLoginButtonsPro
         </Button>
       </div>
 
+      {/* Container oculto para o botão do Google */}
+      <div id="google-login-button" className="hidden"></div>
+
       <p className="text-xs text-center text-gray-500 mt-4">
         Ao conectar, você concorda com nossos{" "}
-        <a href="/terms" className="text-blue-600 hover:underline">
+        <a href="/termos" className="text-blue-600 hover:underline">
           Termos de Serviço
         </a>{" "}
         e{" "}
-        <a href="/privacy" className="text-blue-600 hover:underline">
+        <a href="/privacidade" className="text-blue-600 hover:underline">
           Política de Privacidade
         </a>
       </p>

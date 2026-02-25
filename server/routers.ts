@@ -18,43 +18,16 @@ export const appRouter = router({
       } as const;
     }),
     
-    // ========== ROTAS OAUTH SOCIAL (GOOGLE E FACEBOOK) ==========
+    // ========== ROTAS OAUTH SOCIAL (GOOGLE E FACEBOOK) - 2026 ==========
     
     /**
-     * Gera URL de autenticação do Google
+     * Login com Google (usando ID Token)
+     * Frontend envia o ID Token obtido do Google Identity Services
+     * Backend valida o token e cria/atualiza o usuário
      */
-    googleAuthUrl: publicProcedure
+    googleLogin: publicProcedure
       .input(z.object({
-        redirectUri: z.string().url(),
-      }))
-      .query(async ({ input }) => {
-        const { socialOAuthService } = await import("./_core/oauth-social");
-        const state = Buffer.from(input.redirectUri).toString("base64");
-        const authUrl = socialOAuthService.getGoogleAuthUrl(state);
-        return { authUrl };
-      }),
-    
-    /**
-     * Gera URL de autenticação do Facebook
-     */
-    facebookAuthUrl: publicProcedure
-      .input(z.object({
-        redirectUri: z.string().url(),
-      }))
-      .query(async ({ input }) => {
-        const { socialOAuthService } = await import("./_core/oauth-social");
-        const state = Buffer.from(input.redirectUri).toString("base64");
-        const authUrl = socialOAuthService.getFacebookAuthUrl(state);
-        return { authUrl };
-      }),
-    
-    /**
-     * Callback do Google OAuth
-     */
-    googleCallback: publicProcedure
-      .input(z.object({
-        code: z.string(),
-        state: z.string(),
+        idToken: z.string(),
       }))
       .mutation(async ({ input, ctx }) => {
         const { socialOAuthService } = await import("./_core/oauth-social");
@@ -62,13 +35,15 @@ export const appRouter = router({
         const { sdk } = await import("./_core/sdk");
         
         try {
-          const tokenResponse = await socialOAuthService.exchangeGoogleCode(input.code);
-          const userInfo = await socialOAuthService.getGoogleUserInfo(tokenResponse.access_token);
+          // Validar o ID Token
+          const payload = await socialOAuthService.validateGoogleIdToken(input.idToken);
+          const userInfo = socialOAuthService.extractGoogleUserInfo(payload);
           
+          // Buscar ou criar usuário
           const user = await findOrCreateSocialUser({
             email: userInfo.email,
-            firstName: userInfo.given_name || userInfo.name || "User",
-            lastName: userInfo.family_name || "",
+            firstName: userInfo.firstName || "User",
+            lastName: userInfo.lastName || "",
             avatarUrl: userInfo.picture || "",
             loginMethod: "google",
             socialId: userInfo.id,
@@ -76,10 +51,12 @@ export const appRouter = router({
           
           if (!user) throw new Error("Falha ao criar/buscar usuário");
           
+          // Criar sessão JWT
           const sessionToken = await sdk.createSessionToken(user.openId, {
             name: user.firstName || user.name || "",
           });
           
+          // Definir cookie de sessão
           const cookieOptions = getSessionCookieOptions(ctx.req);
           ctx.res.cookie(COOKIE_NAME, sessionToken, {
             ...cookieOptions,
@@ -88,18 +65,19 @@ export const appRouter = router({
           
           return { success: true, user };
         } catch (error: any) {
-          console.error("[OAuth] Google callback error:", error);
+          console.error("[OAuth] Google login error:", error);
           throw new Error(error.message || "Erro ao fazer login com Google");
         }
       }),
     
     /**
-     * Callback do Facebook OAuth
+     * Login com Facebook (usando Access Token)
+     * Frontend envia o Access Token obtido do Facebook SDK
+     * Backend valida o token e obtém informações do usuário
      */
-    facebookCallback: publicProcedure
+    facebookLogin: publicProcedure
       .input(z.object({
-        code: z.string(),
-        state: z.string(),
+        accessToken: z.string(),
       }))
       .mutation(async ({ input, ctx }) => {
         const { socialOAuthService } = await import("./_core/oauth-social");
@@ -107,24 +85,28 @@ export const appRouter = router({
         const { sdk } = await import("./_core/sdk");
         
         try {
-          const tokenResponse = await socialOAuthService.exchangeFacebookCode(input.code);
-          const userInfo = await socialOAuthService.getFacebookUserInfo(tokenResponse.access_token);
+          // Validar o Access Token e obter informações do usuário
+          const facebookUserInfo = await socialOAuthService.validateFacebookAccessToken(input.accessToken);
+          const userInfo = socialOAuthService.extractFacebookUserInfo(facebookUserInfo);
           
+          // Buscar ou criar usuário
           const user = await findOrCreateSocialUser({
             email: userInfo.email,
-            firstName: userInfo.first_name || userInfo.name || "User",
-            lastName: userInfo.last_name || "",
-            avatarUrl: userInfo.picture?.data?.url || "",
+            firstName: userInfo.firstName || "User",
+            lastName: userInfo.lastName || "",
+            avatarUrl: userInfo.picture || "",
             loginMethod: "facebook",
             socialId: userInfo.id,
           });
           
           if (!user) throw new Error("Falha ao criar/buscar usuário");
           
+          // Criar sessão JWT
           const sessionToken = await sdk.createSessionToken(user.openId, {
             name: user.firstName || user.name || "",
           });
           
+          // Definir cookie de sessão
           const cookieOptions = getSessionCookieOptions(ctx.req);
           ctx.res.cookie(COOKIE_NAME, sessionToken, {
             ...cookieOptions,
@@ -133,7 +115,7 @@ export const appRouter = router({
           
           return { success: true, user };
         } catch (error: any) {
-          console.error("[OAuth] Facebook callback error:", error);
+          console.error("[OAuth] Facebook login error:", error);
           throw new Error(error.message || "Erro ao fazer login com Facebook");
         }
       }),

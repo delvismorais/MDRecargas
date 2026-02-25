@@ -1,42 +1,40 @@
 /**
- * OAuth 2.0 Social Login Integration
- * Suporta Google e Facebook
- * Integrado com o sistema de autenticação existente
+ * OAuth 2.0 Social Login Integration (2026)
+ * Google Identity Services + Facebook SDK v25.0+
+ * 
+ * Fluxo:
+ * 1. Frontend envia ID Token (Google) ou Access Token (Facebook)
+ * 2. Backend valida o token
+ * 3. Backend extrai informações do usuário
+ * 4. Backend cria/atualiza usuário no BD
+ * 5. Backend cria sessão JWT
  */
 
 import axios from "axios";
 import { ENV } from "./env";
 
-// Tipos para resposta do Google
-export interface GoogleTokenResponse {
-  access_token: string;
-  expires_in: number;
-  refresh_token?: string;
-  scope: string;
-  token_type: string;
-  id_token: string;
-}
+// ============= TIPOS =============
 
-export interface GoogleUserInfo {
-  id: string;
+export interface GoogleIdTokenPayload {
+  iss: string;
+  azp: string;
+  aud: string;
+  sub: string;
   email: string;
+  email_verified: boolean;
+  at_hash: string;
   name: string;
   picture: string;
   given_name: string;
   family_name: string;
-}
-
-// Tipos para resposta do Facebook
-export interface FacebookTokenResponse {
-  access_token: string;
-  token_type: string;
-  expires_in?: number;
+  iat: number;
+  exp: number;
 }
 
 export interface FacebookUserInfo {
   id: string;
-  email: string;
   name: string;
+  email: string;
   picture: {
     data: {
       height: number;
@@ -49,178 +47,165 @@ export interface FacebookUserInfo {
   last_name: string;
 }
 
-/**
- * Classe para gerenciar autenticação OAuth com Google e Facebook
- */
+// ============= CLASSE PRINCIPAL =============
+
 export class SocialOAuthService {
   private googleClientId: string;
   private googleClientSecret: string;
   private facebookAppId: string;
   private facebookAppSecret: string;
-  private redirectUri: string;
 
   constructor() {
-    this.googleClientId = process.env.GOOGLE_CLIENT_ID || "";
+    this.googleClientId = process.env.VITE_GOOGLE_CLIENT_ID || "";
     this.googleClientSecret = process.env.GOOGLE_CLIENT_SECRET || "";
-    this.facebookAppId = process.env.FACEBOOK_APP_ID || "";
+    this.facebookAppId = process.env.VITE_FACEBOOK_APP_ID || "";
     this.facebookAppSecret = process.env.FACEBOOK_APP_SECRET || "";
-    this.redirectUri = process.env.OAUTH_REDIRECT_URI || "http://localhost:5173/auth/callback";
 
     if (!this.googleClientId || !this.googleClientSecret) {
       console.warn(
-        "[OAuth] Google credentials not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET"
+        "[OAuth] Google credentials not configured. Set VITE_GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET"
       );
     }
 
     if (!this.facebookAppId || !this.facebookAppSecret) {
       console.warn(
-        "[OAuth] Facebook credentials not configured. Set FACEBOOK_APP_ID and FACEBOOK_APP_SECRET"
+        "[OAuth] Facebook credentials not configured. Set VITE_FACEBOOK_APP_ID and FACEBOOK_APP_SECRET"
       );
     }
   }
 
   /**
-   * Gera URL de autorização do Google
+   * Valida e decodifica um ID Token do Google
+   * 
+   * O ID Token é um JWT assinado pelo Google que contém:
+   * - sub: ID único do usuário Google
+   * - email: Email do usuário
+   * - name, picture, etc: Informações do perfil
    */
-  getGoogleAuthUrl(state: string): string {
-    const params = new URLSearchParams({
-      client_id: this.googleClientId,
-      redirect_uri: this.redirectUri,
-      response_type: "code",
-      scope: "openid email profile",
-      state,
-      access_type: "offline",
-    });
-
-    return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
-  }
-
-  /**
-   * Gera URL de autorização do Facebook
-   */
-  getFacebookAuthUrl(state: string): string {
-    const params = new URLSearchParams({
-      client_id: this.facebookAppId,
-      redirect_uri: this.redirectUri,
-      scope: "email,public_profile",
-      state,
-      response_type: "code",
-    });
-
-    return `https://www.facebook.com/v18.0/dialog/oauth?${params.toString()}`;
-  }
-
-  /**
-   * Troca código de autorização por token do Google
-   */
-  async exchangeGoogleCode(code: string): Promise<GoogleTokenResponse> {
+  async validateGoogleIdToken(idToken: string): Promise<GoogleIdTokenPayload> {
     try {
-      const response = await axios.post<GoogleTokenResponse>(
-        "https://oauth2.googleapis.com/token",
-        {
-          client_id: this.googleClientId,
-          client_secret: this.googleClientSecret,
-          code,
-          grant_type: "authorization_code",
-          redirect_uri: this.redirectUri,
-        }
+      // Opção 1: Validar via endpoint do Google (recomendado para produção)
+      const response = await axios.get(
+        `https://www.googleapis.com/oauth2/v1/tokeninfo?id_token=${idToken}`
       );
 
-      return response.data;
+      if (response.data.aud !== this.googleClientId) {
+        throw new Error("Token audience mismatch");
+      }
+
+      // Decodificar o JWT manualmente para obter todas as informações
+      const parts = idToken.split(".");
+      if (parts.length !== 3) {
+        throw new Error("Invalid token format");
+      }
+
+      const payload = JSON.parse(
+        Buffer.from(parts[1], "base64").toString("utf-8")
+      ) as GoogleIdTokenPayload;
+
+      // Validar expiração
+      if (payload.exp < Math.floor(Date.now() / 1000)) {
+        throw new Error("Token expired");
+      }
+
+      // Validar audience
+      if (payload.aud !== this.googleClientId) {
+        throw new Error("Token audience mismatch");
+      }
+
+      // Validar issuer
+      if (!payload.iss.includes("accounts.google.com")) {
+        throw new Error("Invalid token issuer");
+      }
+
+      return payload;
     } catch (error) {
-      console.error("[OAuth] Google token exchange failed:", error);
-      throw new Error("Falha ao trocar código do Google por token");
+      console.error("[OAuth] Google token validation failed:", error);
+      throw new Error("Token do Google inválido ou expirado");
     }
   }
 
   /**
-   * Troca código de autorização por token do Facebook
+   * Valida um Access Token do Facebook e obtém informações do usuário
+   * 
+   * O Access Token é usado para fazer requisições à Graph API do Facebook
+   * para obter informações do usuário autenticado.
    */
-  async exchangeFacebookCode(code: string): Promise<FacebookTokenResponse> {
+  async validateFacebookAccessToken(accessToken: string): Promise<FacebookUserInfo> {
     try {
-      const response = await axios.get<FacebookTokenResponse>(
-        "https://graph.facebook.com/v18.0/oauth/access_token",
+      // Validar o token primeiro
+      const debugResponse = await axios.get(
+        "https://graph.facebook.com/debug_token",
         {
           params: {
-            client_id: this.facebookAppId,
-            client_secret: this.facebookAppSecret,
-            code,
-            redirect_uri: this.redirectUri,
+            input_token: accessToken,
+            access_token: `${this.facebookAppId}|${this.facebookAppSecret}`,
           },
         }
       );
 
-      return response.data;
-    } catch (error) {
-      console.error("[OAuth] Facebook token exchange failed:", error);
-      throw new Error("Falha ao trocar código do Facebook por token");
-    }
-  }
+      const tokenData = debugResponse.data.data;
 
-  /**
-   * Obtém informações do usuário do Google usando access token
-   */
-  async getGoogleUserInfo(accessToken: string): Promise<GoogleUserInfo> {
-    try {
-      const response = await axios.get<GoogleUserInfo>(
-        "https://www.googleapis.com/oauth2/v2/userinfo",
-        {
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-          },
-        }
-      );
+      // Verificar se o token é válido
+      if (!tokenData.is_valid) {
+        throw new Error("Token inválido ou expirado");
+      }
 
-      return response.data;
-    } catch (error) {
-      console.error("[OAuth] Failed to get Google user info:", error);
-      throw new Error("Falha ao obter informações do usuário do Google");
-    }
-  }
+      // Verificar se o App ID corresponde
+      if (tokenData.app_id !== this.facebookAppId) {
+        throw new Error("Token app_id mismatch");
+      }
 
-  /**
-   * Obtém informações do usuário do Facebook usando access token
-   */
-  async getFacebookUserInfo(accessToken: string): Promise<FacebookUserInfo> {
-    try {
-      const response = await axios.get<FacebookUserInfo>(
+      // Verificar se o token ainda não expirou
+      if (tokenData.expires_at && tokenData.expires_at < Math.floor(Date.now() / 1000)) {
+        throw new Error("Token expirado");
+      }
+
+      // Obter informações do usuário
+      const userResponse = await axios.get<FacebookUserInfo>(
         "https://graph.facebook.com/me",
         {
           params: {
-            fields: "id,email,name,picture,first_name,last_name",
+            fields: "id,name,email,picture,first_name,last_name",
             access_token: accessToken,
           },
         }
       );
 
-      return response.data;
+      return userResponse.data;
     } catch (error) {
-      console.error("[OAuth] Failed to get Facebook user info:", error);
-      throw new Error("Falha ao obter informações do usuário do Facebook");
+      console.error("[OAuth] Facebook token validation failed:", error);
+      throw new Error("Token do Facebook inválido ou expirado");
     }
   }
 
   /**
-   * Valida token do Google (opcional, para validação extra)
+   * Extrai informações do usuário de um ID Token do Google
    */
-  async validateGoogleToken(idToken: string): Promise<GoogleUserInfo> {
-    try {
-      const response = await axios.get<any>(
-        `https://www.googleapis.com/oauth2/v1/tokeninfo?id_token=${idToken}`
-      );
+  extractGoogleUserInfo(payload: GoogleIdTokenPayload) {
+    return {
+      id: payload.sub,
+      email: payload.email,
+      name: payload.name,
+      firstName: payload.given_name,
+      lastName: payload.family_name,
+      picture: payload.picture,
+      emailVerified: payload.email_verified,
+    };
+  }
 
-      return {
-        id: response.data.user_id,
-        email: response.data.email,
-        name: response.data.name || "",
-        picture: response.data.picture || "",
-        given_name: response.data.given_name || "",
-        family_name: response.data.family_name || "",
-      };
-    } catch (error) {
-      console.error("[OAuth] Google token validation failed:", error);
-      throw new Error("Token do Google inválido");
-    }
+  /**
+   * Extrai informações do usuário de uma resposta do Facebook
+   */
+  extractFacebookUserInfo(userInfo: FacebookUserInfo) {
+    return {
+      id: userInfo.id,
+      email: userInfo.email,
+      name: userInfo.name,
+      firstName: userInfo.first_name,
+      lastName: userInfo.last_name,
+      picture: userInfo.picture?.data?.url || "",
+    };
   }
 }
 
