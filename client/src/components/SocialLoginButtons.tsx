@@ -55,6 +55,7 @@ export function SocialLoginButtons({ onSuccess, onError }: SocialLoginButtonsPro
       if (window.FB) {
         window.FB.init({
           appId: import.meta.env.VITE_FACEBOOK_APP_ID,
+          cookie: true, // Habilita cookies para o servidor acessar a sessão
           xfbml: true,
           version: "v25.0",
         });
@@ -62,11 +63,15 @@ export function SocialLoginButtons({ onSuccess, onError }: SocialLoginButtonsPro
       }
     };
 
-    const script = document.createElement("script");
-    script.src = "https://connect.facebook.net/en_US/sdk.js";
-    script.async = true;
-    script.defer = true;
-    document.head.appendChild(script);
+    // Carrega o SDK de forma assíncrona
+    (function (d, s, id) {
+      var js, fjs = d.getElementsByTagName(s)[0];
+      if (d.getElementById(id)) return;
+      js = d.createElement(s) as HTMLScriptElement;
+      js.id = id;
+      js.src = "https://connect.facebook.net/en_US/sdk.js";
+      fjs.parentNode?.insertBefore(js, fjs);
+    }(document, 'script', 'facebook-jssdk'));
   }, []);
 
   const handleGoogleLogin = async () => {
