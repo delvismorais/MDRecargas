@@ -11,7 +11,7 @@
  */
 
 import axios from "axios";
-import { ENV } from "./env";
+import { OAuth2Client } from "google-auth-library";
 
 // ============= TIPOS =============
 
@@ -22,7 +22,7 @@ export interface GoogleIdTokenPayload {
   sub: string;
   email: string;
   email_verified: boolean;
-  at_hash: string;
+  at_hash?: string;
   name: string;
   picture: string;
   given_name: string;
@@ -51,19 +51,20 @@ export interface FacebookUserInfo {
 
 export class SocialOAuthService {
   private googleClientId: string;
-  private googleClientSecret: string;
+  private googleClient: OAuth2Client;
   private facebookAppId: string;
   private facebookAppSecret: string;
 
   constructor() {
     this.googleClientId = process.env.VITE_GOOGLE_CLIENT_ID || "";
-    this.googleClientSecret = process.env.GOOGLE_CLIENT_SECRET || "";
+    this.googleClient = new OAuth2Client(this.googleClientId);
+    
     this.facebookAppId = process.env.VITE_FACEBOOK_APP_ID || "";
     this.facebookAppSecret = process.env.FACEBOOK_APP_SECRET || "";
 
-    if (!this.googleClientId || !this.googleClientSecret) {
+    if (!this.googleClientId) {
       console.warn(
-        "[OAuth] Google credentials not configured. Set VITE_GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET"
+        "[OAuth] Google Client ID not configured. Set VITE_GOOGLE_CLIENT_ID"
       );
     }
 
@@ -77,59 +78,80 @@ export class SocialOAuthService {
   /**
    * Valida e decodifica um ID Token do Google
    * 
-   * O ID Token é um JWT assinado pelo Google que contém:
-   * - sub: ID único do usuário Google
-   * - email: Email do usuário
-   * - name, picture, etc: Informações do perfil
+   * Usa a biblioteca oficial google-auth-library para validação segura.
    */
   async validateGoogleIdToken(idToken: string): Promise<GoogleIdTokenPayload> {
     try {
-      // Opção 1: Validar via endpoint do Google (recomendado para produção)
-      const response = await axios.get(
-        `https://www.googleapis.com/oauth2/v1/tokeninfo?id_token=${idToken}`
-      );
-
-      if (response.data.aud !== this.googleClientId) {
-        throw new Error("Token audience mismatch");
+      // Tenta validar usando a biblioteca oficial (mais seguro)
+      const ticket = await this.googleClient.verifyIdToken({
+        idToken: idToken,
+        audience: this.googleClientId,
+      });
+      
+      const payload = ticket.getPayload();
+      if (!payload) {
+        throw new Error("Empty payload from Google token");
       }
 
-      // Decodificar o JWT manualmente para obter todas as informações
-      const parts = idToken.split(".");
-      if (parts.length !== 3) {
-        throw new Error("Invalid token format");
+      return {
+        iss: payload.iss,
+        azp: payload.azp || "",
+        aud: payload.aud,
+        sub: payload.sub,
+        email: payload.email || "",
+        email_verified: !!payload.email_verified,
+        name: payload.name || "",
+        picture: payload.picture || "",
+        given_name: payload.given_name || "",
+        family_name: payload.family_name || "",
+        iat: payload.iat,
+        exp: payload.exp,
+      };
+    } catch (error: any) {
+      console.error("[OAuth] Google token validation via library failed:", error.message);
+      
+      // Fallback para validação via endpoint do Google caso a biblioteca falhe (ex: problemas de rede local)
+      try {
+        console.log("[OAuth] Attempting fallback validation via Google API endpoint...");
+        const response = await axios.get(
+          `https://www.googleapis.com/oauth2/v3/tokeninfo?id_token=${idToken}`
+        );
+
+        const data = response.data;
+        
+        // Verificações básicas de segurança no fallback
+        if (data.aud !== this.googleClientId) {
+          throw new Error("Token audience mismatch (fallback)");
+        }
+        
+        const now = Math.floor(Date.now() / 1000);
+        if (parseInt(data.exp) < now) {
+          throw new Error("Token expired (fallback)");
+        }
+
+        return {
+          iss: data.iss,
+          azp: data.azp || "",
+          aud: data.aud,
+          sub: data.sub,
+          email: data.email || "",
+          email_verified: data.email_verified === "true",
+          name: data.name || "",
+          picture: data.picture || "",
+          given_name: data.given_name || "",
+          family_name: data.family_name || "",
+          iat: parseInt(data.iat),
+          exp: parseInt(data.exp),
+        };
+      } catch (fallbackError: any) {
+        console.error("[OAuth] Fallback validation also failed:", fallbackError.message);
+        throw new Error("Token do Google inválido ou expirado. Verifique se as credenciais do projeto estão corretas.");
       }
-
-      const payload = JSON.parse(
-        Buffer.from(parts[1], "base64").toString("utf-8")
-      ) as GoogleIdTokenPayload;
-
-      // Validar expiração
-      if (payload.exp < Math.floor(Date.now() / 1000)) {
-        throw new Error("Token expired");
-      }
-
-      // Validar audience
-      if (payload.aud !== this.googleClientId) {
-        throw new Error("Token audience mismatch");
-      }
-
-      // Validar issuer
-      if (!payload.iss.includes("accounts.google.com")) {
-        throw new Error("Invalid token issuer");
-      }
-
-      return payload;
-    } catch (error) {
-      console.error("[OAuth] Google token validation failed:", error);
-      throw new Error("Token do Google inválido ou expirado");
     }
   }
 
   /**
    * Valida um Access Token do Facebook e obtém informações do usuário
-   * 
-   * O Access Token é usado para fazer requisições à Graph API do Facebook
-   * para obter informações do usuário autenticado.
    */
   async validateFacebookAccessToken(accessToken: string): Promise<FacebookUserInfo> {
     try {

@@ -93,6 +93,7 @@ export function SocialLoginButtons({ onSuccess, onError }: SocialLoginButtonsPro
             }
 
             // Enviar o ID Token para o backend para validação
+            console.log("[OAuth] ID Token received, sending to backend...");
             const result = await googleLoginMutation.mutateAsync({
               idToken: response.credential,
             });
