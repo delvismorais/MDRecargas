@@ -1156,11 +1156,20 @@ type Tool = any; // Definir Tool como any para evitar problemas de importação 
             let result = "Informações do Site:\n\n";
             
             result += "Produtos Ativos:\n";
-            if (products.length > 0) {
-              products.slice(0, 5).forEach(p => { // Limitar a 5 para não sobrecarregar o contexto
+            const filteredProducts = products.filter(p => 
+              p.name.toLowerCase().includes(query.toLowerCase()) || 
+              p.categoryName?.toLowerCase().includes(query.toLowerCase())
+            );
+            if (filteredProducts.length > 0) {
+              filteredProducts.slice(0, 10).forEach(p => {
                 result += `- ${p.name} (Preço: ${(p.price / 100).toFixed(2)} Kz, Categoria: ${p.categoryName})\n`;
               });
-              if (products.length > 5) result += `...e mais ${products.length - 5} produtos.\n`;
+              if (filteredProducts.length > 10) result += `...e mais ${filteredProducts.length - 10} produtos.\n`;
+            } else if (products.length > 0) {
+              result += "Nenhum produto encontrado para essa busca. Aqui estão alguns produtos populares:\n";
+              products.slice(0, 5).forEach(p => {
+                result += `- ${p.name} (Preço: ${(p.price / 100).toFixed(2)} Kz, Categoria: ${p.categoryName})\n`;
+              });
             } else {
               result += "Nenhum produto ativo encontrado.\n";
             }
@@ -1178,6 +1187,8 @@ type Tool = any; // Definir Tool como any para evitar problemas de importação 
             result += "- Política de Devolução: Não aceitamos devoluções para produtos digitais. Para outros produtos, entre em contato em até 7 dias.\n";
             result += "- Prazos de Entrega: Produtos digitais são entregues em até 1 hora após a confirmação do pagamento. Outros produtos, 2-5 dias úteis.\n";
             result += "- Métodos de Pagamento: Express, PayPay AO, Unitel Money, IBAN (BAI e BFA), Presencial.\n";
+            result += "- Sistema de Pontos: Os usuários ganham pontos a cada compra, que podem ser usados como desconto em futuras compras. 1 ponto a cada 100 Kz gastos.\n";
+            result += "- Programa de Afiliados: Os usuários podem se tornar afiliados e ganhar comissões por vendas geradas através do seu código de afiliado.\n";
             
             return result;
           },
@@ -1221,8 +1232,10 @@ Instruções importantes:
 - NÃO se apresente em cada mensagem. Você já foi apresentado no início da conversa.
 - Formate suas respostas com quebras de linha e organização clara
 - Use listas numeradas ou com bullet points quando apropriado
-- Seja conciso e profissional
-- Responda sobre produtos, pagamentos, pedidos e políticas, usando as informações fornecidas pela ferramenta.
+- Seja conciso, profissional e amigável
+- Responda sobre produtos, pagamentos, pedidos, políticas, pontos de fidelidade e programa de afiliados
+- Quando um cliente perguntar sobre como se tornar afiliado, explique que ele pode acessar o painel após fazer login
+- Quando um cliente perguntar sobre pontos, explique como ganham e como usar
 
 Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929 712`,
           },

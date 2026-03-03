@@ -1,4 +1,6 @@
 import { Link, useParams } from "wouter";
+import { setSEOTags, addStructuredData, createBlogPostSchema, DEFAULT_SEO_CONFIG } from "@/lib/seo";
+import { APP_TITLE } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -18,35 +20,30 @@ export default function BlogPost() {
 
   useEffect(() => {
     if (post) {
-      document.title = `${post.title} - Blog Morasio Digital`;
-      
-      // Atualizar meta tags para SEO e Open Graph (para compartilhamento)
-      const description = post.shortDescription || post.content.substring(0, 150) + '...';
-      const imageUrl = post.imageUrl || '';
-      const url = window.location.href;
+      const postDescription = post.excerpt || post.content.substring(0, 150) + '...';
+      const postImageUrl = post.imageUrl || DEFAULT_SEO_CONFIG.image;
+      const postUrl = window.location.href;
+      const postKeywords = [...(DEFAULT_SEO_CONFIG.keywords || []), post.title, post.category || "", post.author].filter(Boolean);
 
-      // Helper function to create/update meta tags
-      const updateMeta = (property: string, content: string, isOg: boolean = false) => {
-        const selector = isOg ? `meta[property="${property}"]` : `meta[name="${property}"]`;
-        let meta = document.querySelector(selector);
-        if (!meta) {
-          meta = document.createElement('meta');
-          meta.setAttribute(isOg ? 'property' : 'name', property);
-          document.head.appendChild(meta);
-        }
-        meta.setAttribute('content', content);
-      };
+      setSEOTags({
+        title: `${post.title} - Blog ${APP_TITLE}`,
+        description: postDescription,
+        image: postImageUrl,
+        url: postUrl,
+        type: 'article',
+        keywords: postKeywords,
+      });
 
-      updateMeta('description', description);
-      updateMeta('og:title', post.title, true);
-      updateMeta('og:description', description, true);
-      updateMeta('og:url', url, true);
-      updateMeta('og:type', 'article', true);
-      if (imageUrl) {
-        updateMeta('og:image', imageUrl, true);
-      }
+      addStructuredData(createBlogPostSchema({
+        title: post.title,
+        description: postDescription,
+        image: postImageUrl,
+        author: post.author,
+        publishedDate: post.createdAt.toISOString(),
+        modifiedDate: post.updatedAt.toISOString(),
+      }));
     } else {
-      document.title = "Blog - Morasio Digital";
+      setSEOTags(DEFAULT_SEO_CONFIG);
     }
   }, [post]);
 

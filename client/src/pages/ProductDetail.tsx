@@ -1,4 +1,5 @@
 import { useParams, useLocation, Link } from "wouter";
+import { setSEOTags, addStructuredData, createProductSchema, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 import { useState } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -32,35 +33,30 @@ export default function ProductDetail() {
 
   useEffect(() => {
     if (product) {
-      document.title = `${product.name} - Morasio Digital`;
-      
-      // Atualizar meta tags para SEO e Open Graph (para compartilhamento)
-      const description = product.shortDescription || product.description || `Compre ${product.name} na Morasio Digital.`;
-      const imageUrl = product.imageUrl || '';
-      const url = window.location.href;
+      const productDescription = product.shortDescription || product.description || `Compre ${product.name} na Morasio Digital.`;
+      const productImageUrl = product.imageUrl || DEFAULT_SEO_CONFIG.image;
+      const productUrl = window.location.href;
+      const productKeywords = [...(DEFAULT_SEO_CONFIG.keywords || []), product.name, category?.name || "", "recarga", "jogo"].filter(Boolean);
 
-      // Helper function to create/update meta tags
-      const updateMeta = (property: string, content: string, isOg: boolean = false) => {
-        const selector = isOg ? `meta[property="${property}"]` : `meta[name="${property}"]`;
-        let meta = document.querySelector(selector);
-        if (!meta) {
-          meta = document.createElement('meta');
-          meta.setAttribute(isOg ? 'property' : 'name', property);
-          document.head.appendChild(meta);
-        }
-        meta.setAttribute('content', content);
-      };
+      setSEOTags({
+        title: `${product.name} - ${APP_TITLE}`,
+        description: productDescription,
+        image: productImageUrl,
+        url: productUrl,
+        type: 'product',
+        keywords: productKeywords,
+      });
 
-      updateMeta('description', description);
-      updateMeta('og:title', product.name, true);
-      updateMeta('og:description', description, true);
-      updateMeta('og:url', url, true);
-      updateMeta('og:type', 'product', true);
-      if (imageUrl) {
-        updateMeta('og:image', imageUrl, true);
-      }
+      addStructuredData(createProductSchema({
+        name: product.name,
+        description: productDescription,
+        price: product.price,
+        image: productImageUrl,
+        // rating: product.averageRating, // Assumindo que você terá um campo de rating
+        // reviews: product.reviewCount, // Assumindo que você terá um campo de reviewCount
+      }));
     } else {
-      document.title = "Detalhes do Produto - Morasio Digital";
+      setSEOTags(DEFAULT_SEO_CONFIG);
     }
   }, [product]);
 
