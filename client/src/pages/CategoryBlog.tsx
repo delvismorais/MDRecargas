@@ -1,12 +1,12 @@
 import { useParams, Link } from "wouter";
-import { trpc } from "@/lib/trpc";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { trpc } from "..//lib/trpc";
+import { Button } from "..//components/ui/button";
+import { Card, CardContent } from "..//components/ui/card";
+import { Skeleton } from "..//components/ui/skeleton";
 import { ArrowLeft, Eye, Calendar } from "lucide-react";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
-import PostLikes from "@/components/PostLikes";
+import Header from "..//components/Header";
+import Footer from "..//components/Footer";
+import PostLikes from "..//components/PostLikes";
 
 export default function CategoryBlog() {
   const { category } = useParams<{ category: string }>();

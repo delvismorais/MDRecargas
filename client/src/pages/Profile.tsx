@@ -1,17 +1,17 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { trpc } from "@/lib/trpc";
-import { useAuth } from "@/_core/hooks/useAuth";
+import { Button } from "..//components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "..//components/ui/card";
+import { Input } from "..//components/ui/input";
+import { Label } from "..//components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "..//components/ui/tabs";
+import { trpc } from "..//lib/trpc";
+import { useAuth } from "..//_core/hooks/useAuth";
 import { toast } from "sonner";
 import { useEffect } from "react";
 import { Loader2, Trash2, Plus, Upload, Edit2, FileUp } from "lucide-react";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import Header from "..//components/Header";
+import Footer from "..//components/Footer";
 
 export default function Profile() {
   const [, setLocation] = useLocation();

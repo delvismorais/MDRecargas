@@ -1,12 +1,12 @@
-import { APP_LOGO, APP_TITLE, CONTACT_PHONE } from "@/const";
-import { Button } from "@/components/ui/button";
+import { APP_LOGO, APP_TITLE, CONTACT_PHONE } from "..//const";
+import { Button } from "..//components/ui/button";
 import { Menu, Phone, ShoppingCart, User, LogOut, ChevronDown, Moon, Sun } from "lucide-react";
-import { useTheme } from "@/contexts/ThemeContext";
+import { useTheme } from "..//contexts/ThemeContext";
 import { Link, useLocation } from "wouter";
 import { useState } from "react";
-import { useAuth } from "@/_core/hooks/useAuth";
-import { useCart } from "@/contexts/CartContext";
-import { trpc } from "@/lib/trpc";
+import { useAuth } from "..//_core/hooks/useAuth";
+import { useCart } from "..//contexts/CartContext";
+import { trpc } from "..//lib/trpc";
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -14,7 +14,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "..//components/ui/dropdown-menu";
 
 export default function Header() {
   const [, setLocation] = useLocation();

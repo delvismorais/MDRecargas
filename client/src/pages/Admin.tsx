@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useLocation } from "wouter";
-import { useAuth } from "@/_core/hooks/useAuth";
+import { useAuth } from "..//_core/hooks/useAuth";
 import { Loader2 } from "lucide-react";
 
 export default function Admin() {

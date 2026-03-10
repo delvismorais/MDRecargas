@@ -1,17 +1,17 @@
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
-import ProductCard from "@/components/ProductCard";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { trpc } from "@/lib/trpc";
-import { formatPrice } from "@/const";
+import Header from "..//components/Header";
+import Footer from "..//components/Footer";
+import ProductCard from "..//components/ProductCard";
+import { Button } from "..//components/ui/button";
+import { Card, CardContent } from "..//components/ui/card";
+import { Badge } from "..//components/ui/badge";
+import { trpc } from "..//lib/trpc";
+import { formatPrice } from "..//const";
 import { Link } from "wouter";
 import { ArrowRight, Zap, Shield, Clock, Headphones, ChevronLeft, ChevronRight } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
-import AnnouncementPopup from "@/components/AnnouncementPopup";
-import ProductSearch from "@/components/ProductSearch";
-import SalesCounter from "@/components/SalesCounter";
+import { Skeleton } from "..//components/ui/skeleton";
+import AnnouncementPopup from "..//components/AnnouncementPopup";
+import ProductSearch from "..//components/ProductSearch";
+import SalesCounter from "..//components/SalesCounter";
 import { useState, useEffect } from "react";
 
 export default function Home() {

@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "..//components/ui/button";
 import { Upload, X } from "lucide-react";
 import { toast } from "sonner";
 

@@ -1,16 +1,16 @@
-import { useAuth } from "@/_core/hooks/useAuth";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "..//_core/hooks/useAuth";
+import { Button } from "..//components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "..//components/ui/card";
+import { Input } from "..//components/ui/input";
+import { Textarea } from "..//components/ui/textarea";
 import { toast } from "sonner";
-import { trpc } from "@/lib/trpc";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import { trpc } from "..//lib/trpc";
+import Header from "..//components/Header";
+import Footer from "..//components/Footer";
 import { Loader2, Upload } from "lucide-react";
 import { useLocation } from "wouter";
 import { useState } from "react";
-import DragDropUpload from "@/components/DragDropUpload";
+import DragDropUpload from "..//components/DragDropUpload";
 
 export default function SubmitPost() {
   const { user, isAuthenticated } = useAuth();

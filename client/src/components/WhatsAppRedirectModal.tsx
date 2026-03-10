@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "..//components/ui/dialog";
+import { Button } from "..//components/ui/button";
+import { Progress } from "..//components/ui/progress";
 import { CheckCircle2, MessageCircle, ExternalLink } from "lucide-react";
 
 interface WhatsAppRedirectModalProps {

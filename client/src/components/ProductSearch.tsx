@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef } from "react";
 import { Search, X, Loader2 } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { trpc } from "@/lib/trpc";
+import { Input } from "..//components/ui/input";
+import { Button } from "..//components/ui/button";
+import { trpc } from "..//lib/trpc";
 import { Link } from "wouter";
-import { formatPrice } from "@/const";
-import { useDebounce } from "@/hooks/useDebounce";
+import { formatPrice } from "..//const";
+import { useDebounce } from "..//hooks/useDebounce";
 
 interface ProductSearchProps {
   placeholder?: string;

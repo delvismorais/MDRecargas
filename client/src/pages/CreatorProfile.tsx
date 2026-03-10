@@ -1,10 +1,10 @@
 import { useParams, Link } from "wouter";
-import { trpc } from "@/lib/trpc";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { trpc } from "..//lib/trpc";
+import Header from "..//components/Header";
+import Footer from "..//components/Footer";
+import { Card, CardContent, CardHeader, CardTitle } from "..//components/ui/card";
+import { Badge } from "..//components/ui/badge";
+import { Button } from "..//components/ui/button";
 import { Loader2, Eye } from "lucide-react";
 
 export default function CreatorProfile() {

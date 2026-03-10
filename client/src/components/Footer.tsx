@@ -1,7 +1,7 @@
-import { APP_TITLE, CONTACT_EMAIL, CONTACT_PHONE, CONTACT_WHATSAPP } from "@/const";
+import { APP_TITLE, CONTACT_EMAIL, CONTACT_PHONE, CONTACT_WHATSAPP } from "..//const";
 import { Mail, Phone, MessageCircle, Facebook, Instagram, Twitter, Youtube } from "lucide-react";
 import { Link } from "wouter";
-import { trpc } from "@/lib/trpc";
+import { trpc } from "..//lib/trpc";
 
 export default function Footer() {
   const socialLinksQuery = trpc.settings.getSocialLinks.useQuery();

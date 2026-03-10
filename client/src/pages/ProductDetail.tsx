@@ -1,17 +1,17 @@
 import { useParams, useLocation, Link } from "wouter";
-import { setSEOTags, addStructuredData, createProductSchema, DEFAULT_SEO_CONFIG } from "@/lib/seo";
+import { setSEOTags, addStructuredData, createProductSchema, DEFAULT_SEO_CONFIG } from "..//lib/seo";
 import { useState } from "react";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { trpc } from "@/lib/trpc";
-import { formatPrice } from "@/const";
-import { useCart } from "@/contexts/CartContext";
+import Header from "..//components/Header";
+import Footer from "..//components/Footer";
+import { Button } from "..//components/ui/button";
+import { Card, CardContent } from "..//components/ui/card";
+import { Badge } from "..//components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "..//components/ui/tabs";
+import { trpc } from "..//lib/trpc";
+import { formatPrice, APP_TITLE } from "..//const";
+import { useCart } from "..//contexts/CartContext";
 import { ArrowLeft, ShoppingCart, Star, Check, Truck, Package, Shield, RotateCcw, ChevronLeft, ChevronRight, Minus, Plus } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "..//components/ui/skeleton";
 import { useEffect } from "react";
 import { toast } from "sonner";
 

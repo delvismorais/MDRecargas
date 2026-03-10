@@ -1,8 +1,8 @@
 import { Link } from "wouter";
 import { ShoppingCart, Star } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { formatPrice } from "@/const";
+import { Button } from "..//components/ui/button";
+import { Badge } from "..//components/ui/badge";
+import { formatPrice } from "..//const";
 
 interface ProductCardProps {
   id: number;

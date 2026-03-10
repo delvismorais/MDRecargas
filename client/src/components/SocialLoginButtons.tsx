@@ -8,10 +8,10 @@
  */
 
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "..//components/ui/button";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { trpc } from "@/lib/trpc";
+import { trpc } from "..//lib/trpc";
 
 interface SocialLoginButtonsProps {
   onSuccess?: () => void;

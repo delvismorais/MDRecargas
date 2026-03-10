@@ -1,9 +1,9 @@
 import { useState, ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { Button } from "@/components/ui/button";
-import { APP_LOGO, APP_TITLE } from "@/const";
-import { useAuth } from "@/_core/hooks/useAuth";
-import { trpc } from "@/lib/trpc";
+import { Button } from "../components/ui/button";
+import { APP_LOGO, APP_TITLE } from "../const";
+import { useAuth } from "../_core/hooks/useAuth";
+import { trpc } from "../lib/trpc";
 import { LayoutDashboard, Package, ShoppingCart, LogOut, Home, Settings, Menu, X, Image, Tag, TrendingUp, FileText } from "lucide-react";
 
 interface AdminLayoutProps {

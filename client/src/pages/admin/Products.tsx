@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { trpc } from "@/lib/trpc";
-import { formatPrice } from "@/const";
+import { Button } from "../components/ui/button";
+import { Badge } from "../components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../components/ui/dialog";
+import { trpc } from "../lib/trpc";
+import { formatPrice } from "../const";
 import { toast } from "sonner";
 import { Plus, Edit2, Trash2, Eye, EyeOff, Loader2 } from "lucide-react";
-import ProductForm from "@/components/admin/ProductForm";
+import ProductForm from "../components/admin/ProductForm";
 
 export default function AdminProducts() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);

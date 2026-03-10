@@ -1,11 +1,11 @@
 import { useLocation } from "wouter";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { useCart } from "@/contexts/CartContext";
-import { formatPrice } from "@/const";
+import Header from "..//components/Header";
+import Footer from "..//components/Footer";
+import { Button } from "..//components/ui/button";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "..//components/ui/card";
+import { Input } from "..//components/ui/input";
+import { useCart } from "..//contexts/CartContext";
+import { formatPrice } from "..//const";
 import { Minus, Plus, Trash2, ShoppingBag, ArrowRight } from "lucide-react";
 
 export default function Cart() {

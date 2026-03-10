@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { trpc } from "@/lib/trpc";
+import Header from "..//components/Header";
+import Footer from "..//components/Footer";
+import { Card, CardContent, CardHeader, CardTitle } from "..//components/ui/card";
+import { Badge } from "..//components/ui/badge";
+import { Button } from "..//components/ui/button";
+import { trpc } from "..//lib/trpc";
 import { Eye, TrendingUp, Calendar } from "lucide-react";
 
 export default function Trending() {

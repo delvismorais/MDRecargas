@@ -1,6 +1,6 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Loader2, TrendingUp, Eye, Heart, MessageSquare, Users } from "lucide-react";
-import { trpc } from "@/lib/trpc";
+import { trpc } from "../lib/trpc";
 import AdminLayout from "./AdminLayout";
 
 export default function BlogDashboard() {

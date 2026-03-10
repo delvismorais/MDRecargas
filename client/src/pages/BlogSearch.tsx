@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { trpc } from "@/lib/trpc";
+import Header from "..//components/Header";
+import Footer from "..//components/Footer";
+import { Card, CardContent } from "..//components/ui/card";
+import { Input } from "..//components/ui/input";
+import { Button } from "..//components/ui/button";
+import { Badge } from "..//components/ui/badge";
+import { trpc } from "..//lib/trpc";
 import { Search, Eye, Calendar } from "lucide-react";
 
 export default function BlogSearch() {

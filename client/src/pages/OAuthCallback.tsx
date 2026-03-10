@@ -7,10 +7,10 @@
 
 import { useEffect, useState } from "react";
 import { useLocation, useSearch } from "wouter";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "..//components/ui/card";
 import { Loader2, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
-import { trpc } from "@/lib/trpc";
+import { trpc } from "..//lib/trpc";
 
 export default function OAuthCallback() {
   const [, setLocation] = useLocation();

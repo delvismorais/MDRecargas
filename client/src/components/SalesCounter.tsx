@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { TrendingUp, Flame } from "lucide-react";
-import { trpc } from "@/lib/trpc";
+import { trpc } from "..//lib/trpc";
 
 interface SalesCounterProps {
   className?: string;

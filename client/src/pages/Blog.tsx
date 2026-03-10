@@ -1,13 +1,13 @@
 import { useState } from "react";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { trpc } from "@/lib/trpc";
+import Header from "..//components/Header";
+import Footer from "..//components/Footer";
+import { Card, CardContent, CardHeader, CardTitle } from "..//components/ui/card";
+import { Button } from "..//components/ui/button";
+import { Input } from "..//components/ui/input";
+import { trpc } from "..//lib/trpc";
 import { Loader2, Eye, Search, X, Filter } from "lucide-react";
 import { Link } from "wouter";
-import PostLikes from "@/components/PostLikes";
+import PostLikes from "..//components/PostLikes";
 
 export default function Blog() {
   const postsQuery = trpc.blog.list.useQuery();
