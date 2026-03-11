@@ -1,15 +1,15 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import AdminLayout from "..//pages/admin/AdminLayout";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "..//components/ui/card";
-import { Button } from "..//components/ui/button";
-import { Input } from "..//components/ui/input";
-import { Label } from "..//components/ui/label";
-import { Switch } from "..//components/ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "..//components/ui/select";
-import { Separator } from "..//components/ui/separator";
-import { Badge } from "..//components/ui/badge";
-import { trpc } from "..//lib/trpc";
+import AdminLayout from "@/pages/admin/AdminLayout";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
+import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { TrendingUp, Flame, Save, Info, RefreshCw } from "lucide-react";
 

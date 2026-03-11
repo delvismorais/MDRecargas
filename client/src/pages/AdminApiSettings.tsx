@@ -1,7 +1,7 @@
-import { useAuth } from "..//_core/hooks/useAuth";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { useLocation } from "wouter";
-import AdminLayout from "./admin/AdminLayout";
-import ApiSettings from "./admin/ApiSettings";
+import AdminLayout from "@/admin/AdminLayout";
+import ApiSettings from "@/admin/ApiSettings";
 
 export default function AdminApiSettingsPage() {
   const { user, loading } = useAuth();

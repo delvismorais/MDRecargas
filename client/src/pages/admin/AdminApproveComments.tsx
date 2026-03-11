@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
-import { trpc } from "../lib/trpc";
-import { Button } from "../components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
-import { Badge } from "../components/ui/badge";
-import { Checkbox } from "../components/ui/checkbox";
+import { trpc } from "./lib/trpc";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, Check, X, CheckSquare, Square } from "lucide-react";
 import { toast } from "sonner";
-import AdminLayout from "./AdminLayout";
+import AdminLayout from "@/AdminLayout";
 
 type CommentStatus = "pending" | "approved" | "all";
 

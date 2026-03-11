@@ -1,15 +1,15 @@
 import { useState, useMemo } from "react";
-import Header from "..//components/Header";
-import Footer from "..//components/Footer";
-import ProductCard from "..//components/ProductCard";
-import { Button } from "..//components/ui/button";
-import { Badge } from "..//components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "..//components/ui/select";
-import { trpc } from "..//lib/trpc";
-import { formatPrice } from "..//const";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import ProductCard from "@/components/ProductCard";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { trpc } from "@/lib/trpc";
+import { formatPrice } from "@/const";
 import { Link, useLocation } from "wouter";
 import { Star, Filter } from "lucide-react";
-import { Skeleton } from "..//components/ui/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Products() {
   const [, setLocation] = useLocation();

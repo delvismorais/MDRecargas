@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { trpc } from "../lib/trpc";
-import { Button } from "../components/ui/button";
-import { Input } from "../components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
-import { Badge } from "../components/ui/badge";
+import { trpc } from "./lib/trpc";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Loader2, Eye, EyeOff, Save } from "lucide-react";
 import { toast } from "sonner";
-import AdminLayout from "./AdminLayout";
+import AdminLayout from "@/AdminLayout";
 
 export default function AdminSocialLinks() {
   const [socialLinks, setSocialLinks] = useState({

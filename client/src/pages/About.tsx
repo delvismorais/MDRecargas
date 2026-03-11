@@ -1,6 +1,6 @@
-import Header from "..//components/Header";
-import Footer from "..//components/Footer";
-import { Card, CardContent } from "..//components/ui/card";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import { Card, CardContent } from "@/components/ui/card";
 import { Shield, Zap, HeadphonesIcon, Award } from "lucide-react";
 
 export default function About() {

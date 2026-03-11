@@ -1,18 +1,18 @@
 import { Link, useParams } from "wouter";
-import { setSEOTags, addStructuredData, createBlogPostSchema, DEFAULT_SEO_CONFIG } from "..//lib/seo";
-import { APP_TITLE } from "..//const";
-import { trpc } from "..//lib/trpc";
-import { Skeleton } from "..//components/ui/skeleton";
-import { Button } from "..//components/ui/button";
+import { setSEOTags, addStructuredData, createBlogPostSchema, DEFAULT_SEO_CONFIG } from "@/lib/seo";
+import { APP_TITLE } from "@/const";
+import { trpc } from "@/lib/trpc";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import { useEffect } from "react";
 import { ArrowLeft, Calendar, User, Eye } from "lucide-react";
-import Header from "..//components/Header";
-import Footer from "..//components/Footer";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
 import { Streamdown } from 'streamdown';
 import VideoEmbed from '@/components/VideoEmbed';
-import PostLikes from "..//components/PostLikes";
-import BlogComments from "..//components/BlogComments";
-import ShareButtons from "..//components/ShareButtons";
+import PostLikes from "@/components/PostLikes";
+import BlogComments from "@/components/BlogComments";
+import ShareButtons from "@/components/ShareButtons";
 
 export default function BlogPost() {
   const { slug } = useParams<{ slug: string }>();

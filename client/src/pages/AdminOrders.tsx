@@ -1,5 +1,5 @@
-import AdminLayout from "./admin/AdminLayout";
-import AdminOrdersPage from "./admin/Orders";
+import AdminLayout from "@/admin/AdminLayout";
+import AdminOrdersPage from "@/admin/Orders";
 
 export default function AdminOrders() {
   return (

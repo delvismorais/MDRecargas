@@ -1,4 +1,4 @@
-import { Button } from "..//components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Copy, Facebook, MessageCircle, Share2, Twitter } from "lucide-react";
 import { toast } from "sonner";
 

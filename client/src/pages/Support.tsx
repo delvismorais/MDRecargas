@@ -1,11 +1,11 @@
 import { useState } from "react";
-import Header from "..//components/Header";
-import Footer from "..//components/Footer";
-import { Button } from "..//components/ui/button";
-import { Input } from "..//components/ui/input";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { MessageSquare, Phone, Mail, Clock, MapPin, Send } from "lucide-react";
 import { toast } from "sonner";
-import { trpc } from "..//lib/trpc";
+import { trpc } from "@/lib/trpc";
 
 export default function Support() {
   const [formData, setFormData] = useState({

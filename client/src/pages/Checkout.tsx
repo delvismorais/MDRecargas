@@ -1,20 +1,20 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import Header from "..//components/Header";
-import Footer from "..//components/Footer";
-import { Button } from "..//components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "..//components/ui/card";
-import { Input } from "..//components/ui/input";
-import { Label } from "..//components/ui/label";
-import { Textarea } from "..//components/ui/textarea";
-import { RadioGroup, RadioGroupItem } from "..//components/ui/radio-group";
-import { useCart } from "..//contexts/CartContext";
-import { formatPrice, PAYMENT_METHODS, getWhatsAppLink } from "..//const";
-import { trpc } from "..//lib/trpc";
-import { useAuth } from "..//_core/hooks/useAuth";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useCart } from "@/contexts/CartContext";
+import { formatPrice, PAYMENT_METHODS, getWhatsAppLink } from "@/const";
+import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
-import WhatsAppRedirectModal from "..//components/WhatsAppRedirectModal";
+import WhatsAppRedirectModal from "@/components/WhatsAppRedirectModal";
 
 type PaymentMethod = keyof typeof PAYMENT_METHODS;
 

@@ -1,14 +1,14 @@
 import { useState, useEffect } from "react";
 import { useRoute, useLocation } from "wouter";
-import Header from "..//components/Header";
-import Footer from "..//components/Footer";
-import { Button } from "..//components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "..//components/ui/card";
-import { Input } from "..//components/ui/input";
-import { Label } from "..//components/ui/label";
-import { Badge } from "..//components/ui/badge";
-import { trpc } from "..//lib/trpc";
-import { formatPrice } from "..//const";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { trpc } from "@/lib/trpc";
+import { formatPrice } from "@/const";
 import { Search, Package, CheckCircle, Clock, XCircle, AlertCircle } from "lucide-react";
 
 const statusIcons: Record<string, any> = {
