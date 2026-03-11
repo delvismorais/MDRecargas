@@ -6,8 +6,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { trpc } from "./lib/trpc";
-import { formatPrice } from "./const";
+import { trpc } from "@/lib/trpc";
+import { formatPrice } from "@/const";
 import { toast } from "sonner";
 import { Eye, Loader2, Trash2 } from "lucide-react";
 

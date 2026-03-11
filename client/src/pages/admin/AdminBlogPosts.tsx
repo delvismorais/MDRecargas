@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Loader2, Trash2, Edit2, Upload, X, Eye, EyeOff, Eye as EyeIcon } from "lucide-react";
-import { trpc } from "./lib/trpc";
+import { trpc } from "@/lib/trpc";
 import { Streamdown } from "streamdown";
 import VideoEmbed from "@/components/VideoEmbed";
 

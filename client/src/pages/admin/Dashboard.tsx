@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { trpc } from "./lib/trpc";
-import { formatPrice } from "./const";
+import { trpc } from "@/lib/trpc";
+import { formatPrice } from "@/const";
 import { Package, ShoppingCart, Clock, CheckCircle, TrendingUp } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import AdminLayout from "@/AdminLayout";

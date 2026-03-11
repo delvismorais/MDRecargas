@@ -10,8 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { trpc } from "./lib/trpc";
-import { formatPrice } from "./const";
+import { trpc } from "@/lib/trpc";
+import { formatPrice } from "@/const";
 import { toast } from "sonner";
 import { 
   Loader2, Check, X, Users, TrendingUp, Wallet, 
