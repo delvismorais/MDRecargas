@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import AdminLayout from "@/AdminLayout";
+import AdminLayout from "@/pages/admin/AdminLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Eye, EyeOff, Save } from "lucide-react";
 import { toast } from "sonner";
-import AdminLayout from "@/AdminLayout";
+import AdminLayout from "@/pages/admin/AdminLayout";
 
 export default function AdminSocialLinks() {
   const [socialLinks, setSocialLinks] = useState({

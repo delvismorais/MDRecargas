@@ -3,7 +3,7 @@ import { trpc } from "@/lib/trpc";
 import { formatPrice } from "@/const";
 import { Package, ShoppingCart, Clock, CheckCircle, TrendingUp } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import AdminLayout from "@/AdminLayout";
+import AdminLayout from "@/pages/admin/AdminLayout";
 
 export default function AdminDashboard() {
   const { data: stats, isLoading } = trpc.admin.orders.stats.useQuery();

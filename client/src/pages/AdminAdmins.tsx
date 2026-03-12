@@ -1,4 +1,4 @@
-import AdminLayout from "@/admin/AdminLayout";
+import AdminLayout from "@/pages/admin/AdminLayout";
 import AdminsPage from "@/admin/Admins";
 
 export default function AdminAdmins() {
