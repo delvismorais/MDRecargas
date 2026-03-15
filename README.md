@@ -1,6 +1,6 @@
 # 🎮 Morasio Digital Recargas
 
-![Morasio Digital Logo](https://i.postimg.cc/qR7gByXQ/MD-RJA.png)
+![Morasio Digital Logo](https://i.postimg.cc/fWfkGcBh/1000008266-removebg-preview.png)
 
 Bem-vindo ao repositório oficial do **Morasio Digital Recargas**, uma plataforma dedicada a oferecer recargas de jogos rápidas, seguras e eficientes. Este projeto visa proporcionar uma experiência de usuário otimizada, combinando um design elegante com funcionalidades robustas para atender às necessidades dos jogadores em Angola.
 
