@@ -1979,16 +1979,15 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
      * Retorna o nickname associado ao ID informado
      */
     verifyId: publicProcedure
-      .input(z.object({
-        uid: z.string().min(1, "ID é obrigatório").regex(/^\d+$/, "ID deve conter apenas números"),
-      }))
-      .query(async ({ input }) => {
-        const https = await import("https");
-
-        const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY;
-        if (!RAPIDAPI_KEY) {
-          throw new Error("RAPIDAPI_KEY não configurada no servidor");
-        }
+  .input(z.object({
+    uid: z.string().min(1, "ID é obrigatório").regex(/^\d+$/, "ID deve conter apenas números"),
+  }))
+  .mutation(async ({ input }) => {
+    const https = await import("https");
+    const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY;
+    if (!RAPIDAPI_KEY) {
+      throw new Error("RAPIDAPI_KEY não configurada no servidor");
+    }
 
         // Chamada à RapidAPI
         const result = await new Promise<{ success: boolean; nickname: string; uid: string }>((resolve, reject) => {
