@@ -13,17 +13,23 @@ import { formatPrice, PAYMENT_METHODS, getWhatsAppLink } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Loader2, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
 import WhatsAppRedirectModal from "@/components/WhatsAppRedirectModal";
 
 type PaymentMethod = keyof typeof PAYMENT_METHODS;
 
+// Helper: check if item is Free Fire category
+function isFreeFire(gameName: string): boolean {
+  const ffNames = ["free fire", "freefire", "ff", "garena free fire"];
+  return ffNames.some(n => gameName.toLowerCase().includes(n));
+}
+
 export default function Checkout() {
   const [, setLocation] = useLocation();
-    const { items, totalAmount, clearCart } = useCart();
+  const { items, totalAmount, clearCart } = useCart();
 
-    const hasPhysicalProduct = items.some(item => item.categoryType === 'physical');
-    const totalShippingCost = items.reduce((acc, item) => acc + (item.categoryType === 'physical' ? item.shippingCost || 0 : 0), 0);
+  const hasPhysicalProduct = items.some(item => item.categoryType === 'physical');
+  const totalShippingCost = items.reduce((acc, item) => acc + (item.categoryType === 'physical' ? item.shippingCost || 0 : 0), 0);
   const { user } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const gameDataQuery = trpc.user.gameData.useQuery(undefined, { 
@@ -38,9 +44,9 @@ export default function Checkout() {
     customerPhone: "",
     paymentMethod: "express" as PaymentMethod,
     notes: "",
-    usePoints: 0, // Novo campo para resgate de pontos
-    useAffiliateBalance: 0, // Novo campo para usar saldo de afiliado
-    affiliateCode: "", // Novo campo para código de afiliado
+    usePoints: 0,
+    useAffiliateBalance: 0,
+    affiliateCode: "",
     deliveryAddress: "",
     deliveryDate: "",
   });
@@ -51,6 +57,23 @@ export default function Checkout() {
   const [showRedirectModal, setShowRedirectModal] = useState(false);
   const [whatsappMessage, setWhatsappMessage] = useState("");
   const [createdOrderNumber, setCreatedOrderNumber] = useState("");
+
+  // ========== FREE FIRE ID VERIFICATION STATE ==========
+  const ffDigitalItems = items.filter(item => item.productSubtype === 'digital_game' && isFreeFire(item.gameName));
+  const hasMultipleFFItems = ffDigitalItems.length > 1;
+  
+  const [ffSameIdForAll, setFfSameIdForAll] = useState<boolean | null>(null); // null = not asked yet
+  const [ffSharedId, setFfSharedId] = useState("");
+  const [ffSharedNickname, setFfSharedNickname] = useState("");
+  const [ffSharedVerified, setFfSharedVerified] = useState(false);
+  const [ffVerifyingShared, setFfVerifyingShared] = useState(false);
+  
+  // Per-product verification status
+  const [ffVerified, setFfVerified] = useState<Record<number, boolean>>({});
+  const [ffVerifying, setFfVerifying] = useState<Record<number, boolean>>({});
+  
+  const verifyFFMutation = trpc.freefire.verifyId.useMutation();
+  // ========== END FF STATE ==========
 
   const createBatchMutation = trpc.orders.createBatch.useMutation();
   const uploadProofMutation = trpc.orders.uploadProof.useMutation();
@@ -90,7 +113,6 @@ export default function Checkout() {
         customerPhone: prev.customerPhone || user.phone || "",
       }));
     }
-    // Preencher código de afiliado do localStorage
     try {
       const savedRef = localStorage.getItem("affiliate_code");
       if (savedRef) {
@@ -101,20 +123,98 @@ export default function Checkout() {
     }
   }, [user]);
 
+  // When ffSameIdForAll changes and shared ID is verified, propagate to all FF items
+  useEffect(() => {
+    if (ffSameIdForAll && ffSharedVerified && ffSharedId) {
+      const updated = { ...gameDataByProduct };
+      ffDigitalItems.forEach(item => {
+        updated[item.productId] = { playerId: ffSharedId, playerNickname: ffSharedNickname };
+      });
+      setGameDataByProduct(updated);
+      const verifiedMap = { ...ffVerified };
+      ffDigitalItems.forEach(item => { verifiedMap[item.productId] = true; });
+      setFfVerified(verifiedMap);
+    }
+  }, [ffSameIdForAll, ffSharedVerified, ffSharedId, ffSharedNickname]);
+
   if (items.length === 0 && !showRedirectModal) {
     setLocation("/carrinho");
     return null;
   }
+
+  // ========== FREE FIRE VERIFICATION FUNCTIONS ==========
+  const handleVerifyFF = async (uid: string, productId?: number) => {
+    if (!uid || uid.trim().length < 3) {
+      toast.error("Por favor, insira um ID válido (mínimo 3 caracteres)");
+      return;
+    }
+
+    if (productId !== undefined) {
+      setFfVerifying(prev => ({ ...prev, [productId]: true }));
+    } else {
+      setFfVerifyingShared(true);
+    }
+
+    try {
+      const result = await verifyFFMutation.mutateAsync({ uid: uid.trim() });
+      
+      if (result.success) {
+        toast.success(`ID verificado! Nickname: ${result.nickname}`);
+        
+        if (productId !== undefined) {
+          setGameDataByProduct(prev => ({
+            ...prev,
+            [productId]: { playerId: uid.trim(), playerNickname: result.nickname }
+          }));
+          setFfVerified(prev => ({ ...prev, [productId]: true }));
+        } else {
+          setFfSharedNickname(result.nickname);
+          setFfSharedVerified(true);
+          // Propagate to all FF items
+          const updated = { ...gameDataByProduct };
+          ffDigitalItems.forEach(item => {
+            updated[item.productId] = { playerId: uid.trim(), playerNickname: result.nickname };
+          });
+          setGameDataByProduct(updated);
+          const verifiedMap = { ...ffVerified };
+          ffDigitalItems.forEach(item => { verifiedMap[item.productId] = true; });
+          setFfVerified(verifiedMap);
+        }
+      }
+    } catch (error: any) {
+      toast.error(error.message || "Erro ao verificar ID do Free Fire");
+      if (productId !== undefined) {
+        setFfVerified(prev => ({ ...prev, [productId]: false }));
+      } else {
+        setFfSharedVerified(false);
+      }
+    } finally {
+      if (productId !== undefined) {
+        setFfVerifying(prev => ({ ...prev, [productId]: false }));
+      } else {
+        setFfVerifyingShared(false);
+      }
+    }
+  };
+  // ========== END FF VERIFICATION ==========
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
 
     try {
+      // Validate game data for digital_game items
       for (const item of items) {
+        if (item.productSubtype !== 'digital_game') continue;
         const gameData = gameDataByProduct[item.productId];
         if (!gameData || !gameData.playerId) {
           toast.error(`Por favor, preencha o ID do jogador para ${item.gameName}`);
+          setIsSubmitting(false);
+          return;
+        }
+        // Require FF verification
+        if (isFreeFire(item.gameName) && !ffVerified[item.productId]) {
+          toast.error(`Por favor, verifique o ID do Free Fire para ${item.productName}`);
           setIsSubmitting(false);
           return;
         }
@@ -147,7 +247,6 @@ export default function Checkout() {
         }
       }
 
-      // Preparar itens para o pedido em lote
       const orderItems = items.map(item => {
         const gameData = gameDataByProduct[item.productId];
         return {
@@ -156,12 +255,11 @@ export default function Checkout() {
           productPrice: item.productPrice,
           quantity: item.quantity,
           gameName: item.gameName,
-          playerId: gameData.playerId,
-          playerNickname: gameData.playerNickname || undefined,
+          playerId: gameData?.playerId || "",
+          playerNickname: gameData?.playerNickname || undefined,
         };
       });
 
-      // Criar pedido único com todos os itens
       const result = await createBatchMutation.mutateAsync({
         customerName: formData.customerName,
         customerEmail: formData.customerEmail || undefined,
@@ -177,8 +275,8 @@ export default function Checkout() {
         deliveryAddress: hasPhysicalProduct ? formData.deliveryAddress : undefined,
         deliveryDate: hasPhysicalProduct ? formData.deliveryDate : undefined,
       });
+
       try {
-        // Obter detalhes do método de pagamento
         const paymentDetails = PAYMENT_METHODS[formData.paymentMethod];
         
         await fetch('https://mdrecargas.app.n8n.cloud/webhook/pedido', {
@@ -216,14 +314,10 @@ export default function Checkout() {
             timestamp: new Date().toISOString()
           }),
         });
-        console.log('Pedido enviado para webhook n8n com sucesso!');
       } catch (err) {
         console.error('Erro ao enviar pedido para webhook n8n:', err);
       }
 
-      const orderNumberDisplay = result.orderNumber;
-
-      // Preparar mensagem do WhatsApp ANTES de limpar o carrinho
       const paymentInfo = PAYMENT_METHODS[formData.paymentMethod];
       let message = `*Novo Pedido - Morásio Digital*\n` +
         `*Número do Pedido:* ${result.orderNumber}\n\n` +
@@ -232,8 +326,6 @@ export default function Checkout() {
         `*Email:* ${formData.customerEmail || "N/A"}\n\n` +
         `*Itens do Pedido:*\n`;
 
-      // Criamos uma cópia local dos itens e dados dos jogos para garantir que a mensagem seja gerada corretamente
-      // mesmo se o estado global mudar.
       const itemsForMessage = [...items];
       const gameDataForMessage = { ...gameDataByProduct };
 
@@ -247,461 +339,640 @@ export default function Checkout() {
           `  Valor: ${formatPrice(item.productPrice * item.quantity)}\n`;
       });
 
-      const totalWithDiscounts = totalAmount + totalShippingCost - (formData.usePoints * 100) - formData.useAffiliateBalance;
-      message += `\n*Valor Total:* ${formatPrice(totalWithDiscounts)}\n` +
-        `*Método de Pagamento:* ${paymentInfo.name}\n` +
-        `${"number" in paymentInfo ? `*Número:* ${paymentInfo.number}\n` : ""}` +
-        `${formData.affiliateCode ? `*Código de Convite:* ${formData.affiliateCode}\n` : ""}` +
-        `${formData.notes ? `\n*Observações:* ${formData.notes}` : ""}`;
+      const totalWithDiscount = totalAmount + totalShippingCost - (formData.usePoints * 100) - formData.useAffiliateBalance;
+      
+      message += `\n*Método de Pagamento:* ${paymentInfo?.name || formData.paymentMethod}\n`;
+      if (formData.usePoints > 0) message += `*Pontos Utilizados:* ${formData.usePoints}\n`;
+      if (formData.useAffiliateBalance > 0) message += `*Saldo Afiliado:* ${formatPrice(formData.useAffiliateBalance)}\n`;
+      message += `*Total:* ${formatPrice(totalWithDiscount)}\n`;
+      if (formData.notes) message += `\n*Observações:* ${formData.notes}\n`;
+      if (hasPhysicalProduct && formData.deliveryAddress) message += `\n*Endereço:* ${formData.deliveryAddress}\n`;
 
-      // Salvar dados e mostrar modal
       setWhatsappMessage(message);
       setCreatedOrderNumber(result.orderNumber);
-      setShowRedirectModal(true);
       
-      // Limpar o carrinho e outros estados APÓS configurar o modal
       clearCart();
-      setProofFile(null);
-      setProofPreview(null);
-      setGameDataByProduct({});
-    } catch (error) {
-      console.error("Erro detalhado ao criar pedido:", error);
-      toast.error("Erro ao criar pedido", {
-        description: error instanceof Error ? error.message : "Por favor, tente novamente.",
-      });
+      setShowRedirectModal(true);
+
+      toast.success("Pedido criado com sucesso!");
+    } catch (error: any) {
+      console.error("Erro ao criar pedido:", error);
+      toast.error(error.message || "Erro ao processar pedido. Tente novamente.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleRedirect = () => {
-    // Usamos window.location.href em vez de window.open para evitar bloqueio de pop-ups
-    // e garantir que o redirecionamento ocorra mesmo após o delay do modal.
-    window.location.href = getWhatsAppLink(whatsappMessage);
-    setShowRedirectModal(false);
-    // Nota: O setLocation pode não ser executado se a página mudar imediatamente,
-    // mas o usuário já terá os dados do pedido no WhatsApp.
-    setLocation(`/acompanhar-pedido?orderNumber=${createdOrderNumber}`);
-  };
-
-  const handleCancelRedirect = () => {
-    setShowRedirectModal(false);
-    setLocation(`/acompanhar-pedido?orderNumber=${createdOrderNumber}`);
-  };
+  // Non-FF digital game items (need regular ID input)
+  const nonFFDigitalGameItems = items.filter(item => item.productSubtype === 'digital_game' && !isFreeFire(item.gameName));
 
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
       
-      <main className="flex-1 py-12">
-        <div className="container max-w-4xl">
-          <h1 className="text-4xl font-bold mb-8">Finalizar Compra</h1>
+      <main className="flex-1 py-4 sm:py-8">
+        <div className="container px-4 sm:px-6">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold mb-4 sm:mb-8">Finalizar Compra</h1>
 
-          <form onSubmit={handleSubmit} className="space-y-8">
-            {/* Customer Information */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Informações do Cliente</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="customerName">Nome Completo *</Label>
-                    <Input
-                      id="customerName"
-                      required
-                      value={formData.customerName}
-                      onChange={(e) => setFormData({ ...formData, customerName: e.target.value })}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="customerPhone">Telefone *</Label>
-                    <Input
-                      id="customerPhone"
-                      type="tel"
-                      required
-                      value={formData.customerPhone}
-                      onChange={(e) => setFormData({ ...formData, customerPhone: e.target.value })}
-                    />
-                  </div>
-                </div>
-                <div>
-                  <Label htmlFor="customerEmail">E-mail (opcional)</Label>
-                  <Input
-                    id="customerEmail"
-                    type="email"
-                    value={formData.customerEmail}
-                    onChange={(e) => setFormData({ ...formData, customerEmail: e.target.value })}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Delivery Information (for physical products) */}
-            {hasPhysicalProduct && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Informações de Entrega</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <Label htmlFor="deliveryAddress">Endereço de Entrega *</Label>
-                    <Textarea
-                      id="deliveryAddress"
-                      required
-                      value={formData.deliveryAddress}
-                      onChange={(e) => setFormData({ ...formData, deliveryAddress: e.target.value })}
-                      placeholder="Rua, Bairro, Cidade, Província"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="deliveryDate">Data de Entrega *</Label>
-                    <select
-                      id="deliveryDate"
-                      required
-                      value={formData.deliveryDate}
-                      onChange={(e) => setFormData({ ...formData, deliveryDate: e.target.value })}
-                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      <option value="">Selecione a data de entrega</option>
-                      {(() => {
-                        const now = new Date();
-                        const currentHour = now.getHours();
-                        const dates = [];
-                        const daysOfWeek = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
-                        
-                        // Se for antes das 16h, incluir hoje
-                        if (currentHour < 16) {
-                          const today = new Date();
-                          dates.push({
-                            value: today.toISOString().split('T')[0],
-                            label: `Hoje, ${daysOfWeek[today.getDay()]} (${today.getDate().toString().padStart(2, '0')}/${(today.getMonth() + 1).toString().padStart(2, '0')}/${today.getFullYear()})`
-                          });
-                        }
-                        
-                        // Adicionar próximos 3 dias
-                        for (let i = 1; i <= 3; i++) {
-                          const date = new Date();
-                          date.setDate(date.getDate() + i);
-                          dates.push({
-                            value: date.toISOString().split('T')[0],
-                            label: `${daysOfWeek[date.getDay()]}, ${date.getDate().toString().padStart(2, '0')}/${(date.getMonth() + 1).toString().padStart(2, '0')}/${date.getFullYear()}`
-                          });
-                        }
-                        
-                        return dates.map(date => (
-                          <option key={date.value} value={date.value}>{date.label}</option>
-                        ));
-                      })()}
-                    </select>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Game Information for Each Item (apenas para digital_game) */}
-            {items.filter(item => item.productSubtype === 'digital_game').map((item) => {
-              const gameData = gameDataByProduct[item.productId] || { playerId: "", playerNickname: "" };
-              return (
-                <Card key={item.productId}>
-                  <CardHeader>
-                    <CardTitle>Informações do Jogo - {item.gameName}</CardTitle>
+          <form onSubmit={handleSubmit}>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-8">
+              <div className="lg:col-span-2 space-y-4 sm:space-y-6">
+                
+                {/* Customer Information */}
+                <Card>
+                  <CardHeader className="pb-2 sm:pb-4">
+                    <CardTitle className="text-base sm:text-lg">Informações do Cliente</CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="p-3 bg-blue-50 border border-blue-200 rounded-md">
-                      <p className="text-sm text-blue-800">
-                        {item.productName} (Quantidade: {item.quantity})
-                      </p>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <CardContent className="space-y-3 sm:space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                       <div>
-                        <Label htmlFor={`playerId-${item.productId}`}>ID do Jogador *</Label>
+                        <Label htmlFor="customerName" className="text-sm">Nome Completo *</Label>
                         <Input
-                          id={`playerId-${item.productId}`}
+                          id="customerName"
                           required
-                          value={gameData.playerId}
-                          onChange={(e) => setGameDataByProduct({
-                            ...gameDataByProduct,
-                            [item.productId]: { ...gameData, playerId: e.target.value }
-                          })}
-                          placeholder="Digite seu ID no jogo"
+                          value={formData.customerName}
+                          onChange={(e) => setFormData({ ...formData, customerName: e.target.value })}
+                          placeholder="Seu nome completo"
+                          className="mt-1"
                         />
                       </div>
                       <div>
-                        <Label htmlFor={`playerNickname-${item.productId}`}>Nickname (opcional)</Label>
+                        <Label htmlFor="customerPhone" className="text-sm">Telefone/WhatsApp *</Label>
                         <Input
-                          id={`playerNickname-${item.productId}`}
-                          value={gameData.playerNickname}
-                          onChange={(e) => setGameDataByProduct({
-                            ...gameDataByProduct,
-                            [item.productId]: { ...gameData, playerNickname: e.target.value }
-                          })}
-                          placeholder="Seu nome no jogo"
+                          id="customerPhone"
+                          required
+                          value={formData.customerPhone}
+                          onChange={(e) => setFormData({ ...formData, customerPhone: e.target.value })}
+                          placeholder="+244 9XX XXX XXX"
+                          className="mt-1"
                         />
                       </div>
+                    </div>
+                    <div>
+                      <Label htmlFor="customerEmail" className="text-sm">Email (opcional)</Label>
+                      <Input
+                        id="customerEmail"
+                        type="email"
+                        value={formData.customerEmail}
+                        onChange={(e) => setFormData({ ...formData, customerEmail: e.target.value })}
+                        placeholder="seu@email.com"
+                        className="mt-1"
+                      />
                     </div>
                   </CardContent>
                 </Card>
-              );
-            })}
-            
-            {/* Informação para Digital-Outros */}
-            {items.some(item => item.productSubtype === 'digital_other') && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Informações de Entrega Digital</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="p-3 bg-blue-50 border border-blue-200 rounded-md">
-                    <p className="text-sm text-blue-800">
-                      Os produtos digitais (PDF, eBook, Curso, etc.) serão enviados para o email e WhatsApp informados acima.
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
 
-            {/* Affiliate System */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Convite e Descontos</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <Label htmlFor="affiliateCode">Código de Convite (Opcional)</Label>
-                  <Input
-                    id="affiliateCode"
-                    placeholder="Ex: MDDELVIS11"
-                    value={formData.affiliateCode}
-                    onChange={(e) => setFormData({ ...formData, affiliateCode: e.target.value })}
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Se você foi convidado por alguém, insira o código aqui.
-                  </p>
-                </div>
-
-                {user && (trpc.user.affiliate.stats.useQuery().data?.balance || 0) > 0 && (
-                  <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
-                    <div className="flex items-center justify-between mb-2">
-                      <Label htmlFor="useAffiliateBalance" className="text-green-800 font-bold">Usar Saldo de Afiliado</Label>
-                      <span className="text-sm font-medium text-green-700">
-                        Disponível: {formatPrice(trpc.user.affiliate.stats.useQuery().data?.balance || 0)}
-                      </span>
-                    </div>
-                    <div className="flex gap-2">
-                      <Input
-                        id="useAffiliateBalance"
-                        type="number"
-                        placeholder="Valor a usar"
-                        value={formData.useAffiliateBalance || ""}
-                        onChange={(e) => {
-                          const val = parseInt(e.target.value) || 0;
-                          const max = trpc.user.affiliate.stats.useQuery().data?.balance || 0;
-                          setFormData({ ...formData, useAffiliateBalance: Math.min(val, max) });
-                        }}
-                      />
-                      <Button 
-                        type="button" 
-                        variant="outline" 
-                        onClick={() => setFormData({ ...formData, useAffiliateBalance: trpc.user.affiliate.stats.useQuery().data?.balance || 0 })}
-                      >
-                        Máximo
-                      </Button>
-                    </div>
-                  </div>
+                {/* Physical Product Delivery */}
+                {hasPhysicalProduct && (
+                  <Card>
+                    <CardHeader className="pb-2 sm:pb-4">
+                      <CardTitle className="text-base sm:text-lg">Informações de Entrega</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3 sm:space-y-4">
+                      <div>
+                        <Label htmlFor="deliveryAddress" className="text-sm">Endereço de Entrega *</Label>
+                        <Textarea
+                          id="deliveryAddress"
+                          required
+                          value={formData.deliveryAddress}
+                          onChange={(e) => setFormData({ ...formData, deliveryAddress: e.target.value })}
+                          placeholder="Endereço completo para entrega"
+                          rows={3}
+                          className="mt-1"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="deliveryDate" className="text-sm">Data Preferida de Entrega</Label>
+                        <Input
+                          id="deliveryDate"
+                          type="date"
+                          value={formData.deliveryDate}
+                          onChange={(e) => setFormData({ ...formData, deliveryDate: e.target.value })}
+                          className="mt-1"
+                        />
+                      </div>
+                    </CardContent>
+                  </Card>
                 )}
-              </CardContent>
-            </Card>
 
-            {/* Payment Method */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Método de Pagamento</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <RadioGroup
-                  value={formData.paymentMethod}
-                  onValueChange={(value) => setFormData({ ...formData, paymentMethod: value as PaymentMethod })}
-                >
-                  {PAYMENT_METHODS && Object.entries(PAYMENT_METHODS).map(([key, method]) => {
-                    if (!method) return null;
-                    return (
-                      <div key={key} className="flex items-start space-x-3 space-y-0 rounded-md border p-4">
-                        <RadioGroupItem value={key} id={key} />
-                        <div className="flex-1">
-                          <Label htmlFor={key} className="font-medium cursor-pointer">
-                            {method.name || key}
-                          </Label>
-                          {method && "number" in method && (
-                            <p className="text-sm text-muted-foreground mt-1">
-                              Número: {(method as any).number}
-                            </p>
+                {/* ========== FREE FIRE ID VERIFICATION SECTION ========== */}
+                {ffDigitalItems.length > 0 && (
+                  <Card className="border-orange-300 bg-orange-50/50">
+                    <CardHeader className="pb-2 sm:pb-4">
+                      <CardTitle className="text-base sm:text-lg flex items-center gap-2">
+                        <img 
+                          src="/games/free-fire.jpg" 
+                          alt="Free Fire" 
+                          className="w-6 h-6 rounded object-cover"
+                          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                        />
+                        Verificação de ID - Free Fire
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      {/* Info alert */}
+                      <div className="p-3 bg-orange-100 border border-orange-300 rounded-md flex items-start gap-2">
+                        <AlertCircle className="h-4 w-4 text-orange-600 mt-0.5 flex-shrink-0" />
+                        <p className="text-sm text-orange-800">
+                          Para produtos do Free Fire, é necessário verificar seu ID antes de prosseguir com a compra.
+                        </p>
+                      </div>
+
+                      {/* If multiple FF items, ask same ID or different */}
+                      {hasMultipleFFItems && ffSameIdForAll === null && (
+                        <div className="p-4 bg-white rounded-lg border space-y-3">
+                          <p className="text-sm font-medium">
+                            Você tem {ffDigitalItems.length} produtos do Free Fire. Os produtos são para a mesma conta?
+                          </p>
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className="flex-1 border-green-500 text-green-700 hover:bg-green-50"
+                              onClick={() => setFfSameIdForAll(true)}
+                            >
+                              ✅ Sim, mesmo ID para todos
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className="flex-1 border-blue-500 text-blue-700 hover:bg-blue-50"
+                              onClick={() => setFfSameIdForAll(false)}
+                            >
+                              🔀 Não, IDs diferentes
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* SHARED ID MODE: single verification for all FF items */}
+                      {((hasMultipleFFItems && ffSameIdForAll === true) || (!hasMultipleFFItems)) && (
+                        <div className="p-4 bg-white rounded-lg border space-y-3">
+                          <div className="flex flex-wrap gap-1 mb-2">
+                            {ffDigitalItems.map(item => (
+                              <span key={item.productId} className="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded">
+                                {item.productName} (x{item.quantity})
+                              </span>
+                            ))}
+                          </div>
+                          <div>
+                            <Label className="text-sm">ID do Free Fire *</Label>
+                            <div className="flex gap-2 mt-1">
+                              <Input
+                                value={hasMultipleFFItems ? ffSharedId : (gameDataByProduct[ffDigitalItems[0]?.productId]?.playerId || "")}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  if (hasMultipleFFItems) {
+                                    setFfSharedId(val);
+                                    setFfSharedVerified(false);
+                                    setFfSharedNickname("");
+                                  } else {
+                                    const pid = ffDigitalItems[0].productId;
+                                    setGameDataByProduct(prev => ({
+                                      ...prev,
+                                      [pid]: { playerId: val, playerNickname: "" }
+                                    }));
+                                    setFfVerified(prev => ({ ...prev, [pid]: false }));
+                                  }
+                                }}
+                                placeholder="Ex: 10228493840"
+                                className="flex-1"
+                                disabled={hasMultipleFFItems ? ffSharedVerified : ffVerified[ffDigitalItems[0]?.productId]}
+                              />
+                              <Button
+                                type="button"
+                                variant={
+                                  (hasMultipleFFItems ? ffSharedVerified : ffVerified[ffDigitalItems[0]?.productId])
+                                    ? "default" : "outline"
+                                }
+                                className={
+                                  (hasMultipleFFItems ? ffSharedVerified : ffVerified[ffDigitalItems[0]?.productId])
+                                    ? "bg-green-600 hover:bg-green-700" : ""
+                                }
+                                disabled={
+                                  (hasMultipleFFItems ? ffVerifyingShared : ffVerifying[ffDigitalItems[0]?.productId]) ||
+                                  (hasMultipleFFItems ? ffSharedVerified : ffVerified[ffDigitalItems[0]?.productId])
+                                }
+                                onClick={() => {
+                                  const uid = hasMultipleFFItems 
+                                    ? ffSharedId 
+                                    : gameDataByProduct[ffDigitalItems[0]?.productId]?.playerId || "";
+                                  handleVerifyFF(uid, hasMultipleFFItems ? undefined : ffDigitalItems[0].productId);
+                                }}
+                              >
+                                {(hasMultipleFFItems ? ffVerifyingShared : ffVerifying[ffDigitalItems[0]?.productId]) ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (hasMultipleFFItems ? ffSharedVerified : ffVerified[ffDigitalItems[0]?.productId]) ? (
+                                  <>
+                                    <CheckCircle2 className="h-4 w-4 mr-1" />
+                                    <span className="hidden sm:inline">Verificado</span>
+                                  </>
+                                ) : (
+                                  "Verificar"
+                                )}
+                              </Button>
+                            </div>
+                          </div>
+
+                          {/* Show verified nickname */}
+                          {((hasMultipleFFItems && ffSharedVerified) || (!hasMultipleFFItems && ffVerified[ffDigitalItems[0]?.productId])) && (
+                            <div className="p-3 bg-green-50 border border-green-300 rounded-md flex items-center gap-2">
+                              <CheckCircle2 className="h-5 w-5 text-green-600 flex-shrink-0" />
+                              <div>
+                                <p className="text-sm font-medium text-green-800">Conta verificada!</p>
+                                <p className="text-sm text-green-700">
+                                  Nickname: <strong>
+                                    {hasMultipleFFItems 
+                                      ? ffSharedNickname 
+                                      : gameDataByProduct[ffDigitalItems[0]?.productId]?.playerNickname}
+                                  </strong>
+                                </p>
+                              </div>
+                            </div>
                           )}
-                          {method && "holder" in method && (
-                            <p className="text-sm text-muted-foreground">
-                              Titular: {(method as any).holder}
-                            </p>
-                          )}
-                          {method && "description" in method && (
-                            <p className="text-sm text-muted-foreground mt-1">
-                              {(method as any).description}
-                            </p>
+
+                          {/* Button to change ID after verification */}
+                          {((hasMultipleFFItems && ffSharedVerified) || (!hasMultipleFFItems && ffVerified[ffDigitalItems[0]?.productId])) && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="text-xs text-muted-foreground"
+                              onClick={() => {
+                                if (hasMultipleFFItems) {
+                                  setFfSharedVerified(false);
+                                  setFfSharedNickname("");
+                                  setFfSharedId("");
+                                  const verifiedMap = { ...ffVerified };
+                                  ffDigitalItems.forEach(item => { verifiedMap[item.productId] = false; });
+                                  setFfVerified(verifiedMap);
+                                } else {
+                                  const pid = ffDigitalItems[0].productId;
+                                  setFfVerified(prev => ({ ...prev, [pid]: false }));
+                                  setGameDataByProduct(prev => ({
+                                    ...prev,
+                                    [pid]: { playerId: "", playerNickname: "" }
+                                  }));
+                                }
+                              }}
+                            >
+                              Alterar ID
+                            </Button>
                           )}
                         </div>
-                      </div>
-                    );
-                  })}
-                </RadioGroup>
-              </CardContent>
-            </Card>
+                      )}
 
-            {/* Additional Notes */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Observações (opcional)</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Textarea
-                  placeholder="Informações adicionais sobre o pedido..."
-                  value={formData.notes}
-                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                  rows={4}
-                />
-              </CardContent>
-            </Card>
+                      {/* SEPARATE ID MODE: individual verification for each FF item */}
+                      {hasMultipleFFItems && ffSameIdForAll === false && (
+                        <div className="space-y-3">
+                          {ffDigitalItems.map((item) => {
+                            const gameData = gameDataByProduct[item.productId] || { playerId: "", playerNickname: "" };
+                            const verified = ffVerified[item.productId];
+                            const verifying = ffVerifying[item.productId];
+                            
+                            return (
+                              <div key={item.productId} className="p-4 bg-white rounded-lg border space-y-3">
+                                <p className="text-sm font-medium">
+                                  {item.productName} <span className="text-xs text-muted-foreground">(x{item.quantity})</span>
+                                </p>
+                                <div>
+                                  <Label className="text-sm">ID do Free Fire *</Label>
+                                  <div className="flex gap-2 mt-1">
+                                    <Input
+                                      value={gameData.playerId}
+                                      onChange={(e) => {
+                                        setGameDataByProduct(prev => ({
+                                          ...prev,
+                                          [item.productId]: { playerId: e.target.value, playerNickname: "" }
+                                        }));
+                                        setFfVerified(prev => ({ ...prev, [item.productId]: false }));
+                                      }}
+                                      placeholder="Ex: 10228493840"
+                                      className="flex-1"
+                                      disabled={verified}
+                                    />
+                                    <Button
+                                      type="button"
+                                      variant={verified ? "default" : "outline"}
+                                      className={verified ? "bg-green-600 hover:bg-green-700" : ""}
+                                      disabled={verifying || verified}
+                                      onClick={() => handleVerifyFF(gameData.playerId, item.productId)}
+                                    >
+                                      {verifying ? (
+                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                      ) : verified ? (
+                                        <>
+                                          <CheckCircle2 className="h-4 w-4 mr-1" />
+                                          <span className="hidden sm:inline">OK</span>
+                                        </>
+                                      ) : (
+                                        "Verificar"
+                                      )}
+                                    </Button>
+                                  </div>
+                                </div>
+                                {verified && gameData.playerNickname && (
+                                  <div className="p-2 bg-green-50 border border-green-300 rounded text-sm flex items-center gap-2">
+                                    <CheckCircle2 className="h-4 w-4 text-green-600 flex-shrink-0" />
+                                    <span className="text-green-700">Nickname: <strong>{gameData.playerNickname}</strong></span>
+                                  </div>
+                                )}
+                                {verified && (
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="text-xs text-muted-foreground"
+                                    onClick={() => {
+                                      setFfVerified(prev => ({ ...prev, [item.productId]: false }));
+                                      setGameDataByProduct(prev => ({
+                                        ...prev,
+                                        [item.productId]: { playerId: "", playerNickname: "" }
+                                      }));
+                                    }}
+                                  >
+                                    Alterar ID
+                                  </Button>
+                                )}
+                              </div>
+                            );
+                          })}
 
-            {/* Payment Proof Upload */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Comprovante de Pagamento (opcional)</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  Se ja realizou o pagamento, envie uma imagem do comprovante para acelerar a confirmacao.
-                </p>
-                <div className="space-y-2">
-                  <Label htmlFor="proofFile">Selecione a imagem do comprovante</Label>
-                  <Input
-                    id="proofFile"
-                    type="file"
-                    accept="image/*,.pdf"
-                    onChange={handleProofFileChange}
-                    className="cursor-pointer"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Formatos aceitos: JPG, PNG, GIF, PDF. Tamanho máximo: 5MB
-                  </p>
-                </div>
-                {proofFile && (
-                  <div className="mt-4">
-                    <p className="text-sm font-medium mb-2">
-                      Arquivo selecionado: {proofFile.name}
-                    </p>
-                    {proofPreview && (
-                      <img
-                        src={proofPreview}
-                        alt="Preview do comprovante"
-                        className="max-w-xs max-h-48 rounded-md border"
-                      />
-                    )}
-                  </div>
+                          {/* Button to switch to same ID mode */}
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="text-xs w-full"
+                            onClick={() => {
+                              setFfSameIdForAll(null);
+                              setFfSharedId("");
+                              setFfSharedNickname("");
+                              setFfSharedVerified(false);
+                            }}
+                          >
+                            ← Voltar a escolher
+                          </Button>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
                 )}
-              </CardContent>
-            </Card>
 
-            {/* Order Summary */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Resumo do Pedido</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {items.map((item) => (
-                  <div key={item.productId} className="flex justify-between">
+                {/* Non-FF Digital Game Items - regular ID input */}
+                {nonFFDigitalGameItems.map((item) => {
+                  const gameData = gameDataByProduct[item.productId] || { playerId: "", playerNickname: "" };
+                  return (
+                    <Card key={item.productId}>
+                      <CardHeader className="pb-2 sm:pb-4">
+                        <CardTitle className="text-base sm:text-lg">Informações do Jogo - {item.gameName}</CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-3 sm:space-y-4">
+                        <div className="p-3 bg-blue-50 border border-blue-200 rounded-md">
+                          <p className="text-sm text-blue-800">
+                            {item.productName} (Quantidade: {item.quantity})
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                          <div>
+                            <Label htmlFor={`playerId-${item.productId}`} className="text-sm">ID do Jogador *</Label>
+                            <Input
+                              id={`playerId-${item.productId}`}
+                              required
+                              value={gameData.playerId}
+                              onChange={(e) => setGameDataByProduct({
+                                ...gameDataByProduct,
+                                [item.productId]: { ...gameData, playerId: e.target.value }
+                              })}
+                              placeholder="Digite seu ID no jogo"
+                              className="mt-1"
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor={`playerNickname-${item.productId}`} className="text-sm">Nickname (opcional)</Label>
+                            <Input
+                              id={`playerNickname-${item.productId}`}
+                              value={gameData.playerNickname}
+                              onChange={(e) => setGameDataByProduct({
+                                ...gameDataByProduct,
+                                [item.productId]: { ...gameData, playerNickname: e.target.value }
+                              })}
+                              placeholder="Seu nome no jogo"
+                              className="mt-1"
+                            />
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+
+                {/* Digital Other info */}
+                {items.some(item => item.productSubtype === 'digital_other') && (
+                  <Card>
+                    <CardHeader className="pb-2 sm:pb-4">
+                      <CardTitle className="text-base sm:text-lg">Informações de Entrega Digital</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="p-3 bg-blue-50 border border-blue-200 rounded-md">
+                        <p className="text-sm text-blue-800">
+                          Os produtos digitais (PDF, eBook, Curso, etc.) serão enviados para o email e WhatsApp informados acima.
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Affiliate System */}
+                <Card>
+                  <CardHeader className="pb-2 sm:pb-4">
+                    <CardTitle className="text-base sm:text-lg">Convite e Descontos</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3 sm:space-y-4">
                     <div>
-                      <p className="font-medium">{item.productName}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {item.gameName} - Quantidade: {item.quantity}
+                      <Label htmlFor="affiliateCode" className="text-sm">Código de Convite (Opcional)</Label>
+                      <Input
+                        id="affiliateCode"
+                        placeholder="Ex: MDDELVIS11"
+                        value={formData.affiliateCode}
+                        onChange={(e) => setFormData({ ...formData, affiliateCode: e.target.value })}
+                        className="mt-1"
+                      />
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Se você foi convidado por alguém, insira o código aqui.
                       </p>
                     </div>
-                    <p className="font-medium">{formatPrice(item.productPrice * item.quantity)}</p>
-                  </div>
-                ))}
-                {user && user.points > 0 && (
-                  <div className="space-y-2 border p-3 rounded-lg">
-                    <Label htmlFor="usePoints">Usar Pontos de Fidelidade ({user.points} disponíveis)</Label>
-                    <Input
-                      id="usePoints"
-                      type="number"
-                      min={0}
-                      max={user.points}
-                      value={formData.usePoints}
-                      onChange={(e) => {
-                        const value = parseInt(e.target.value);
-                        setFormData({ ...formData, usePoints: Math.min(user.points, Math.max(0, value)) });
-                      }}
-                      placeholder="Pontos a usar"
+                  </CardContent>
+                </Card>
+
+                {/* Payment Method */}
+                <Card>
+                  <CardHeader className="pb-2 sm:pb-4">
+                    <CardTitle className="text-base sm:text-lg">Método de Pagamento</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <RadioGroup
+                      value={formData.paymentMethod}
+                      onValueChange={(value) => setFormData({ ...formData, paymentMethod: value as PaymentMethod })}
+                      className="space-y-2 sm:space-y-3"
+                    >
+                      {PAYMENT_METHODS && Object.entries(PAYMENT_METHODS).map(([key, method]) => {
+                        if (!method) return null;
+                        return (
+                          <div key={key} className="flex items-start space-x-3 space-y-0 rounded-md border p-3 sm:p-4">
+                            <RadioGroupItem value={key} id={key} className="mt-0.5" />
+                            <div className="flex-1 min-w-0">
+                              <Label htmlFor={key} className="font-medium cursor-pointer text-sm sm:text-base">
+                                {method.name || key}
+                              </Label>
+                              {method && "number" in method && (
+                                <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1 break-all">
+                                  Número: {(method as any).number}
+                                </p>
+                              )}
+                              {method && "holder" in method && (
+                                <p className="text-xs sm:text-sm text-muted-foreground break-all">
+                                  Titular: {(method as any).holder}
+                                </p>
+                              )}
+                              {method && "description" in method && (
+                                <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
+                                  {(method as any).description}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </RadioGroup>
+                  </CardContent>
+                </Card>
+
+                {/* Notes */}
+                <Card>
+                  <CardHeader className="pb-2 sm:pb-4">
+                    <CardTitle className="text-base sm:text-lg">Observações (opcional)</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <Textarea
+                      placeholder="Informações adicionais sobre o pedido..."
+                      value={formData.notes}
+                      onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                      rows={3}
                     />
-                    {formData.usePoints > 0 && (
-                      <div className="flex justify-between text-sm text-green-600">
-                        <span>Desconto de Pontos</span>
-                        <span>- {formatPrice(formData.usePoints * 100)}</span>
+                  </CardContent>
+                </Card>
+
+                {/* Proof Upload */}
+                <Card>
+                  <CardHeader className="pb-2 sm:pb-4">
+                    <CardTitle className="text-base sm:text-lg">Comprovante de Pagamento (opcional)</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3 sm:space-y-4">
+                    <p className="text-xs sm:text-sm text-muted-foreground">
+                      Se já realizou o pagamento, envie uma imagem do comprovante para acelerar a confirmação.
+                    </p>
+                    <div className="space-y-2">
+                      <Label htmlFor="proofFile" className="text-sm">Selecione a imagem do comprovante</Label>
+                      <Input
+                        id="proofFile"
+                        type="file"
+                        accept="image/*,.pdf"
+                        onChange={handleProofFileChange}
+                        className="cursor-pointer"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Formatos: JPG, PNG, GIF, PDF. Máximo: 5MB
+                      </p>
+                    </div>
+                    {proofFile && (
+                      <div className="mt-3">
+                        <p className="text-sm font-medium mb-2">
+                          Arquivo: {proofFile.name}
+                        </p>
+                        {proofPreview && (
+                          <img
+                            src={proofPreview}
+                            alt="Preview do comprovante"
+                            className="max-w-full sm:max-w-xs max-h-48 rounded-md border"
+                          />
+                        )}
                       </div>
                     )}
-                  </div>
-                )}
-                <div className="border-t pt-4">
-                  <div className="flex justify-between text-lg font-bold">
-                    <span>Subtotal</span>
-                    <span className="text-primary">{formatPrice(totalAmount)}</span>
-                  </div>
-                  {hasPhysicalProduct && (
-                    <div className="flex justify-between">
-                      <span>Custo de Entrega</span>
-                      <span>{formatPrice(totalShippingCost)}</span>
-                    </div>
-                  )}
-                  {formData.useAffiliateBalance > 0 && (
-                    <div className="flex justify-between text-sm text-green-600">
-                      <span>Desconto de Afiliado</span>
-                      <span>- {formatPrice(formData.useAffiliateBalance)}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between text-lg font-bold">
-                    <span>Total Final</span>
-                    <span className="text-primary">{formatPrice(Math.max(0, totalAmount + totalShippingCost - (formData.usePoints * 100) - formData.useAffiliateBalance))}</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+                  </CardContent>
+                </Card>
+              </div>
 
-            {/* Submit Buttons */}
-            <div className="flex justify-center">
-              <Button
-                type="submit"
-                size="lg"
-                className="w-full sm:w-auto px-12"
-                disabled={isSubmitting}
-              >
-                {isSubmitting && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
-                Finalizar a Compra
-              </Button>
+              {/* Order Summary Sidebar */}
+              <div>
+                <Card className="sticky top-20 sm:top-24">
+                  <CardHeader className="pb-2 sm:pb-4">
+                    <CardTitle className="text-base sm:text-lg">Resumo do Pedido</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3 sm:space-y-4">
+                    {items.map((item) => (
+                      <div key={item.productId} className="flex justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <p className="font-medium text-sm truncate">{item.productName}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {item.gameName} - Qtd: {item.quantity}
+                          </p>
+                        </div>
+                        <p className="font-medium text-sm whitespace-nowrap">{formatPrice(item.productPrice * item.quantity)}</p>
+                      </div>
+                    ))}
+                    <div className="border-t pt-3 space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Subtotal</span>
+                        <span>{formatPrice(totalAmount)}</span>
+                      </div>
+                      {hasPhysicalProduct && totalShippingCost > 0 && (
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Frete</span>
+                          <span>{formatPrice(totalShippingCost)}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between font-bold text-base sm:text-lg pt-2 border-t">
+                        <span>Total</span>
+                        <span className="text-primary">{formatPrice(totalAmount + totalShippingCost)}</span>
+                      </div>
+                    </div>
+
+                    <Button
+                      type="submit"
+                      size="lg"
+                      className="w-full gap-2 mt-2"
+                      disabled={isSubmitting}
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Processando...
+                        </>
+                      ) : (
+                        "Confirmar Pedido"
+                      )}
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
             </div>
-            <p className="text-center text-sm text-muted-foreground mt-4">
-              Após criar o pedido, você será redirecionado para o WhatsApp em 5 segundos
-            </p>
           </form>
         </div>
       </main>
 
       <Footer />
       
-      {/* WhatsApp Redirect Modal */}
-      <WhatsAppRedirectModal
-        isOpen={showRedirectModal}
-        orderNumber={createdOrderNumber}
-        onRedirect={handleRedirect}
-        onCancel={handleCancelRedirect}
-      />
+      {showRedirectModal && (
+        <WhatsAppRedirectModal
+          orderNumber={createdOrderNumber}
+          whatsappLink={getWhatsAppLink(whatsappMessage)}
+          onClose={() => {
+            setShowRedirectModal(false);
+            setLocation("/");
+          }}
+        />
+      )}
     </div>
   );
 }
