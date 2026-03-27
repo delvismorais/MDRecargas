@@ -1978,7 +1978,7 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
      * Verifica um ID de Free Fire usando a RapidAPI (check-id-game1)
      * Retorna o nickname associado ao ID informado
      */
-    checkId: publicProcedure
+    verificarID: publicProcedure
       .input(z.object({
         uid: z.string().min(1, "ID é obrigatório").regex(/^\d+$/, "ID deve conter apenas números"),
       }))
