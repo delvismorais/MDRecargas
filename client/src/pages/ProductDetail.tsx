@@ -25,7 +25,6 @@ export default function ProductDetail() {
   const { data: product, isLoading } = trpc.products.getBySlug.useQuery(slug || "");
   const { data: categories } = trpc.categories.list.useQuery();
 
-  // Combinar imagem principal com imagens adicionais
   const allImages = product ? [
     product.imageUrl,
     ...(product.additionalImages || [])
@@ -52,8 +51,6 @@ export default function ProductDetail() {
         description: productDescription,
         price: product.price,
         image: productImageUrl,
-        // rating: product.averageRating, // Assumindo que você terá um campo de rating
-        // reviews: product.reviewCount, // Assumindo que você terá um campo de reviewCount
       }));
     } else {
       setSEOTags(DEFAULT_SEO_CONFIG);
@@ -87,7 +84,6 @@ export default function ProductDetail() {
     setLocation("/carrinho");
   };
 
-  // Função para extrair ID do vídeo do YouTube
   const getYouTubeEmbedUrl = (url: string) => {
     const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
     const match = url.match(regExp);
@@ -99,14 +95,27 @@ export default function ProductDetail() {
   const nextImage = () => setSelectedImageIndex((prev) => (prev + 1) % allImages.length);
   const prevImage = () => setSelectedImageIndex((prev) => (prev - 1 + allImages.length) % allImages.length);
 
+  // Touch swipe support
+  const [touchStart, setTouchStart] = useState<number | null>(null);
+  const handleTouchStart = (e: React.TouchEvent) => setTouchStart(e.touches[0].clientX);
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStart === null) return;
+    const diff = touchStart - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 50) {
+      if (diff > 0) nextImage();
+      else prevImage();
+    }
+    setTouchStart(null);
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex flex-col">
         <Header />
-        <main className="flex-1 py-8">
-          <div className="container">
-            <Skeleton className="h-8 w-32 mb-8" />
-            <div className="grid lg:grid-cols-2 gap-8 lg:gap-12">
+        <main className="flex-1 py-4 sm:py-8">
+          <div className="container px-4 sm:px-6">
+            <Skeleton className="h-8 w-32 mb-4 sm:mb-8" />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-8 lg:gap-12">
               <Skeleton className="aspect-square rounded-lg" />
               <div className="space-y-4">
                 <Skeleton className="h-6 w-32" />
@@ -127,10 +136,10 @@ export default function ProductDetail() {
     return (
       <div className="min-h-screen flex flex-col">
         <Header />
-        <main className="flex-1 py-8">
-          <div className="container text-center py-16">
-            <h1 className="text-2xl font-bold mb-4">Produto não encontrado</h1>
-            <p className="text-muted-foreground mb-6">O produto que você procura não existe ou foi removido.</p>
+        <main className="flex-1 py-4 sm:py-8">
+          <div className="container px-4 sm:px-6 text-center py-8 sm:py-16">
+            <h1 className="text-xl sm:text-2xl font-bold mb-3 sm:mb-4">Produto não encontrado</h1>
+            <p className="text-sm sm:text-base text-muted-foreground mb-4 sm:mb-6">O produto que você procura não existe ou foi removido.</p>
             <Button onClick={() => setLocation("/produtos")}>
               Voltar para Produtos
             </Button>
@@ -153,29 +162,33 @@ export default function ProductDetail() {
     <div className="min-h-screen flex flex-col">
       <Header />
       
-      <main className="flex-1 py-8">
-        <div className="container">
-          {/* Breadcrumb */}
-          <nav className="mb-6 text-sm">
-            <ol className="flex items-center gap-2 text-muted-foreground">
+      <main className="flex-1 py-4 sm:py-8">
+        <div className="container px-4 sm:px-6">
+          {/* Breadcrumb - scrollable on mobile */}
+          <nav className="mb-4 sm:mb-6 text-sm overflow-x-auto">
+            <ol className="flex items-center gap-1.5 sm:gap-2 text-muted-foreground whitespace-nowrap">
               <li><Link href="/"><span className="hover:text-primary transition-colors cursor-pointer">Início</span></Link></li>
               <li>/</li>
               <li><Link href="/produtos"><span className="hover:text-primary transition-colors cursor-pointer">Produtos</span></Link></li>
               {category && (
                 <>
                   <li>/</li>
-                  <li className="text-foreground truncate">{category.name}</li>
+                  <li className="text-foreground truncate max-w-[80px] sm:max-w-none">{category.name}</li>
                 </>
               )}
               <li>/</li>
-              <li className="text-foreground truncate">{product.name}</li>
+              <li className="text-foreground truncate max-w-[100px] sm:max-w-none">{product.name}</li>
             </ol>
           </nav>
 
-          <div className="grid lg:grid-cols-2 gap-8 lg:gap-12">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-8 lg:gap-12">
             {/* Gallery */}
-            <div className="space-y-4">
-              <div className="relative aspect-square bg-muted rounded-lg overflow-hidden">
+            <div className="space-y-3 sm:space-y-4">
+              <div 
+                className="relative aspect-square bg-muted rounded-lg overflow-hidden"
+                onTouchStart={handleTouchStart}
+                onTouchEnd={handleTouchEnd}
+              >
                 {allImages.length > 0 ? (
                   <>
                     <img
@@ -187,18 +200,29 @@ export default function ProductDetail() {
                       <>
                         <button
                           onClick={prevImage}
-                          className="absolute left-2 top-1/2 -translate-y-1/2 p-2 bg-white/80 hover:bg-white rounded-full shadow-md transition-all"
+                          className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 sm:p-2 bg-white/80 hover:bg-white rounded-full shadow-md transition-all"
                           aria-label="Imagem anterior"
                         >
-                          <ChevronLeft className="h-5 w-5" />
+                          <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
                         </button>
                         <button
                           onClick={nextImage}
-                          className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-white/80 hover:bg-white rounded-full shadow-md transition-all"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 sm:p-2 bg-white/80 hover:bg-white rounded-full shadow-md transition-all"
                           aria-label="Próxima imagem"
                         >
-                          <ChevronRight className="h-5 w-5" />
+                          <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />
                         </button>
+                        {/* Dots indicator for mobile */}
+                        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 sm:hidden">
+                          {allImages.map((_, i) => (
+                            <span
+                              key={i}
+                              className={`w-2 h-2 rounded-full transition-colors ${
+                                i === selectedImageIndex ? "bg-white" : "bg-white/50"
+                              }`}
+                            />
+                          ))}
+                        </div>
                       </>
                     )}
                   </>
@@ -209,15 +233,15 @@ export default function ProductDetail() {
                 )}
                 
                 {/* Badges */}
-                <div className="absolute top-4 left-4 flex flex-col gap-2">
+                <div className="absolute top-3 sm:top-4 left-3 sm:left-4 flex flex-col gap-1.5 sm:gap-2">
                   {discount > 0 && (
-                    <Badge className="bg-destructive text-destructive-foreground">-{discount}%</Badge>
+                    <Badge className="bg-destructive text-destructive-foreground text-xs">-{discount}%</Badge>
                   )}
                   {product.isFeatured === 1 && (
-                    <Badge className="bg-accent text-accent-foreground">Destaque</Badge>
+                    <Badge className="bg-accent text-accent-foreground text-xs">Destaque</Badge>
                   )}
                   {isPhysical && (
-                    <Badge variant="outline" className="bg-white/90">
+                    <Badge variant="outline" className="bg-white/90 text-xs">
                       <Package className="h-3 w-3 mr-1" />
                       Físico
                     </Badge>
@@ -225,14 +249,14 @@ export default function ProductDetail() {
                 </div>
               </div>
 
-              {/* Thumbnails */}
+              {/* Thumbnails - hidden on very small screens, shown as scrollable */}
               {allImages.length > 1 && (
-                <div className="flex gap-2 overflow-x-auto pb-2">
+                <div className="hidden sm:flex gap-2 overflow-x-auto pb-2">
                   {allImages.map((image, index) => (
                     <button
                       key={index}
                       onClick={() => setSelectedImageIndex(index)}
-                      className={`flex-shrink-0 w-20 h-20 rounded-md overflow-hidden border-2 transition-colors ${
+                      className={`flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-md overflow-hidden border-2 transition-colors ${
                         selectedImageIndex === index ? "border-primary" : "border-transparent hover:border-muted-foreground"
                       }`}
                     >
@@ -245,13 +269,12 @@ export default function ProductDetail() {
               {/* Video Player */}
               {videoEmbedUrl && (
                 <Card>
-                  <CardContent className="p-0">
-                    <div className="relative pb-[56.25%] h-0 overflow-hidden rounded-lg">
+                  <CardContent className="p-3 sm:p-4">
+                    <div className="aspect-video rounded-lg overflow-hidden">
                       <iframe
                         src={videoEmbedUrl}
                         title={`Vídeo de ${product.name}`}
-                        className="absolute top-0 left-0 w-full h-full"
-                        frameBorder="0"
+                        className="w-full h-full"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                         allowFullScreen
                       />
@@ -263,27 +286,28 @@ export default function ProductDetail() {
 
             {/* Product Info */}
             <div>
+              {/* Category */}
               {category && (
-                <p className="text-sm text-muted-foreground uppercase tracking-wide mb-2">
-                  {category.name}
-                </p>
+                <Link href={`/produtos?categoria=${category.slug || category.id}`}>
+                  <Badge variant="outline" className="mb-3 sm:mb-4 cursor-pointer hover:bg-muted text-xs sm:text-sm">
+                    {category.name}
+                  </Badge>
+                </Link>
               )}
-              
-              <h1 className="text-3xl lg:text-4xl font-bold text-foreground mb-4">
-                {product.name}
-              </h1>
+
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold mb-2 sm:mb-3">{product.name}</h1>
               
               {product.shortDescription && (
-                <p className="text-muted-foreground mb-6 leading-relaxed">{product.shortDescription}</p>
+                <p className="text-sm sm:text-base text-muted-foreground mb-4 sm:mb-6">{product.shortDescription}</p>
               )}
 
               {/* Price */}
-              <div className="flex items-baseline gap-3 mb-6">
-                <span className="text-3xl lg:text-4xl font-bold text-primary">
+              <div className="flex items-baseline gap-2 sm:gap-3 mb-4 sm:mb-6">
+                <span className="text-2xl sm:text-3xl font-bold text-primary">
                   {formatPrice(product.price)}
                 </span>
                 {product.originalPrice && product.originalPrice > product.price && (
-                  <span className="text-lg text-muted-foreground line-through">
+                  <span className="text-base sm:text-lg text-muted-foreground line-through">
                     {formatPrice(product.originalPrice)}
                   </span>
                 )}
@@ -291,24 +315,24 @@ export default function ProductDetail() {
 
               {/* Bonus Badge */}
               {product.bonus && (
-                <Badge variant="secondary" className="mb-4">
-                  <Star className="h-4 w-4 mr-1" />
+                <Badge variant="secondary" className="mb-3 sm:mb-4">
+                  <Star className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
                   {product.bonus}
                 </Badge>
               )}
 
               {/* Shipping Information */}
               {isPhysical && (
-                <div className="flex items-center gap-2 text-green-600 mb-6">
-                  <Truck className="h-5 w-5" />
-                  <span className="font-medium">
+                <div className="flex items-center gap-2 text-green-600 mb-4 sm:mb-6">
+                  <Truck className="h-4 w-4 sm:h-5 sm:w-5" />
+                  <span className="text-sm sm:text-base font-medium">
                     {isFreeShipping ? 'Frete Grátis!' : `Frete: ${formatPrice(product.shippingCost)}`}
                   </span>
                 </div>
               )}
 
               {/* Quantity */}
-              <div className="mb-6">
+              <div className="mb-4 sm:mb-6">
                 <label className="block text-sm font-medium mb-2">Quantidade</label>
                 <div className="flex items-center gap-3">
                   <div className="flex items-center border rounded-md">
@@ -319,7 +343,7 @@ export default function ProductDetail() {
                     >
                       <Minus className="h-4 w-4" />
                     </button>
-                    <span className="w-12 text-center font-medium">{quantity}</span>
+                    <span className="w-10 sm:w-12 text-center font-medium text-sm sm:text-base">{quantity}</span>
                     <button
                       onClick={() => setQuantity(quantity + 1)}
                       className="p-2 hover:bg-muted transition-colors"
@@ -331,11 +355,11 @@ export default function ProductDetail() {
                 </div>
               </div>
 
-              {/* Actions */}
-              <div className="flex gap-3 mb-8">
+              {/* Actions - stack on mobile */}
+              <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 mb-6 sm:mb-8">
                 <Button
                   size="lg"
-                  className="flex-1"
+                  className="flex-1 text-sm sm:text-base"
                   onClick={handleBuyNow}
                 >
                   Comprar Agora
@@ -343,35 +367,35 @@ export default function ProductDetail() {
                 <Button
                   size="lg"
                   variant="outline"
-                  className="flex-1 gap-2"
+                  className="flex-1 gap-2 text-sm sm:text-base"
                   onClick={handleAddToCart}
                 >
-                  <ShoppingCart className="h-5 w-5" />
+                  <ShoppingCart className="h-4 w-4 sm:h-5 sm:w-5" />
                   Adicionar ao Carrinho
                 </Button>
               </div>
 
               {/* Features */}
-              <div className="grid grid-cols-3 gap-4 py-6 border-t border-b border-border">
+              <div className="grid grid-cols-3 gap-2 sm:gap-4 py-4 sm:py-6 border-t border-b border-border">
                 <div className="text-center">
-                  <Truck className="h-6 w-6 mx-auto mb-2 text-primary" />
-                  <p className="text-xs text-muted-foreground">
+                  <Truck className="h-5 w-5 sm:h-6 sm:w-6 mx-auto mb-1 sm:mb-2 text-primary" />
+                  <p className="text-[10px] sm:text-xs text-muted-foreground">
                     {isPhysical ? 'Entrega rápida' : 'Entrega instantânea'}
                   </p>
                 </div>
                 <div className="text-center">
-                  <Shield className="h-6 w-6 mx-auto mb-2 text-primary" />
-                  <p className="text-xs text-muted-foreground">Compra segura</p>
+                  <Shield className="h-5 w-5 sm:h-6 sm:w-6 mx-auto mb-1 sm:mb-2 text-primary" />
+                  <p className="text-[10px] sm:text-xs text-muted-foreground">Compra segura</p>
                 </div>
                 <div className="text-center">
-                  <RotateCcw className="h-6 w-6 mx-auto mb-2 text-primary" />
-                  <p className="text-xs text-muted-foreground">Suporte 24/7</p>
+                  <RotateCcw className="h-5 w-5 sm:h-6 sm:w-6 mx-auto mb-1 sm:mb-2 text-primary" />
+                  <p className="text-[10px] sm:text-xs text-muted-foreground">Suporte 24/7</p>
                 </div>
               </div>
 
               {/* SKU */}
               {product.sku && (
-                <p className="text-sm text-muted-foreground mt-4">
+                <p className="text-xs sm:text-sm text-muted-foreground mt-3 sm:mt-4">
                   SKU: {product.sku}
                 </p>
               )}
@@ -379,38 +403,38 @@ export default function ProductDetail() {
           </div>
 
           {/* Tabs */}
-          <Tabs defaultValue="description" className="mt-12">
-            <TabsList className="w-full justify-start border-b rounded-none bg-transparent h-auto p-0">
+          <Tabs defaultValue="description" className="mt-8 sm:mt-12">
+            <TabsList className="w-full justify-start border-b rounded-none bg-transparent h-auto p-0 overflow-x-auto">
               <TabsTrigger
                 value="description"
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-6 py-3"
+                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-3 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm whitespace-nowrap"
               >
                 Descrição
               </TabsTrigger>
               <TabsTrigger
                 value="details"
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-6 py-3"
+                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-3 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm whitespace-nowrap"
               >
                 Detalhes
               </TabsTrigger>
               <TabsTrigger
                 value="payment"
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-6 py-3"
+                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-3 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm whitespace-nowrap"
               >
                 Pagamento
               </TabsTrigger>
             </TabsList>
             
-            <TabsContent value="description" className="py-6">
+            <TabsContent value="description" className="py-4 sm:py-6">
               <div className="prose max-w-none">
-                <p className="text-muted-foreground leading-relaxed whitespace-pre-line">
+                <p className="text-sm sm:text-base text-muted-foreground leading-relaxed whitespace-pre-line">
                   {product.description || "Sem descrição disponível."}
                 </p>
               </div>
             </TabsContent>
             
-            <TabsContent value="details" className="py-6">
-              <dl className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+            <TabsContent value="details" className="py-4 sm:py-6">
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 text-sm">
                 {product.sku && (
                   <div>
                     <dt className="font-medium mb-1">SKU</dt>
@@ -444,31 +468,31 @@ export default function ProductDetail() {
               </dl>
             </TabsContent>
             
-            <TabsContent value="payment" className="py-6">
-              <h3 className="font-bold mb-4">Métodos de Pagamento Aceitos</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="flex items-center gap-2 p-3 border rounded-lg">
-                  <Check className="h-5 w-5 text-green-600 flex-shrink-0" />
-                  <span>Express</span>
+            <TabsContent value="payment" className="py-4 sm:py-6">
+              <h3 className="font-bold text-sm sm:text-base mb-3 sm:mb-4">Métodos de Pagamento Aceitos</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
+                <div className="flex items-center gap-2 p-2.5 sm:p-3 border rounded-lg">
+                  <Check className="h-4 w-4 sm:h-5 sm:w-5 text-green-600 flex-shrink-0" />
+                  <span className="text-sm">Express</span>
                 </div>
-                <div className="flex items-center gap-2 p-3 border rounded-lg">
-                  <Check className="h-5 w-5 text-green-600 flex-shrink-0" />
-                  <span>PayPay AO</span>
+                <div className="flex items-center gap-2 p-2.5 sm:p-3 border rounded-lg">
+                  <Check className="h-4 w-4 sm:h-5 sm:w-5 text-green-600 flex-shrink-0" />
+                  <span className="text-sm">PayPay AO</span>
                 </div>
-                <div className="flex items-center gap-2 p-3 border rounded-lg">
-                  <Check className="h-5 w-5 text-green-600 flex-shrink-0" />
-                  <span>Unitel Money</span>
+                <div className="flex items-center gap-2 p-2.5 sm:p-3 border rounded-lg">
+                  <Check className="h-4 w-4 sm:h-5 sm:w-5 text-green-600 flex-shrink-0" />
+                  <span className="text-sm">Unitel Money</span>
                 </div>
-                <div className="flex items-center gap-2 p-3 border rounded-lg">
-                  <Check className="h-5 w-5 text-green-600 flex-shrink-0" />
-                  <span>Transferência Bancária (IBAN)</span>
+                <div className="flex items-center gap-2 p-2.5 sm:p-3 border rounded-lg">
+                  <Check className="h-4 w-4 sm:h-5 sm:w-5 text-green-600 flex-shrink-0" />
+                  <span className="text-sm">Transferência Bancária (IBAN)</span>
                 </div>
-                <div className="flex items-center gap-2 p-3 border rounded-lg">
-                  <Check className="h-5 w-5 text-green-600 flex-shrink-0" />
-                  <span>Pagamento Presencial</span>
+                <div className="flex items-center gap-2 p-2.5 sm:p-3 border rounded-lg">
+                  <Check className="h-4 w-4 sm:h-5 sm:w-5 text-green-600 flex-shrink-0" />
+                  <span className="text-sm">Pagamento Presencial</span>
                 </div>
               </div>
-              <p className="text-sm text-muted-foreground mt-6">
+              <p className="text-xs sm:text-sm text-muted-foreground mt-4 sm:mt-6">
                 {isPhysical 
                   ? 'Produto será enviado após confirmação do pagamento'
                   : 'Entrega instantânea após confirmação do pagamento'
