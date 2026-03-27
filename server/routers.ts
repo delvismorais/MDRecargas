@@ -1973,6 +1973,7 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
   }),
 
 // ========== VERIFICAÇÃO DE ID FREE FIRE ==========
+export const appRouter = router({
   freefire: router({
     /**
      * Verifica um ID de Free Fire usando a RapidAPI (check-id-game1)
@@ -1997,7 +1998,7 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
           throw new Error("RAPIDAPI_KEY não configurada no servidor (Render).");
         }
 
-        // Função auxiliar para fazer as requisições
+        // Função auxiliar para fazer as requisições via HTTPS nativo
         const callRapid = (path: string) =>
           new Promise<{ status: number; body: any }>((resolve, reject) => {
             const req = https.request(
@@ -2027,17 +2028,17 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
             );
 
             req.on("error", reject);
-            
-            // Trava de segurança para evitar requests pendentes infinitamente
+
+            // Timeout de 10s para não travar o servidor
             req.setTimeout(10000, () => {
               req.destroy();
               reject(new Error("Timeout na verificação do ID"));
             });
-            
+
             req.end();
           });
 
-        // Lista de endpoints para tentar caso um falhe
+        // Lista de endpoints para tentar (Fallback)
         const paths = [
           `/api/game/free-fire?id=${encodeURIComponent(input.uid)}`,
           `/api/game/free-fire-global?id=${encodeURIComponent(input.uid)}`,
@@ -2047,21 +2048,21 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
 
         let sawRateLimit = false;
 
-        // Tenta buscar o ID iterando pelas rotas da API
         for (const path of paths) {
           try {
             const { status, body } = await callRapid(path);
             const msg = String(body?.message ?? body?.msg ?? "").toLowerCase();
 
             if (status === 401) {
-              throw new Error("RAPIDAPI_KEY inválida/expirada no Render.");
+              throw new Error("RAPIDAPI_KEY inválida ou expirada.");
             }
 
             if (status === 429) {
               sawRateLimit = true;
-              continue;
+              continue; 
             }
 
+            // Mapeamento dinâmico de nicknames baseado nas diferentes respostas da API
             const nickname =
               body?.data?.nickname ??
               body?.data?.username ??
@@ -2082,25 +2083,25 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
             }
 
             if (msg.includes("not found") || msg.includes("não encontrado")) {
-              continue; // Pula para o próximo endpoint da lista
-            }
-          } catch (err: any) {
-            // Se der timeout em uma rota específica, continua tentando as outras
-            if (err.message === "Timeout na verificação do ID") {
               continue;
             }
+          } catch (err: any) {
+            if (err.message === "Timeout na verificação do ID") continue;
             throw err;
           }
         }
 
         if (sawRateLimit) {
-          throw new Error("RapidAPI com limite atingido (429). Tenta novamente em 30-60s.");
+          throw new Error("Limite de requisições atingido (429). Tente novamente em instantes.");
         }
 
-        // Se passar por todos os paths e não retornar um nickname, falha
         throw new Error("ID não encontrado. Verifique se o ID está correto.");
       }),
   }),
-  // ========== FIM VERIFICAÇÃO FREE FIRE ==========
+}); // <--- ESSA CHAVE E PARÊNTESE FECHAM O APPROUTER
+
+// ========== FIM VERIFICAÇÃO FREE FIRE ==========
+
+export type AppRouter = typeof appRouter;
 
 export type AppRouter = typeof appRouter;
