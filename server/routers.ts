@@ -1971,6 +1971,104 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
       };
     }),
   }),
+
+  // ========== VERIFICAÇÃO DE ID FREE FIRE ==========
+  freefire: router({
+    /**
+     * Verifica um ID de Free Fire usando a RapidAPI (check-id-game1)
+     * Retorna o nickname associado ao ID informado
+     */
+    checkId: publicProcedure
+      .input(z.object({
+        uid: z.string().min(1, "ID é obrigatório").regex(/^\d+$/, "ID deve conter apenas números"),
+      }))
+      .query(async ({ input }) => {
+        const https = await import("https");
+
+        const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY;
+        if (!RAPIDAPI_KEY) {
+          throw new Error("RAPIDAPI_KEY não configurada no servidor");
+        }
+
+        // Chamada à RapidAPI
+        const result = await new Promise<{ success: boolean; nickname: string; uid: string }>((resolve, reject) => {
+          const options = {
+            method: "GET" as const,
+            hostname: "check-id-game1.p.rapidapi.com",
+            port: null as number | null,
+            path: `/api/game/free-fire-global-2?id=${encodeURIComponent(input.uid)}`,
+            headers: {
+              "x-rapidapi-key": RAPIDAPI_KEY,
+              "x-rapidapi-host": "check-id-game1.p.rapidapi.com",
+              "Content-Type": "application/json",
+            },
+          };
+
+          const req = https.request(options, (res: any) => {
+            const chunks: Buffer[] = [];
+            res.on("data", (chunk: Buffer) => chunks.push(chunk));
+            res.on("end", () => {
+              try {
+                const body = Buffer.concat(chunks).toString();
+                const data = JSON.parse(body);
+
+                // A API retorna algo como { success: true, data: { nickname: "...", id: "..." } }
+                // ou variações — adaptamos para os formatos conhecidos
+                if (data?.data?.nickname || data?.data?.name) {
+                  resolve({
+                    success: true,
+                    nickname: data.data.nickname || data.data.name || "Desconhecido",
+                    uid: input.uid,
+                  });
+                } else if (data?.nickname || data?.name) {
+                  resolve({
+                    success: true,
+                    nickname: data.nickname || data.name || "Desconhecido",
+                    uid: input.uid,
+                  });
+                } else if (data?.error || data?.message) {
+                  resolve({
+                    success: false,
+                    nickname: "",
+                    uid: input.uid,
+                  });
+                } else {
+                  // Tenta extrair qualquer campo que pareça ser o nick
+                  const possibleNick = typeof data === "object"
+                    ? Object.values(data).find((v) => typeof v === "string" && v.length > 0 && v.length < 50)
+                    : null;
+                  resolve({
+                    success: !!possibleNick,
+                    nickname: (possibleNick as string) || "",
+                    uid: input.uid,
+                  });
+                }
+              } catch (e) {
+                reject(new Error("Erro ao processar resposta da API"));
+              }
+            });
+          });
+
+          req.on("error", (e: Error) => reject(new Error(`Erro na requisição: ${e.message}`)));
+          req.setTimeout(10000, () => {
+            req.destroy();
+            reject(new Error("Timeout na verificação do ID"));
+          });
+          req.end();
+        });
+
+        if (!result.success) {
+          throw new Error("ID não encontrado. Verifique se o ID está correto.");
+        }
+
+        return {
+          uid: result.uid,
+          nickname: result.nickname,
+          verified: true,
+        };
+      }),
+  }),
+  // ========== FIM VERIFICAÇÃO FREE FIRE ==========
 });
 
 export type AppRouter = typeof appRouter;
