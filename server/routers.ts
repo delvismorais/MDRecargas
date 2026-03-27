@@ -1972,102 +1972,135 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
     }),
   }),
 
-  // ========== VERIFICAÇÃO DE ID FREE FIRE ==========
+// ========== VERIFICAÇÃO DE ID FREE FIRE ==========
   freefire: router({
     /**
      * Verifica um ID de Free Fire usando a RapidAPI (check-id-game1)
-     * Retorna o nickname associado ao ID informado
+     * Retorna o nickname associado ao ID informado.
+     * Utiliza múltiplos endpoints como fallback em caso de falha.
      */
     verifyId: publicProcedure
-  .input(z.object({
-    uid: z.string().min(1, "ID é obrigatório").regex(/^\d+$/, "ID deve conter apenas números"),
-  }))
-  .mutation(async ({ input }) => {
-    const https = await import("https");
-    const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY;
-    if (!RAPIDAPI_KEY) {
-      throw new Error("RAPIDAPI_KEY não configurada no servidor");
-    }
+      .input(
+        z.object({
+          uid: z
+            .string()
+            .min(1, "ID é obrigatório")
+            .regex(/^\d+$/, "ID deve conter apenas números"),
+        })
+      )
+      .mutation(async ({ input }) => {
+        const https = await import("https");
+        const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY;
+        const RAPIDAPI_HOST = "check-id-game1.p.rapidapi.com";
 
-        // Chamada à RapidAPI
-        const result = await new Promise<{ success: boolean; nickname: string; uid: string }>((resolve, reject) => {
-          const options = {
-            method: "GET" as const,
-            hostname: "check-id-game1.p.rapidapi.com",
-            port: null as number | null,
-            path: `/api/game/free-fire-global-2?id=${encodeURIComponent(input.uid)}`,
-            headers: {
-              "x-rapidapi-key": RAPIDAPI_KEY,
-              "x-rapidapi-host": "check-id-game1.p.rapidapi.com",
-              "Content-Type": "application/json",
-            },
-          };
-
-          const req = https.request(options, (res: any) => {
-            const chunks: Buffer[] = [];
-            res.on("data", (chunk: Buffer) => chunks.push(chunk));
-            res.on("end", () => {
-              try {
-                const body = Buffer.concat(chunks).toString();
-                const data = JSON.parse(body);
-
-                // A API retorna algo como { success: true, data: { nickname: "...", id: "..." } }
-                // ou variações — adaptamos para os formatos conhecidos
-                if (data?.data?.nickname || data?.data?.name) {
-                  resolve({
-                    success: true,
-                    nickname: data.data.nickname || data.data.name || "Desconhecido",
-                    uid: input.uid,
-                  });
-                } else if (data?.nickname || data?.name) {
-                  resolve({
-                    success: true,
-                    nickname: data.nickname || data.name || "Desconhecido",
-                    uid: input.uid,
-                  });
-                } else if (data?.error || data?.message) {
-                  resolve({
-                    success: false,
-                    nickname: "",
-                    uid: input.uid,
-                  });
-                } else {
-                  // Tenta extrair qualquer campo que pareça ser o nick
-                  const possibleNick = typeof data === "object"
-                    ? Object.values(data).find((v) => typeof v === "string" && v.length > 0 && v.length < 50)
-                    : null;
-                  resolve({
-                    success: !!possibleNick,
-                    nickname: (possibleNick as string) || "",
-                    uid: input.uid,
-                  });
-                }
-              } catch (e) {
-                reject(new Error("Erro ao processar resposta da API"));
-              }
-            });
-          });
-
-          req.on("error", (e: Error) => reject(new Error(`Erro na requisição: ${e.message}`)));
-          req.setTimeout(10000, () => {
-            req.destroy();
-            reject(new Error("Timeout na verificação do ID"));
-          });
-          req.end();
-        });
-
-        if (!result.success) {
-          throw new Error("ID não encontrado. Verifique se o ID está correto.");
+        if (!RAPIDAPI_KEY) {
+          throw new Error("RAPIDAPI_KEY não configurada no servidor (Render).");
         }
 
-        return {
-          uid: result.uid,
-          nickname: result.nickname,
-          verified: true,
-        };
+        // Função auxiliar para fazer as requisições
+        const callRapid = (path: string) =>
+          new Promise<{ status: number; body: any }>((resolve, reject) => {
+            const req = https.request(
+              {
+                hostname: RAPIDAPI_HOST,
+                path,
+                method: "GET",
+                headers: {
+                  "x-rapidapi-key": RAPIDAPI_KEY,
+                  "x-rapidapi-host": RAPIDAPI_HOST,
+                  "Content-Type": "application/json",
+                },
+              },
+              (res) => {
+                let raw = "";
+                res.on("data", (chunk) => (raw += chunk));
+                res.on("end", () => {
+                  let body: any = {};
+                  try {
+                    body = raw ? JSON.parse(raw) : {};
+                  } catch {
+                    body = { raw };
+                  }
+                  resolve({ status: res.statusCode ?? 0, body });
+                });
+              }
+            );
+
+            req.on("error", reject);
+            
+            // Trava de segurança para evitar requests pendentes infinitamente
+            req.setTimeout(10000, () => {
+              req.destroy();
+              reject(new Error("Timeout na verificação do ID"));
+            });
+            
+            req.end();
+          });
+
+        // Lista de endpoints para tentar caso um falhe
+        const paths = [
+          `/api/game/free-fire?id=${encodeURIComponent(input.uid)}`,
+          `/api/game/free-fire-global?id=${encodeURIComponent(input.uid)}`,
+          `/api/game/freefire?id=${encodeURIComponent(input.uid)}`,
+          `/api/game/free-fire-global-2?id=${encodeURIComponent(input.uid)}`,
+        ];
+
+        let sawRateLimit = false;
+
+        // Tenta buscar o ID iterando pelas rotas da API
+        for (const path of paths) {
+          try {
+            const { status, body } = await callRapid(path);
+            const msg = String(body?.message ?? body?.msg ?? "").toLowerCase();
+
+            if (status === 401) {
+              throw new Error("RAPIDAPI_KEY inválida/expirada no Render.");
+            }
+
+            if (status === 429) {
+              sawRateLimit = true;
+              continue;
+            }
+
+            const nickname =
+              body?.data?.nickname ??
+              body?.data?.username ??
+              body?.result?.nickname ??
+              body?.result?.username ??
+              body?.nickname ??
+              body?.username ??
+              null;
+
+            if (status >= 200 && status < 300 && nickname) {
+              return {
+                ok: true,
+                verified: true,
+                uid: input.uid,
+                nickname,
+                provider: RAPIDAPI_HOST,
+              };
+            }
+
+            if (msg.includes("not found") || msg.includes("não encontrado")) {
+              continue; // Pula para o próximo endpoint da lista
+            }
+          } catch (err: any) {
+            // Se der timeout em uma rota específica, continua tentando as outras
+            if (err.message === "Timeout na verificação do ID") {
+              continue;
+            }
+            throw err;
+          }
+        }
+
+        if (sawRateLimit) {
+          throw new Error("RapidAPI com limite atingido (429). Tenta novamente em 30-60s.");
+        }
+
+        // Se passar por todos os paths e não retornar um nickname, falha
+        throw new Error("ID não encontrado. Verifique se o ID está correto.");
       }),
   }),
   // ========== FIM VERIFICAÇÃO FREE FIRE ==========
-});
 
 export type AppRouter = typeof appRouter;
