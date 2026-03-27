@@ -1962,23 +1962,22 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
         total: sql<number>`COALESCE(sum(${users.affiliateBalance}), 0)`
       }).from(users).where(isNotNull(users.affiliateCode));
 
-      return {
-        totalCommissions: Number(commissions?.total) || 0,
-        pendingWithdrawals: withdrawals?.count || 0,
-        totalAffiliates: affiliatesCount?.count || 0,
-        totalSales: salesCount?.count || 0,
-        totalBalance: Number(balanceSum?.total) || 0,
-      };
-    }),
-  }),
+        return {
+          totalCommissions: Number(commissions?.total) || 0,
+          pendingWithdrawals: withdrawals?.count || 0,
+          totalAffiliates: affiliatesCount?.count || 0,
+          totalSales: salesCount?.count || 0,
+          totalBalance: Number(balanceSum?.total) || 0,
+        };
+      }),
+    }), // Este fecha o sub-router anterior
 
-// ========== VERIFICAÇÃO DE ID FREE FIRE ==========
-export const appRouter = router({
+  // ========== VERIFICAÇÃO DE ID FREE FIRE ==========
+  // ATENÇÃO: Não coloque "export const appRouter" aqui de novo. 
+  // Apenas adicione a chave 'freefire' abaixo:
   freefire: router({
     /**
-     * Verifica um ID de Free Fire usando a RapidAPI (check-id-game1)
-     * Retorna o nickname associado ao ID informado.
-     * Utiliza múltiplos endpoints como fallback em caso de falha.
+     * Verifica um ID de Free Fire usando a RapidAPI
      */
     verifyId: publicProcedure
       .input(
@@ -1995,10 +1994,9 @@ export const appRouter = router({
         const RAPIDAPI_HOST = "check-id-game1.p.rapidapi.com";
 
         if (!RAPIDAPI_KEY) {
-          throw new Error("RAPIDAPI_KEY não configurada no servidor (Render).");
+          throw new Error("RAPIDAPI_KEY não configurada no servidor.");
         }
 
-        // Função auxiliar para fazer as requisições via HTTPS nativo
         const callRapid = (path: string) =>
           new Promise<{ status: number; body: any }>((resolve, reject) => {
             const req = https.request(
@@ -2017,28 +2015,19 @@ export const appRouter = router({
                 res.on("data", (chunk) => (raw += chunk));
                 res.on("end", () => {
                   let body: any = {};
-                  try {
-                    body = raw ? JSON.parse(raw) : {};
-                  } catch {
-                    body = { raw };
-                  }
+                  try { body = raw ? JSON.parse(raw) : {}; } catch { body = { raw }; }
                   resolve({ status: res.statusCode ?? 0, body });
                 });
               }
             );
-
             req.on("error", reject);
-
-            // Timeout de 10s para não travar o servidor
             req.setTimeout(10000, () => {
               req.destroy();
               reject(new Error("Timeout na verificação do ID"));
             });
-
             req.end();
           });
 
-        // Lista de endpoints para tentar (Fallback)
         const paths = [
           `/api/game/free-fire?id=${encodeURIComponent(input.uid)}`,
           `/api/game/free-fire-global?id=${encodeURIComponent(input.uid)}`,
@@ -2051,57 +2040,25 @@ export const appRouter = router({
         for (const path of paths) {
           try {
             const { status, body } = await callRapid(path);
-            const msg = String(body?.message ?? body?.msg ?? "").toLowerCase();
+            if (status === 401) throw new Error("API Key Inválida");
+            if (status === 429) { sawRateLimit = true; continue; }
 
-            if (status === 401) {
-              throw new Error("RAPIDAPI_KEY inválida ou expirada.");
-            }
-
-            if (status === 429) {
-              sawRateLimit = true;
-              continue; 
-            }
-
-            // Mapeamento dinâmico de nicknames baseado nas diferentes respostas da API
             const nickname =
               body?.data?.nickname ??
               body?.data?.username ??
               body?.result?.nickname ??
-              body?.result?.username ??
-              body?.nickname ??
-              body?.username ??
-              null;
+              body?.nickname;
 
             if (status >= 200 && status < 300 && nickname) {
-              return {
-                ok: true,
-                verified: true,
-                uid: input.uid,
-                nickname,
-                provider: RAPIDAPI_HOST,
-              };
+              return { ok: true, verified: true, uid: input.uid, nickname };
             }
-
-            if (msg.includes("not found") || msg.includes("não encontrado")) {
-              continue;
-            }
-          } catch (err: any) {
-            if (err.message === "Timeout na verificação do ID") continue;
-            throw err;
-          }
+          } catch { continue; }
         }
 
-        if (sawRateLimit) {
-          throw new Error("Limite de requisições atingido (429). Tente novamente em instantes.");
-        }
-
-        throw new Error("ID não encontrado. Verifique se o ID está correto.");
+        if (sawRateLimit) throw new Error("Limite de API atingido. Tente em 1 min.");
+        throw new Error("ID não encontrado no Free Fire.");
       }),
   }),
-}); // <--- ESSA CHAVE E PARÊNTESE FECHAM O APPROUTER
-
-// ========== FIM VERIFICAÇÃO FREE FIRE ==========
-
-export type AppRouter = typeof appRouter;
+}); // ESTE FECHA O APPROUTER PRINCIPAL (QUE FOI ABERTO LÁ NO TOPO)
 
 export type AppRouter = typeof appRouter;
