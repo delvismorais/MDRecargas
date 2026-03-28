@@ -1973,11 +1973,12 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
     }), // Este fecha o sub-router anterior
 
   // ========== VERIFICAÇÃO DE ID FREE FIRE ==========
-  // ATENÇÃO: Não coloque "export const appRouter" aqui de novo. 
+  // ATENÇÃO: Não coloque "export const appRouter" aqui de novo.
   // Apenas adicione a chave 'freefire' abaixo:
+
   freefire: router({
     /**
-     * Verifica um ID de Free Fire usando a RapidAPI
+     * Verifica um ID de Free Fire usando a RapidAPI (check-id-game1)
      */
     verifyId: publicProcedure
       .input(
@@ -1989,7 +1990,6 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
         })
       )
       .mutation(async ({ input }) => {
-        const https = await import("https");
         const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY;
         const RAPIDAPI_HOST = "check-id-game1.p.rapidapi.com";
 
@@ -1997,66 +1997,34 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
           throw new Error("RAPIDAPI_KEY não configurada no servidor.");
         }
 
-        const callRapid = (path: string) =>
-          new Promise<{ status: number; body: any }>((resolve, reject) => {
-            const req = https.request(
-              {
-                hostname: RAPIDAPI_HOST,
-                path,
-                method: "GET",
-                headers: {
-                  "x-rapidapi-key": RAPIDAPI_KEY,
-                  "x-rapidapi-host": RAPIDAPI_HOST,
-                  "Content-Type": "application/json",
-                },
-              },
-              (res) => {
-                let raw = "";
-                res.on("data", (chunk) => (raw += chunk));
-                res.on("end", () => {
-                  let body: any = {};
-                  try { body = raw ? JSON.parse(raw) : {}; } catch { body = { raw }; }
-                  resolve({ status: res.statusCode ?? 0, body });
-                });
-              }
-            );
-            req.on("error", reject);
-            req.setTimeout(10000, () => {
-              req.destroy();
-              reject(new Error("Timeout na verificação do ID"));
-            });
-            req.end();
-          });
+        const url = `https://${RAPIDAPI_HOST}/api/game/free-fire-global-2?id=${encodeURIComponent(input.uid)}`;
 
-        const paths = [
-          `/api/game/free-fire?id=${encodeURIComponent(input.uid)}`,
-          `/api/game/free-fire-global?id=${encodeURIComponent(input.uid)}`,
-          `/api/game/freefire?id=${encodeURIComponent(input.uid)}`,
-          `/api/game/free-fire-global-2?id=${encodeURIComponent(input.uid)}`,
-        ];
+        const res = await fetch(url, {
+          method: "GET",
+          headers: {
+            "x-rapidapi-key": RAPIDAPI_KEY,
+            "x-rapidapi-host": RAPIDAPI_HOST,
+            "Content-Type": "application/json",
+          },
+          signal: AbortSignal.timeout(10000),
+        });
 
-        let sawRateLimit = false;
-
-        for (const path of paths) {
-          try {
-            const { status, body } = await callRapid(path);
-            if (status === 401) throw new Error("API Key Inválida");
-            if (status === 429) { sawRateLimit = true; continue; }
-
-            const nickname =
-              body?.data?.nickname ??
-              body?.data?.username ??
-              body?.result?.nickname ??
-              body?.nickname;
-
-            if (status >= 200 && status < 300 && nickname) {
-              return { ok: true, verified: true, uid: input.uid, nickname };
-            }
-          } catch { continue; }
+        if (res.status === 401) {
+          throw new Error("API Key inválida.");
+        }
+        if (res.status === 429) {
+          throw new Error("Limite de API atingido. Tente em 1 min.");
         }
 
-        if (sawRateLimit) throw new Error("Limite de API atingido. Tente em 1 min.");
-        throw new Error("ID não encontrado no Free Fire.");
+        const body = await res.json();
+
+        const nickname = body?.data?.username ?? body?.data?.nickname ?? body?.nickname ?? null;
+
+        if (res.ok && nickname) {
+          return { ok: true, verified: true, uid: input.uid, nickname };
+        }
+
+        throw new Error("ID não encontrado no Free Fire. Verifique se o ID está correto.");
       }),
   }),
 }); // ESTE FECHA O APPROUTER PRINCIPAL (QUE FOI ABERTO LÁ NO TOPO)
