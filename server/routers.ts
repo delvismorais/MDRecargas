@@ -2043,7 +2043,8 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
           console.error("[FreeFire Check Error]:", error);
           throw new Error(error.message || "Erro ao verificar ID do Free Fire.");
         }
+         };
       }),
-  }),
+    }), // Este fecha o sub-router anterior
 
 export type AppRouter = typeof appRouter;
