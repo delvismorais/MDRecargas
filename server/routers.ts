@@ -1991,11 +1991,11 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
         
         try {
           // 1. Faz a requisição para a página do jogador
-          const res = await fetch(`https://www.freefiremania.com.br/perfil/${input.uid}.html`, {
-            method: "GET",
-            headers: { 'User-Agent': UA },
-            signal: AbortSignal.timeout(10000), // Timeout de 10s
-          });
+          const res = await fetch(`https://www.freefiremania.com.br/perfil/${encodeURIComponent(input.uid)}.html`, {
+  method: "GET",
+  headers: { 'User-Agent': UA },
+  signal: AbortSignal.timeout(10000),
+});
 
           if (!res.ok) {
             throw new Error("Não foi possível acessar o servidor de verificação.");
