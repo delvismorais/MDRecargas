@@ -2032,7 +2032,7 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
 
           // Retorna o sucesso e o nickname limpo para o Frontend
           return { 
-            ok: true, 
+            success: true, 
             verified: true, 
             uid: input.uid, 
             nickname,
