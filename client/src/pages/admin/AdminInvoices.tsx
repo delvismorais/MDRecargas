@@ -13,6 +13,15 @@ import { formatPrice } from "@/const";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
+// Mapeamento de status para português
+const STATUS_MAP: Record<string, string> = {
+  completed: "Concluído",
+  pending: "Pendente",
+  processing: "Processado",
+  cancelled: "Cancelado",
+  refunded: "Reembolsado"
+};
+
 export default function AdminInvoices() {
   const [orderNumber, setOrderNumber] = useState("");
   const [orderStatus, setOrderStatus] = useState("completed");
@@ -59,14 +68,14 @@ export default function AdminInvoices() {
   };
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const file = e.target.files?.;
     if (!file) return;
 
     setIsUploading(true);
     try {
       const reader = new FileReader();
       reader.onload = async () => {
-        const base64 = (reader.result as string).split(",")[1];
+        const base64 = (reader.result as string).split(",");
         const { url } = await uploadImageMutation.mutateAsync({
           fileData: base64,
           fileName: file.name,
@@ -123,19 +132,20 @@ export default function AdminInvoices() {
     try {
       const { order, company } = previewData;
       const doc = new jsPDF();
-      const primaryColor = [37, 99, 235];
+      const primaryColor =;
 
+      // Aumentado ligeiramente a altura do cabeçalho para caber o site
       doc.setFillColor(249, 250, 251);
-      doc.rect(0, 0, 210, 45, "F");
+      doc.rect(0, 0, 210, 50, "F");
       
       const logoToUse = companyLogo || company.logo;
       if (logoToUse) {
         try {
           const logoBase64 = await loadImage(logoToUse);
-          doc.addImage(logoBase64, "PNG", 20, 10, 25, 25);
+          doc.addImage(logoBase64, "PNG", 20, 12, 25, 25);
         } catch (e) {
           doc.setFontSize(22);
-          doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+          doc.setTextColor(primaryColor, primaryColor, primaryColor);
           doc.text(company.name, 20, 25);
         }
       }
@@ -147,6 +157,8 @@ export default function AdminInvoices() {
       doc.text(company.email, 50, 25);
       doc.text(company.phone, 50, 30);
       doc.text(company.address, 50, 35);
+      // Inclusão do site da empresa
+      doc.text("Site: https://recargas.morasio.shop", 50, 40);
 
       doc.setFontSize(20);
       doc.setTextColor(31, 41, 55);
@@ -157,17 +169,20 @@ export default function AdminInvoices() {
       doc.setFontSize(10);
       doc.setTextColor(31, 41, 55);
       doc.setFont("helvetica", "bold");
-      doc.text("DADOS DO CLIENTE", 20, 60);
+      doc.text("DADOS DO CLIENTE", 20, 65);
       doc.setFont("helvetica", "normal");
-      doc.text(`Nome: ${order.customerName}`, 20, 67);
-      doc.text(`Telefone: ${order.customerPhone}`, 20, 72);
-      if (order.customerEmail) doc.text(`Email: ${order.customerEmail}`, 20, 77);
+      doc.text(`Nome: ${order.customerName}`, 20, 72);
+      doc.text(`Telefone: ${order.customerPhone}`, 20, 77);
+      if (order.customerEmail) doc.text(`Email: ${order.customerEmail}`, 20, 82);
 
       doc.setFont("helvetica", "bold");
-      doc.text("DETALHES DA FATURA", 130, 60);
+      doc.text("DETALHES DA FATURA", 130, 65);
       doc.setFont("helvetica", "normal");
-      doc.text(`Data: ${new Date(order.createdAt).toLocaleDateString("pt-AO")}`, 130, 67);
-      doc.text(`Estado: ${orderStatus.toUpperCase()}`, 130, 72);
+      doc.text(`Data: ${new Date(order.createdAt).toLocaleDateString("pt-AO")}`, 130, 72);
+      
+      // Tradução do estado na Fatura PDF
+      const estadoTraduzido = STATUS_MAP[orderStatus] || orderStatus;
+      doc.text(`Estado: ${estadoTraduzido.toUpperCase()}`, 130, 77);
 
       const tableData = order.items.map((item: any) => [
         "", 
@@ -179,11 +194,13 @@ export default function AdminInvoices() {
       ]);
 
       autoTable(doc, {
-        startY: 90,
+        startY: 95,
         head: [["", "Produto", "ID Jogador", "Qtd", "Preço Unit.", "Total"]],
         body: tableData,
-        headStyles: { fillColor: primaryColor, textColor: [255, 255, 255] },
+        headStyles: { fillColor: primaryColor, textColor: },
         columnStyles: { 0: { cellWidth: 20 } },
+        // Adicionada altura mínima e alinhamento vertical para evitar sobreposição da imagem
+        bodyStyles: { minCellHeight: 22, valign: 'middle' }, 
       });
 
       const table = (doc as any).lastAutoTable;
@@ -192,17 +209,39 @@ export default function AdminInvoices() {
         if (item.productImage) {
           try {
             const imgData = await loadImage(item.productImage);
-            const cell = table.body[i].cells[0];
-            doc.addImage(imgData, "PNG", cell.x + 2, cell.y + 2, 16, 16);
+            const cell = table.body[i].cells;
+            const imgSize = 16;
+            
+            // Calculo exato para centralizar a imagem dentro da altura da linha atual
+            const imgX = cell.x + 2;
+            const imgY = cell.y + (cell.height - imgSize) / 2;
+            
+            doc.addImage(imgData, "PNG", imgX, imgY, imgSize, imgSize);
           } catch (e) {}
         }
       }
 
+      // Seção de Total
       doc.setFontSize(14);
       doc.setFont("helvetica", "bold");
-      doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+      doc.setTextColor(primaryColor, primaryColor, primaryColor);
       doc.text("TOTAL:", 130, table.finalY + 15);
       doc.text(formatPrice(order.totalAmount), 190, table.finalY + 15, { align: "right" });
+
+      // Instrução de rastreamento do pedido
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(107, 114, 128); // Cinza
+      doc.text("Consulte o estado do seu pedido em:", 20, table.finalY + 30);
+      doc.setTextColor(primaryColor, primaryColor, primaryColor); // Azul (link)
+      doc.text(`https://recargas.morasio.shop/acompanhar-pedido?orderNumber=${order.orderNumber}`, 20, table.finalY + 36);
+
+      // Rodapé com Copyright da MD Recargas
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const pageWidth = doc.internal.pageSize.getWidth();
+      doc.setFontSize(9);
+      doc.setTextColor(150, 150, 150);
+      doc.text("© Fatura Registrada e Processada Pela MD Recargas.", pageWidth / 2, pageHeight - 10, { align: "center" });
 
       doc.save(`Fatura_${order.orderNumber}.pdf`);
       toast.success("Fatura baixada!");
@@ -305,8 +344,10 @@ export default function AdminInvoices() {
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="completed">Concluído</SelectItem>
+                          <SelectItem value="processing">Processado</SelectItem>
                           <SelectItem value="pending">Pendente</SelectItem>
                           <SelectItem value="cancelled">Cancelado</SelectItem>
+                          <SelectItem value="refunded">Reembolsado</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -367,6 +408,7 @@ export default function AdminInvoices() {
                         <div>
                           <h2 className="font-bold text-xl text-blue-600">{previewData.company.name}</h2>
                           <p className="text-xs text-slate-500">NIF: {previewData.company.nif}</p>
+                          <p className="text-xs text-slate-500">Site: https://recargas.morasio.shop</p>
                         </div>
                       </div>
                       <div className="text-right">
@@ -384,7 +426,8 @@ export default function AdminInvoices() {
                       <div>
                         <h4 className="font-bold text-slate-700 mb-2 border-b pb-1 uppercase">Detalhes</h4>
                         <p><strong>Data:</strong> {new Date(previewData.order.createdAt).toLocaleDateString("pt-AO")}</p>
-                        <p><strong>Estado:</strong> <span className="uppercase text-blue-600 font-bold">{orderStatus}</span></p>
+                        {/* Status visual sendo traduzido aqui */}
+                        <p><strong>Estado:</strong> <span className="uppercase text-blue-600 font-bold">{STATUS_MAP[orderStatus] || orderStatus}</span></p>
                       </div>
                     </div>
 
