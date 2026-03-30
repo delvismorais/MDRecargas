@@ -1974,9 +1974,6 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
 
 // ========== VERIFICAÇÃO DE ID FREE FIRE ==========
   freefire: router({
-    /**
-     * Verifica um ID de Free Fire fazendo scraping do Free Fire Mania
-     */
     verifyId: publicProcedure
       .input(
         z.object({
@@ -1987,64 +1984,48 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
         })
       )
       .mutation(async ({ input }) => {
-        const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36';
-        
+        const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY;
+        if (!RAPIDAPI_KEY) {
+          throw new Error("Chave da API não configurada no servidor.");
+        }
+
+        const RAPIDAPI_HOST = "check-id-game1.p.rapidapi.com";
+        const url = `https://${RAPIDAPI_HOST}/api/game/free-fire-global-2?id=${encodeURIComponent(input.uid)}`;
+
         try {
-          // 1. Faz a requisição para a página do jogador
-          const res = await fetch(`https://www.freefiremania.com.br/perfil/${input.uid}.html`, {
+          const res = await fetch(url, {
             method: "GET",
-            headers: { 'User-Agent': UA },
-            signal: AbortSignal.timeout(10000), // Timeout de 10s
+            headers: {
+              "x-rapidapi-key": RAPIDAPI_KEY,
+              "x-rapidapi-host": RAPIDAPI_HOST,
+              "Content-Type": "application/json",
+            },
+            signal: AbortSignal.timeout(10000),
           });
 
           if (!res.ok) {
             throw new Error("Não foi possível acessar o servidor de verificação.");
           }
 
-          // 2. Extrai o HTML da página
-          const html = await res.text();
+          const data = await res.json();
+          const nickname = data?.data?.nickname || data?.nickname || data?.name || "";
 
-          // 3. Usa Regex para pegar o conteúdo do <h1>
-          const match = html.match(/<h1[^>]*>(.*?)<\/h1>/i);
-          const rawNickname = match ? match[1] : '';
-
-          // 4. Função para limpar o texto (baseada no seu exemplo)
-          const cleanText = (text: string) => {
-            if (!text) return '';
-            return text
-              .replace(/<[^>]*>/g, '')
-              .replace(/Perfil do Jogador/gi, '')
-              .replace(/no/gi, '')
-              .replace(/no Free Fire \(FF\)/gi, '')
-              .replace(/Free Fire Mania/gi, '')
-              .replace(/Free Fire/gi, '')
-              .replace(/\s+/g, ' ')
-              .split(',')[0]
-              .trim();
-          };
-
-          const nickname = cleanText(rawNickname);
-
-          // 5. Validação: Se o nick estiver vazio ou indicar erro, o ID não existe
-          if (!nickname || nickname.toLowerCase().includes("erro") || nickname.toLowerCase().includes("não encontrado")) {
+          if (!nickname) {
             throw new Error("ID não encontrado no Free Fire. Verifique se o ID está correto.");
           }
 
-          // Retorna o sucesso e o nickname limpo para o Frontend
-          return { 
-            ok: true, 
-            verified: true, 
-            uid: input.uid, 
+          return {
+            success: true,   // <-- AGORA BATE COM O FRONTEND
+            verified: true,
+            uid: input.uid,
             nickname,
-            source: 'MD Recargas'
+            source: "MD Recargas",
           };
-
         } catch (error: any) {
           console.error("[FreeFire Check Error]:", error);
           throw new Error(error.message || "Erro ao verificar ID do Free Fire.");
         }
-         };
       }),
-    }), // Este fecha o sub-router anterior
+  }),
 
 export type AppRouter = typeof appRouter;
