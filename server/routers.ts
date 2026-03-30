@@ -320,261 +320,180 @@ export const appRouter = router({
         proofUrl: z.string().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
+        const { createOrder, createOrderItem, getOrderByNumber, updatePoints } = await import("./db");
+        const { notifyOwner } = await import("./_core/notification");
+        
+        const orderNumber = `MD${Date.now()}${Math.floor(Math.random() * 1000)}`;
+        
         try {
-          const { createOrder, createOrderItem, getOrderByNumber } = await import("./db");
-          const { notifyOwner } = await import("./_core/notification");
-          
-          // Generate order number
-          const orderNumber = `MD${Date.now()}${Math.floor(Math.random() * 1000)}`;
-          
-          const {
-            customerName,
-            customerEmail,
-            customerPhone,
-            totalAmount,
-            paymentMethod,
-            notes,
-            proofUrl,
-            // Item-specific fields
-            playerId,
-            playerNickname,
-            gameName,
-            productId,
-            productName,
-            productPrice,
-            quantity,
-          } = input;
-
-          const orderData = {
-            orderNumber,
-            userId: ctx.user?.id ?? null,
-            customerName,
-            customerEmail: customerEmail || null,
-            customerPhone,
-            totalAmount,
-            paymentMethod,
-            notes: notes || null,
-            proofUrl: proofUrl || null,
-            status: "pending" as const,
-          };
-
-          await createOrder(orderData);
-
-          const order = await getOrderByNumber(orderNumber);
-          if (!order) throw new Error("Failed to create order");
-
-          await createOrderItem({
-            orderId: order.id,
-            productId,
-            productName,
-            productPrice,
-            quantity,
-            gameName,
-            playerId,
-            playerNickname: playerNickname || null,
-          });
-          
-          // Notify owner
-          const paymentMethodNames: Record<string, string> = {
-            express: "Express",
-            paypay: "PayPay AO",
-            unitel: "Unitel Money",
-            iban_bai: "IBAN Banco Bai",
-            iban_bfa: "IBAN Banco BFA",
-            presencial: "Pagamento Presencial",
-            whatsapp: "WhatsApp",
-          };
-          
-          try {
-            await notifyOwner({
-              title: `Novo Pedido: ${orderNumber}`,
-              content: `Cliente: ${input.customerName}\nJogo: ${input.gameName}\nProduto: ${input.productName}\nPreço: ${(input.totalAmount / 100).toFixed(2)} Kz\nID: ${input.playerId}\nNickname: ${input.playerNickname || "N/A"}\nMétodo de Pagamento: ${paymentMethodNames[input.paymentMethod]}\nTelefone: ${input.customerPhone}`,
-            });
-          } catch (notificationError) {
-            console.error("Erro ao enviar notificação do pedido:", notificationError);
-          }
-          
-          // Notify customer via email if email is provided
-          if (input.customerEmail) {
-            try {
-              const { sendEmail } = await import("./_core/email");
-              sendEmail({
-                to: input.customerEmail,
-                subject: `Pedido Confirmado - ${orderNumber}`,
-                html: `<h1>Olá, ${input.customerName}!</h1><p>Seu pedido <strong>${orderNumber}</strong> foi recebido e está sendo processado.</p><p><strong>Detalhes do Pedido:</strong></p><ul><li>Produto: ${input.productName}</li><li>Jogo: ${input.gameName}</li><li>ID do Jogador: ${input.playerId}</li><li>Valor Total: ${(input.totalAmount / 100).toFixed(2)} Kz</li></ul><p>Você pode acompanhar o status do seu pedido em nosso site.</p><p>Obrigado por comprar na Morásio Digital!</p>`,
-              });
-            } catch (emailError) {
-              console.error("Erro ao enviar email de confirmação:", emailError);
-            }
-          }
-
-          return { success: true, orderNumber };
-        } catch (error) {
-          console.error("Order creation error:", error);
-          return { success: false, error: (error as Error).message };
-        }
-      }),
-
-    createBatch: publicProcedure
-    .input(z.object({
-      customerName: z.string(),
-      customerEmail: z.string().email().optional(),
-      customerPhone: z.string(),
-      totalAmount: z.number().optional(), 
-      paymentMethod: z.enum(["express", "paypay", "unitel", "iban_bai", "iban_bfa", "presencial", "whatsapp"]),
-      notes: z.string().optional(),
-      proofUrl: z.string().optional(),
-      usePoints: z.number().default(0),
-      useAffiliateBalance: z.number().default(0),
-      affiliateCode: z.string().optional(),
-      deliveryAddress: z.string().optional(),
-      deliveryDate: z.string().optional(),
-      items: z.array(z.object({
-        playerId: z.string(),
-        playerNickname: z.string().optional(),
-        gameName: z.string(),
-        productId: z.number(),
-        productName: z.string(),
-        productPrice: z.number(),
-        quantity: z.number().default(1),
-      })),
-    }))
-    .mutation(async ({ input, ctx }) => {
-      const { getDb, createOrder, createOrderItem, getOrderByNumber, updatePoints, updateAffiliateBalance, getUserById } = await import("./db");
-      const { notifyOwner } = await import("./_core/notification");
-      
-      const db = await getDb();
-      if (!db) throw new Error("Database not available");
-
-      const orderNumber = `MD${Date.now()}${Math.floor(Math.random() * 1000)}`;
-      
-      // 1. Cálculo do valor total inicial
-      let totalAmount = input.totalAmount ?? input.items.reduce((acc, item) => acc + item.productPrice * item.quantity, 0);
-      
-      // 2. Aplicação de Pontos
-      const pointsToUse = input.usePoints || 0;
-      if (pointsToUse > 0 && ctx.user?.id) {
-        const discountAmount = pointsToUse * 100; 
-        totalAmount = Math.max(0, totalAmount - discountAmount);
-      }
-
-      // 3. Aplicação de Saldo de Afiliado
-      const affiliateBalanceToUse = input.useAffiliateBalance || 0;
-      if (affiliateBalanceToUse > 0 && ctx.user?.id) {
-        const user = await getUserById(ctx.user.id);
-        if (user && user.affiliateBalance >= affiliateBalanceToUse) {
-          totalAmount = Math.max(0, totalAmount - affiliateBalanceToUse);
-        }
-      }
-
-      try {
-        // EXECUÇÃO DA TRANSAÇÃO NO BANCO
-        await db.transaction(async (tx) => {
-          // Criar o pedido principal
+          // 1. Criar Pedido e Item no Banco
           await createOrder({
             orderNumber,
             userId: ctx.user?.id ?? null,
             customerName: input.customerName,
             customerEmail: input.customerEmail || null,
             customerPhone: input.customerPhone,
-            totalAmount,
+            totalAmount: input.totalAmount,
             paymentMethod: input.paymentMethod,
             notes: input.notes || null,
             proofUrl: input.proofUrl || null,
             status: "pending" as const,
-            affiliateCode: input.affiliateCode || null,
-            deliveryAddress: input.deliveryAddress || null,
-            deliveryDate: (input.deliveryDate && input.deliveryDate.trim() !== "") ? new Date(input.deliveryDate) : null,
-          }, tx);
+          });
 
-          const order = await getOrderByNumber(orderNumber, tx);
-          if (!order) throw new Error("Erro ao gerar o ID do pedido.");
+          const order = await getOrderByNumber(orderNumber);
+          if (!order) throw new Error("Erro ao processar pedido.");
 
-          // Criar os itens do pedido
-          for (const item of input.items) {
-            await createOrderItem({
-              orderId: order.id,
-              productId: item.productId,
-              productName: item.productName,
-              productPrice: item.productPrice,
-              quantity: item.quantity,
-              gameName: item.gameName,
-              playerId: item.playerId,
-              playerNickname: item.playerNickname || null,
-            }, tx);
-          }
+          await createOrderItem({
+            orderId: order.id,
+            productId: input.productId,
+            productName: input.productName,
+            productPrice: input.productPrice,
+            quantity: input.quantity,
+            gameName: input.gameName,
+            playerId: input.playerId,
+            playerNickname: input.playerNickname || null,
+          });
 
-          // Atualizar saldos do usuário após sucesso da criação
-          if (ctx.user?.id) {
-            if (pointsToUse > 0) await updatePoints(ctx.user.id, -pointsToUse);
-            if (affiliateBalanceToUse > 0) await updateAffiliateBalance(ctx.user.id, -affiliateBalanceToUse);
-            
-            // Ganhar novos pontos pela compra
-            if (totalAmount > 0) {
-              const pointsToEarn = Math.floor(totalAmount / 10000); 
+          // 2. Lógica de Pontos: 1 ponto a cada 500 Kz
+          if (ctx.user?.id && input.totalAmount > 0) {
+            // Se totalAmount estiver em cêntimos (ex: 50000 = 500kz), divide por 50000. 
+            // Se estiver em valor inteiro (ex: 500 = 500kz), divide por 500.
+            const pointsToEarn = Math.floor(input.totalAmount / 500); 
+            if (pointsToEarn > 0) {
               await updatePoints(ctx.user.id, pointsToEarn);
             }
           }
-        });
 
-        // 4. NOTIFICAÇÕES (ASSÍNCRONAS - FORA DA TRANSAÇÃO)
-        setImmediate(async () => {
-          try {
-            const paymentMethodNames: Record<string, string> = {
-              express: "Express",
-              paypay: "PayPay AO",
-              unitel: "Unitel Money",
-              iban_bai: "IBAN Banco Bai",
-              iban_bfa: "IBAN Banco BFA",
-              presencial: "Pagamento Presencial",
-              whatsapp: "WhatsApp",
-            };
+          // 3. Notificações Assíncronas
+          setImmediate(async () => {
+            try {
+              const paymentMethodNames: Record<string, string> = {
+                express: "Express", paypay: "PayPay AO", unitel: "Unitel Money",
+                iban_bai: "IBAN Banco Bai", iban_bfa: "IBAN Banco BFA",
+                presencial: "Pagamento Presencial", whatsapp: "WhatsApp",
+              };
 
-            const itemsSummary = input.items.map(item => `- ${item.productName} (x${item.quantity})`).join("\n");
-
-            // Notificar o dono da loja
-            await notifyOwner({
-              type: "new_order",
-              orderNumber,
-              customerName: input.customerName,
-              totalAmount,
-              paymentMethod: paymentMethodNames[input.paymentMethod] || input.paymentMethod,
-            });
-
-            // Enviar e-mail ao cliente se existir
-            if (input.customerEmail) {
-              const { sendEmail } = await import("./_core/email");
-              await sendEmail({
-                to: input.customerEmail,
-                subject: `Pedido Recebido - ${orderNumber}`,
-                html: `<h1>Olá, ${input.customerName}!</h1>
-                       <p>Seu pedido <strong>${orderNumber}</strong> foi recebido.</p>
-                       <p><strong>Itens:</strong><br>${itemsSummary.replace(/\n/g, '<br>')}</p>
-                       <p>Valor Total: ${(totalAmount).toLocaleString()} Kz</p>`,
+              await notifyOwner({
+                type: "new_order",
+                orderNumber,
+                customerName: input.customerName,
+                totalAmount: input.totalAmount,
+                paymentMethod: paymentMethodNames[input.paymentMethod] || input.paymentMethod,
               });
+
+              if (input.customerEmail) {
+                const { sendEmail } = await import("./_core/email");
+                await sendEmail({
+                  to: input.customerEmail,
+                  subject: `Pedido Confirmado - ${orderNumber}`,
+                  html: `<h1>Olá, ${input.customerName}!</h1><p>Seu pedido de <strong>${input.productName}</strong> foi recebido.</p>`,
+                });
+              }
+            } catch (e) {
+              console.error("Erro em segundo plano:", e);
             }
-          } catch (err) {
-            console.error("Erro nas notificações em segundo plano:", err);
-          }
-        });
+          });
 
-        return {
-          success: true,
-          orderNumber,
-        };
+          return { success: true, orderNumber };
+        } catch (error: any) {
+          console.error("Order creation error:", error);
+          throw new Error(error.message || "Erro ao criar pedido.");
+        }
+      }),
 
-      } catch (error: any) {
-        console.error("Erro na criação do pedido batch:", error);
-        throw new Error(error.message || "Erro ao processar o pedido.");
-      }
-    }),
+    createBatch: publicProcedure
+      .input(z.object({
+        customerName: z.string(),
+        customerEmail: z.string().email().optional(),
+        customerPhone: z.string(),
+        totalAmount: z.number().optional(), 
+        paymentMethod: z.enum(["express", "paypay", "unitel", "iban_bai", "iban_bfa", "presencial", "whatsapp"]),
+        notes: z.string().optional(),
+        proofUrl: z.string().optional(),
+        usePoints: z.number().default(0),
+        useAffiliateBalance: z.number().default(0),
+        affiliateCode: z.string().optional(),
+        deliveryAddress: z.string().optional(),
+        deliveryDate: z.string().optional(),
+        items: z.array(z.object({
+          playerId: z.string(),
+          playerNickname: z.string().optional(),
+          gameName: z.string(),
+          productId: z.number(),
+          productName: z.string(),
+          productPrice: z.number(),
+          quantity: z.number().default(1),
+        })),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const { getDb, createOrder, createOrderItem, getOrderByNumber, updatePoints, updateAffiliateBalance, getUserById } = await import("./db");
+        const { notifyOwner } = await import("./_core/notification");
+        
+        const db = await getDb();
+        if (!db) throw new Error("Database not available");
 
-  getByNumber: publicProcedure
-    .input(z.string())
-    .query(async ({ input }) => {
-      const { getOrderByNumberWithItems } = await import("./db");
-      return getOrderByNumberWithItems(input);
-    }),
+        const orderNumber = `MD${Date.now()}${Math.floor(Math.random() * 1000)}`;
+        let totalAmount = input.totalAmount ?? input.items.reduce((acc, item) => acc + item.productPrice * item.quantity, 0);
+        
+        try {
+          await db.transaction(async (tx) => {
+            // Desconto de Pontos
+            if (input.usePoints > 0 && ctx.user?.id) {
+              const discountAmount = input.usePoints * 100; 
+              totalAmount = Math.max(0, totalAmount - discountAmount);
+              await updatePoints(ctx.user.id, -input.usePoints, tx);
+            }
+
+            // Desconto de Saldo de Afiliado
+            if (input.useAffiliateBalance > 0 && ctx.user?.id) {
+              await updateAffiliateBalance(ctx.user.id, -input.useAffiliateBalance, tx);
+              totalAmount = Math.max(0, totalAmount - input.useAffiliateBalance);
+            }
+
+            await createOrder({
+              orderNumber,
+              userId: ctx.user?.id ?? null,
+              customerName: input.customerName,
+              customerEmail: input.customerEmail || null,
+              customerPhone: input.customerPhone,
+              totalAmount,
+              paymentMethod: input.paymentMethod,
+              notes: input.notes || null,
+              proofUrl: input.proofUrl || null,
+              status: "pending" as const,
+            }, tx);
+
+            const order = await getOrderByNumber(orderNumber, tx);
+            if (!order) throw new Error("Erro na transação.");
+
+            for (const item of input.items) {
+              await createOrderItem({
+                orderId: order.id,
+                ...item,
+                playerNickname: item.playerNickname || null,
+              }, tx);
+            }
+
+            // Ganho de Novos Pontos: 1 ponto a cada 500 Kz
+            if (ctx.user?.id && totalAmount > 0) {
+              const pointsToEarn = Math.floor(totalAmount / 500);
+              if (pointsToEarn > 0) await updatePoints(ctx.user.id, pointsToEarn, tx);
+            }
+          });
+
+          return { success: true, orderNumber };
+        } catch (error: any) {
+          throw new Error(error.message || "Erro no pedido em lote.");
+        }
+      }),
+
+    getByNumber: publicProcedure
+      .input(z.string())
+      .query(async ({ input }) => {
+        const { getOrderByNumberWithItems } = await import("./db");
+        return getOrderByNumberWithItems(input);
+      }),
+  }),
 
   admin: router({
     // Products management
