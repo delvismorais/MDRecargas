@@ -448,6 +448,7 @@ export const appRouter = router({
 
         const orderNumber = `MD${Date.now()}${Math.floor(Math.random() * 1000)}`;
         
+        // Lógica de Preço: Prioriza o total enviado pelo frontend (com frete)
         let totalAmount = input.totalAmount ?? input.items.reduce((acc, item) => acc + item.productPrice * item.quantity, 0);
         
         const pointsToUse = input.usePoints || 0;
@@ -506,7 +507,7 @@ export const appRouter = router({
             }
           });
 
-          // Notificações assíncronas dentro da mutation (não bloqueiam a resposta ao usuário)
+          // O setImmediate DEVE ficar dentro da mutation para acessar orderNumber e input
           setImmediate(async () => {
             try {
               const paymentMethodNames: Record<string, string> = {
@@ -518,6 +519,29 @@ export const appRouter = router({
                 presencial: "Pagamento Presencial",
                 whatsapp: "WhatsApp",
               };
+
+              await notifyOwner({
+                type: "new_order",
+                orderNumber,
+                customerName: input.customerName,
+                totalAmount,
+                paymentMethod: paymentMethodNames[input.paymentMethod] || input.paymentMethod,
+              });
+            } catch (e) {
+              console.error("Erro ao notificar em segundo plano:", e);
+            }
+          });
+
+          return {
+            success: true,
+            orderNumber,
+          };
+
+        } catch (error: any) {
+          console.error("Erro na criação do pedido batch:", error);
+          throw new Error(error.message || "Erro ao processar o pedido.");
+        }
+      }), // Fecha a mutation corretamente aqui!
 
               await notifyOwner({
                 type: "new_order",
