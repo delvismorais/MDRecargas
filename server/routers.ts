@@ -1973,60 +1973,60 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
     }), // Este fecha o sub-router anterior
 
 // ========== VERIFICAÇÃO DE ID FREE FIRE ==========
-  freefire: router({
-    verifyId: publicProcedure
-      .input(
-        z.object({
-          uid: z
-            .string()
-            .min(1, "ID é obrigatório")
-            .regex(/^\d+$/, "ID deve conter apenas números"),
-        })
-      )
-      .mutation(async ({ input }) => {
-        const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY;
-        if (!RAPIDAPI_KEY) {
-          throw new Error("Chave da API não configurada no servidor.");
-        }
-
-        const RAPIDAPI_HOST = "check-id-game1.p.rapidapi.com";
-        const url = `https://${RAPIDAPI_HOST}/api/game/free-fire-global-2?id=${encodeURIComponent(input.uid)}`;
-
-        try {
-          const res = await fetch(url, {
-            method: "GET",
-            headers: {
-              "x-rapidapi-key": RAPIDAPI_KEY,
-              "x-rapidapi-host": RAPIDAPI_HOST,
-              "Content-Type": "application/json",
-            },
-            signal: AbortSignal.timeout(10000),
-          });
-
-          if (!res.ok) {
-            throw new Error("Não foi possível acessar o servidor de verificação.");
+    freefire: router({
+      verifyId: publicProcedure
+        .input(
+          z.object({
+            uid: z
+              .string()
+              .min(1, "ID é obrigatório")
+              .regex(/^\d+$/, "ID deve conter apenas números"),
+          })
+        )
+        .mutation(async ({ input }) => {
+          const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY;
+          if (!RAPIDAPI_KEY) {
+            throw new Error("Chave da API não configurada no servidor.");
           }
 
-          const data = await res.json();
-          const nickname = data?.data?.nickname || data?.nickname || data?.name || "";
+          const RAPIDAPI_HOST = "check-id-game1.p.rapidapi.com";
+          const url = `https://${RAPIDAPI_HOST}/api/game/free-fire-global-2?id=${encodeURIComponent(input.uid)}`;
 
-          if (!nickname) {
-            throw new Error("ID não encontrado no Free Fire. Verifique se o ID está correto.");
+          try {
+            const res = await fetch(url, {
+              method: "GET",
+              headers: {
+                "x-rapidapi-key": RAPIDAPI_KEY,
+                "x-rapidapi-host": RAPIDAPI_HOST,
+                "Content-Type": "application/json",
+              },
+              signal: AbortSignal.timeout(10000),
+            });
+
+            if (!res.ok) {
+              throw new Error("Não foi possível acessar o servidor de verificação.");
+            }
+
+            const data = await res.json();
+            const nickname = data?.data?.nickname || data?.nickname || data?.name || "";
+
+            if (!nickname) {
+              throw new Error("ID não encontrado no Free Fire. Verifique se o ID está correto.");
+            }
+
+            return {
+              success: true,   // <-- AGORA BATE COM O FRONTEND
+              verified: true,
+              uid: input.uid,
+              nickname,
+              source: "MD Recargas",
+            };
+          } catch (error: any) {
+            console.error("[FreeFire Check Error]:", error);
+            throw new Error(error.message || "Erro ao verificar ID do Free Fire.");
           }
+        }),
+    }), // Fecha o router do freefire
+}); // <--- ESSA É A LINHA QUE FALTAVA! (Fecha o appRouter principal)
 
-          return {
-            success: true,   // <-- AGORA BATE COM O FRONTEND
-            verified: true,
-            uid: input.uid,
-            nickname,
-            source: "MD Recargas",
-          };
-        } catch (error: any) {
-          console.error("[FreeFire Check Error]:", error);
-          throw new Error(error.message || "Erro ao verificar ID do Free Fire.");
-        };
-      }),
-    }), // Este fecha router
-
-type _AppRouter = typeof appRouter;
-export { _AppRouter as AppRouter };
+export type AppRouter = typeof appRouter;
