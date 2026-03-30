@@ -420,7 +420,6 @@ export const appRouter = router({
         customerName: z.string(),
         customerEmail: z.string().email().optional(),
         customerPhone: z.string(),
-        // Adicionado totalAmount no input para receber o valor exato do frontend (com fretes/taxas)
         totalAmount: z.number().optional(), 
         paymentMethod: z.enum(["express", "paypay", "unitel", "iban_bai", "iban_bfa", "presencial", "whatsapp"]),
         notes: z.string().optional(),
@@ -449,17 +448,12 @@ export const appRouter = router({
 
         const orderNumber = `MD${Date.now()}${Math.floor(Math.random() * 1000)}`;
         
-        // Lógica de Preço: Prioriza o total enviado pelo frontend (que já tem frete) 
-        // ou recalcula se o frontend não enviar (fallback).
         let totalAmount = input.totalAmount ?? input.items.reduce((acc, item) => acc + item.productPrice * item.quantity, 0);
         
         const pointsToUse = input.usePoints || 0;
         if (pointsToUse > 0 && ctx.user?.id) {
-          // 1 ponto = 1 Kz (Preços em centavos: 100 centavos = 1 Kz)
           const discountAmount = pointsToUse * 100; 
           totalAmount = Math.max(0, totalAmount - discountAmount);
-          
-          // Deduzir pontos do usuário
           await updatePoints(ctx.user.id, -pointsToUse);
         }
 
@@ -473,7 +467,6 @@ export const appRouter = router({
         }
 
         try {
-          // Executar transação do banco de dados
           await db.transaction(async (tx) => {
             await createOrder({
               orderNumber,
@@ -507,24 +500,36 @@ export const appRouter = router({
               }, tx);
             }
 
-            // Acumular pontos (Ex: 1 ponto a cada 100 Kz pagos)
             if (ctx.user?.id && totalAmount > 0) {
               const pointsToEarn = Math.floor(totalAmount / 10000); 
               await updatePoints(ctx.user.id, pointsToEarn);
             }
           });
 
-          // Notificação opcional ao dono (fora da transação para não travar o banco)
-          try {
-            await notifyOwner({
-              type: "new_order",
-              orderNumber,
-              customerName: input.customerName,
-              totalAmount,
-            });
-          } catch (e) {
-            console.error("Erro ao notificar proprietário:", e);
-          }
+          // Notificações assíncronas dentro da mutation (não bloqueiam a resposta ao usuário)
+          setImmediate(async () => {
+            try {
+              const paymentMethodNames: Record<string, string> = {
+                express: "Express",
+                paypay: "PayPay AO",
+                unitel: "Unitel Money",
+                iban_bai: "IBAN Banco Bai",
+                iban_bfa: "IBAN Banco BFA",
+                presencial: "Pagamento Presencial",
+                whatsapp: "WhatsApp",
+              };
+
+              await notifyOwner({
+                type: "new_order",
+                orderNumber,
+                customerName: input.customerName,
+                totalAmount,
+                paymentMethod: paymentMethodNames[input.paymentMethod] || input.paymentMethod,
+              });
+            } catch (e) {
+              console.error("Erro em segundo plano ao notificar:", e);
+            }
+          });
 
           return {
             success: true,
@@ -535,20 +540,8 @@ export const appRouter = router({
           console.error("Erro na criação do pedido batch:", error);
           throw new Error(error.message || "Erro ao processar o pedido.");
         }
-         }), // Fecha a mutation corretamente
-
-          // Notificações assíncronas (não bloqueiam a resposta)
-          setImmediate(async () => {
-            const paymentMethodNames: Record<string, string> = {
-            express: "Express",
-            paypay: "PayPay AO",
-            unitel: "Unitel Money",
-            iban_bai: "IBAN Banco Bai",
-            iban_bfa: "IBAN Banco BFA",
-            presencial: "Pagamento Presencial",
-            whatsapp: "WhatsApp",
-          };
-
+      }), // Fecha a mutation corretamente
+	  
           const itemsSummary = input.items.map(item => `- ${item.productName} (x${item.quantity}) - ${item.gameName}`).join("\n");
 
           try {
