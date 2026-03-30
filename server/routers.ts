@@ -535,7 +535,7 @@ export const appRouter = router({
           console.error("Erro na criação do pedido batch:", error);
           throw new Error(error.message || "Erro ao processar o pedido.");
         }
-          });
+         }), // Fecha a mutation corretamente
 
           // Notificações assíncronas (não bloqueiam a resposta)
           setImmediate(async () => {
