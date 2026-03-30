@@ -2028,4 +2028,5 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
       }),
     }), // Este fecha router
 
-export type AppRouter = typeof appRouter;
+type _AppRouter = typeof appRouter;
+export { _AppRouter as AppRouter };
