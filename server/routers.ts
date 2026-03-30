@@ -1973,92 +1973,61 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
     }), // Este fecha o sub-router anterior
 
 // ========== VERIFICAÇÃO DE ID FREE FIRE ==========
-  freefire: router({
-    /**
-     * Verifica um ID de Free Fire fazendo scraping do Free Fire Mania
-     */
-    verifyId: publicProcedure
-      .input(
-        z.object({
-          uid: z
-            .string()
-            .min(1, "ID é obrigatório")
-            .regex(/^\d+$/, "ID deve conter apenas números"),
-        })
-      )
-      .mutation(async ({ input }) => {
-        // Headers mais completos para tentar evitar o bloqueio automático
-        const headers = {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
-          'Accept-Language': 'pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7',
-          'Cache-Control': 'no-cache',
-          'Pragma': 'no-cache',
-        };
-        
-        try {
-          const url = `https://www.freefiremania.com.br/perfil/${encodeURIComponent(input.uid)}.html`;
-          
-          const res = await fetch(url, {
-            method: "GET",
-            headers: headers,
-            signal: AbortSignal.timeout(15000), // Aumentado para 15s pois scraping pode ser lento
-          });
+freefire: router({
+  verifyId: publicProcedure
+    .input(
+      z.object({
+        uid: z
+          .string()
+          .min(1, "ID é obrigatório")
+          .regex(/^\d+$/, "ID deve conter apenas números"),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY;
+      if (!RAPIDAPI_KEY) {
+        throw new Error("Chave da API não configurada no servidor.");
+      }
 
-          // Se for 404, o ID provavelmente não existe no banco deles
-          if (res.status === 404) {
-            throw new Error("ID não encontrado na base de dados do Free Fire.");
-          }
+      const RAPIDAPI_HOST = "check-id-game1.p.rapidapi.com";
+      const url = `https://${RAPIDAPI_HOST}/api/game/free-fire-global-2?id=${encodeURIComponent(input.uid)}`;
 
-          if (!res.ok) {
-            // Log detalhado no console do Render para você debugar
-            console.error(`[FF Mania Error] Status: ${res.status} para o ID: ${input.uid}`);
-            throw new Error("O servidor de consulta está instável. Tente novamente em instantes.");
-          }
+      try {
+        const res = await fetch(url, {
+          method: "GET",
+          headers: {
+            "x-rapidapi-key": RAPIDAPI_KEY,
+            "x-rapidapi-host": RAPIDAPI_HOST,
+            "Content-Type": "application/json",
+          },
+          signal: AbortSignal.timeout(10000),
+        });
 
-          const html = await res.text();
-
-          // Regex melhorada para capturar o H1 ignorando espaços e quebras de linha
-          const match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
-          const rawNickname = match ? match[1] : '';
-
-          const cleanText = (text: string) => {
-            if (!text) return '';
-            return text
-              .replace(/<[^>]*>/g, '') // Remove tags HTML
-              .replace(/Perfil do Jogador|no Free Fire \(FF\)|Free Fire Mania|Free Fire|no/gi, '')
-              .replace(/\s+/g, ' ') // Normaliza espaços
-              .split(',')[0]
-              .trim();
-          };
-
-          const nickname = cleanText(rawNickname);
-
-          // Se o H1 existir mas o nick limpo for vazio ou o padrão de erro do site
-          if (!nickname || nickname.toLowerCase().includes("erro") || nickname.length < 2) {
-            throw new Error("Não foi possível localizar o apelido para este ID.");
-          }
-
-          return { 
-            success: true, 
-            verified: true, 
-            uid: input.uid, 
-            nickname,
-            source: 'MD Recargas'
-          };
-
-        } catch (error: any) {
-          console.error("[FreeFire Check Error]:", error);
-          
-          // Se for timeout
-          if (error.name === 'TimeoutError' || error.message.includes('timeout')) {
-            throw new Error("A verificação demorou muito. Tente novamente.");
-          }
-
-          throw new Error(error.message || "Erro ao verificar ID do Free Fire.");
+        if (!res.ok) {
+          throw new Error("Não foi possível acessar o servidor de verificação.");
         }
-      }),
-    }), // Fecha o router do freefire
-}); // <--- ESSA É A LINHA QUE FALTAVA! (Fecha o appRouter principal)
+
+        const data = await res.json();
+        // Fallbacks para garantir que pegamos o apelido independente da estrutura do JSON
+        const nickname = data?.data?.nickname || data?.nickname || data?.name || "";
+
+        if (!nickname) {
+          throw new Error("ID não encontrado no Free Fire. Verifique se o ID está correto.");
+        }
+
+        return {
+          success: true,
+          verified: true,
+          uid: input.uid,
+          nickname,
+          source: "MD Recargas",
+        };
+      } catch (error: any) {
+        console.error("[FreeFire Check Error]:", error);
+        throw new Error(error.message || "Erro ao verificar ID do Free Fire.");
+      }
+    }),
+}), // Fecha o router do freefire
+}); // Fecha o appRouter principal
 
 export type AppRouter = typeof appRouter;
