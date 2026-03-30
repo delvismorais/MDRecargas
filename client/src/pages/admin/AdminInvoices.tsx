@@ -68,14 +68,14 @@ export default function AdminInvoices() {
   };
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.;
+    const file = e.target.files?.; // Corrigido aqui
     if (!file) return;
 
     setIsUploading(true);
     try {
       const reader = new FileReader();
       reader.onload = async () => {
-        const base64 = (reader.result as string).split(",");
+        const base64 = (reader.result as string).split(","); // Corrigido para pegar apenas a string base64
         const { url } = await uploadImageMutation.mutateAsync({
           fileData: base64,
           fileName: file.name,
@@ -90,7 +90,6 @@ export default function AdminInvoices() {
         setCompanyLogo(url);
         toast.success("Logotipo da empresa atualizado!");
         
-        // If we already have preview data, update it too
         if (previewData) {
           setPreviewData({
             ...previewData,
@@ -132,9 +131,8 @@ export default function AdminInvoices() {
     try {
       const { order, company } = previewData;
       const doc = new jsPDF();
-      const primaryColor =;
+      const primaryColor =; // Azul (RGB)
 
-      // Aumentado ligeiramente a altura do cabeçalho para caber o site
       doc.setFillColor(249, 250, 251);
       doc.rect(0, 0, 210, 50, "F");
       
@@ -157,7 +155,6 @@ export default function AdminInvoices() {
       doc.text(company.email, 50, 25);
       doc.text(company.phone, 50, 30);
       doc.text(company.address, 50, 35);
-      // Inclusão do site da empresa
       doc.text("Site: https://recargas.morasio.shop", 50, 40);
 
       doc.setFontSize(20);
@@ -180,14 +177,13 @@ export default function AdminInvoices() {
       doc.setFont("helvetica", "normal");
       doc.text(`Data: ${new Date(order.createdAt).toLocaleDateString("pt-AO")}`, 130, 72);
       
-      // Tradução do estado na Fatura PDF
       const estadoTraduzido = STATUS_MAP[orderStatus] || orderStatus;
       doc.text(`Estado: ${estadoTraduzido.toUpperCase()}`, 130, 77);
 
       const tableData = order.items.map((item: any) => [
         "", 
         `${item.productName}\n${item.gameName}`,
-        item.playerId,
+        item.playerId || "N/A",
         item.quantity,
         formatPrice(item.productPrice),
         formatPrice(item.productPrice * item.quantity)
@@ -197,9 +193,8 @@ export default function AdminInvoices() {
         startY: 95,
         head: [["", "Produto", "ID Jogador", "Qtd", "Preço Unit.", "Total"]],
         body: tableData,
-        headStyles: { fillColor: primaryColor, textColor: },
+        headStyles: { fillColor: primaryColor as any, textColor: },
         columnStyles: { 0: { cellWidth: 20 } },
-        // Adicionada altura mínima e alinhamento vertical para evitar sobreposição da imagem
         bodyStyles: { minCellHeight: 22, valign: 'middle' }, 
       });
 
@@ -211,32 +206,26 @@ export default function AdminInvoices() {
             const imgData = await loadImage(item.productImage);
             const cell = table.body[i].cells;
             const imgSize = 16;
-            
-            // Calculo exato para centralizar a imagem dentro da altura da linha atual
             const imgX = cell.x + 2;
             const imgY = cell.y + (cell.height - imgSize) / 2;
-            
             doc.addImage(imgData, "PNG", imgX, imgY, imgSize, imgSize);
           } catch (e) {}
         }
       }
 
-      // Seção de Total
       doc.setFontSize(14);
       doc.setFont("helvetica", "bold");
       doc.setTextColor(primaryColor, primaryColor, primaryColor);
       doc.text("TOTAL:", 130, table.finalY + 15);
       doc.text(formatPrice(order.totalAmount), 190, table.finalY + 15, { align: "right" });
 
-      // Instrução de rastreamento do pedido
       doc.setFontSize(10);
       doc.setFont("helvetica", "normal");
-      doc.setTextColor(107, 114, 128); // Cinza
+      doc.setTextColor(107, 114, 128);
       doc.text("Consulte o estado do seu pedido em:", 20, table.finalY + 30);
-      doc.setTextColor(primaryColor, primaryColor, primaryColor); // Azul (link)
+      doc.setTextColor(primaryColor, primaryColor, primaryColor);
       doc.text(`https://recargas.morasio.shop/acompanhar-pedido?orderNumber=${order.orderNumber}`, 20, table.finalY + 36);
 
-      // Rodapé com Copyright da MD Recargas
       const pageHeight = doc.internal.pageSize.getHeight();
       const pageWidth = doc.internal.pageSize.getWidth();
       doc.setFontSize(9);
@@ -246,6 +235,7 @@ export default function AdminInvoices() {
       doc.save(`Fatura_${order.orderNumber}.pdf`);
       toast.success("Fatura baixada!");
     } catch (error) {
+      console.error(error);
       toast.error("Erro ao gerar PDF.");
     } finally {
       setIsGenerating(false);
@@ -289,7 +279,6 @@ export default function AdminInvoices() {
         </div>
 
         <div className="grid lg:grid-cols-12 gap-6">
-          {/* Painel de Controle */}
           <div className="lg:col-span-4 space-y-6">
             <Card>
               <CardHeader>
@@ -310,7 +299,6 @@ export default function AdminInvoices() {
                     </label>
                   </div>
                   {isUploading && <p className="text-xs text-blue-600 flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> Carregando logo...</p>}
-                  {!companyLogo && <p className="text-xs text-slate-500">Nenhum logotipo configurado</p>}
                 </div>
               </CardContent>
             </Card>
@@ -381,7 +369,6 @@ export default function AdminInvoices() {
             </Card>
           </div>
 
-          {/* Pré-visualização */}
           <div className="lg:col-span-8">
             <Card className="min-h-[600px] flex flex-col">
               <CardHeader className="border-b bg-slate-50/50">
@@ -426,7 +413,6 @@ export default function AdminInvoices() {
                       <div>
                         <h4 className="font-bold text-slate-700 mb-2 border-b pb-1 uppercase">Detalhes</h4>
                         <p><strong>Data:</strong> {new Date(previewData.order.createdAt).toLocaleDateString("pt-AO")}</p>
-                        {/* Status visual sendo traduzido aqui */}
                         <p><strong>Estado:</strong> <span className="uppercase text-blue-600 font-bold">{STATUS_MAP[orderStatus] || orderStatus}</span></p>
                       </div>
                     </div>
