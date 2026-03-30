@@ -1987,50 +1987,58 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
         })
       )
       .mutation(async ({ input }) => {
-        const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36';
+        // Headers mais completos para tentar evitar o bloqueio automático
+        const headers = {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
+          'Accept-Language': 'pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7',
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache',
+        };
         
         try {
-          // 1. Faz a requisição para a página do jogador
-          const res = await fetch(`https://www.freefiremania.com.br/perfil/${encodeURIComponent(input.uid)}.html`, {
-  method: "GET",
-  headers: { 'User-Agent': UA },
-  signal: AbortSignal.timeout(10000),
-});
+          const url = `https://www.freefiremania.com.br/perfil/${encodeURIComponent(input.uid)}.html`;
+          
+          const res = await fetch(url, {
+            method: "GET",
+            headers: headers,
+            signal: AbortSignal.timeout(15000), // Aumentado para 15s pois scraping pode ser lento
+          });
 
-          if (!res.ok) {
-            throw new Error("Não foi possível acessar o servidor de verificação.");
+          // Se for 404, o ID provavelmente não existe no banco deles
+          if (res.status === 404) {
+            throw new Error("ID não encontrado na base de dados do Free Fire.");
           }
 
-          // 2. Extrai o HTML da página
+          if (!res.ok) {
+            // Log detalhado no console do Render para você debugar
+            console.error(`[FF Mania Error] Status: ${res.status} para o ID: ${input.uid}`);
+            throw new Error("O servidor de consulta está instável. Tente novamente em instantes.");
+          }
+
           const html = await res.text();
 
-          // 3. Usa Regex para pegar o conteúdo do <h1>
-          const match = html.match(/<h1[^>]*>(.*?)<\/h1>/i);
+          // Regex melhorada para capturar o H1 ignorando espaços e quebras de linha
+          const match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
           const rawNickname = match ? match[1] : '';
 
-          // 4. Função para limpar o texto (baseada no seu exemplo)
           const cleanText = (text: string) => {
             if (!text) return '';
             return text
-              .replace(/<[^>]*>/g, '')
-              .replace(/Perfil do Jogador/gi, '')
-              .replace(/no/gi, '')
-              .replace(/no Free Fire \(FF\)/gi, '')
-              .replace(/Free Fire Mania/gi, '')
-              .replace(/Free Fire/gi, '')
-              .replace(/\s+/g, ' ')
+              .replace(/<[^>]*>/g, '') // Remove tags HTML
+              .replace(/Perfil do Jogador|no Free Fire \(FF\)|Free Fire Mania|Free Fire|no/gi, '')
+              .replace(/\s+/g, ' ') // Normaliza espaços
               .split(',')[0]
               .trim();
           };
 
           const nickname = cleanText(rawNickname);
 
-          // 5. Validação: Se o nick estiver vazio ou indicar erro, o ID não existe
-          if (!nickname || nickname.toLowerCase().includes("erro") || nickname.toLowerCase().includes("não encontrado")) {
-            throw new Error("ID não encontrado no Free Fire. Verifique se o ID está correto.");
+          // Se o H1 existir mas o nick limpo for vazio ou o padrão de erro do site
+          if (!nickname || nickname.toLowerCase().includes("erro") || nickname.length < 2) {
+            throw new Error("Não foi possível localizar o apelido para este ID.");
           }
 
-          // Retorna o sucesso e o nickname limpo para o Frontend
           return { 
             success: true, 
             verified: true, 
@@ -2041,9 +2049,15 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
 
         } catch (error: any) {
           console.error("[FreeFire Check Error]:", error);
-          throw new Error(error.message || "Erro ao verificar ID do Free Fire.");
+          
+          // Se for timeout
+          if (error.name === 'TimeoutError' || error.message.includes('timeout')) {
+            throw new Error("A verificação demorou muito. Tente novamente.");
           }
-        }),
+
+          throw new Error(error.message || "Erro ao verificar ID do Free Fire.");
+        }
+      }),
     }), // Fecha o router do freefire
 }); // <--- ESSA É A LINHA QUE FALTAVA! (Fecha o appRouter principal)
 
