@@ -420,6 +420,8 @@ export const appRouter = router({
         customerName: z.string(),
         customerEmail: z.string().email().optional(),
         customerPhone: z.string(),
+        // Adicionado totalAmount no input para receber o valor exato do frontend (com fretes/taxas)
+        totalAmount: z.number().optional(), 
         paymentMethod: z.enum(["express", "paypay", "unitel", "iban_bai", "iban_bfa", "presencial", "whatsapp"]),
         notes: z.string().optional(),
         proofUrl: z.string().optional(),
@@ -427,7 +429,7 @@ export const appRouter = router({
         useAffiliateBalance: z.number().default(0),
         affiliateCode: z.string().optional(),
         deliveryAddress: z.string().optional(),
-        deliveryDate: z.string().optional(), // Novo campo para resgate de pontos
+        deliveryDate: z.string().optional(),
         items: z.array(z.object({
           playerId: z.string(),
           playerNickname: z.string().optional(),
@@ -439,39 +441,41 @@ export const appRouter = router({
         })),
       }))
       .mutation(async ({ input, ctx }) => {
-        const { getDb, createOrder, createOrderItem, getOrderByNumber } = await import("./db");
+        const { getDb, createOrder, createOrderItem, getOrderByNumber, updatePoints, updateAffiliateBalance, getUserById } = await import("./db");
         const { notifyOwner } = await import("./_core/notification");
+        
         const db = await getDb();
         if (!db) throw new Error("Database not available");
 
         const orderNumber = `MD${Date.now()}${Math.floor(Math.random() * 1000)}`;
-        let totalAmount = input.items.reduce((acc, item) => acc + item.productPrice * item.quantity, 0);
-        const pointsToUse = input.usePoints || 0;
         
+        // Lógica de Preço: Prioriza o total enviado pelo frontend (que já tem frete) 
+        // ou recalcula se o frontend não enviar (fallback).
+        let totalAmount = input.totalAmount ?? input.items.reduce((acc, item) => acc + item.productPrice * item.quantity, 0);
+        
+        const pointsToUse = input.usePoints || 0;
         if (pointsToUse > 0 && ctx.user?.id) {
-          // 1 ponto = 1 Kz (assumindo que o preço é em centavos, 100 pontos = 1 Kz)
+          // 1 ponto = 1 Kz (Preços em centavos: 100 centavos = 1 Kz)
           const discountAmount = pointsToUse * 100; 
           totalAmount = Math.max(0, totalAmount - discountAmount);
           
           // Deduzir pontos do usuário
-          const { updatePoints } = await import("./db");
-          await updatePoints(ctx.user.id, -pointsToUse); // Deduzir pontos
+          await updatePoints(ctx.user.id, -pointsToUse);
         }
 
         const affiliateBalanceToUse = input.useAffiliateBalance || 0;
         if (affiliateBalanceToUse > 0 && ctx.user?.id) {
-          const user = await (await import("./db")).getUserById(ctx.user.id);
+          const user = await getUserById(ctx.user.id);
           if (user && user.affiliateBalance >= affiliateBalanceToUse) {
             totalAmount = Math.max(0, totalAmount - affiliateBalanceToUse);
-            const { updateAffiliateBalance } = await import("./db");
             await updateAffiliateBalance(ctx.user.id, -affiliateBalanceToUse);
           }
         }
 
         try {
-          // Executar transação do banco de dados primeiro
+          // Executar transação do banco de dados
           await db.transaction(async (tx) => {
-            const orderResult = await createOrder({
+            await createOrder({
               orderNumber,
               userId: ctx.user?.id ?? null,
               customerName: input.customerName,
@@ -490,9 +494,9 @@ export const appRouter = router({
             const order = await getOrderByNumber(orderNumber, tx);
             if (!order) throw new Error("Failed to create order in transaction");
 
-	            for (const item of input.items) {
-	              await createOrderItem({
-	                orderId: order.id,
+            for (const item of input.items) {
+              await createOrderItem({
+                orderId: order.id,
                 productId: item.productId,
                 productName: item.productName,
                 productPrice: item.productPrice,
@@ -501,14 +505,36 @@ export const appRouter = router({
                 playerId: item.playerId,
                 playerNickname: item.playerNickname || null,
               }, tx);
-	            }
-	
-	            // Acumular pontos (1 ponto a cada 100 Kz)
-	            if (ctx.user?.id) {
-	              const pointsToEarn = Math.floor(totalAmount / 10000); // 10000 Kz = 100.00 Kz (assumindo que o preço é em centavos)
-	              const { updatePoints } = await import("./db");
-	              await updatePoints(ctx.user.id, pointsToEarn);
-	            }
+            }
+
+            // Acumular pontos (Ex: 1 ponto a cada 100 Kz pagos)
+            if (ctx.user?.id && totalAmount > 0) {
+              const pointsToEarn = Math.floor(totalAmount / 10000); 
+              await updatePoints(ctx.user.id, pointsToEarn);
+            }
+          });
+
+          // Notificação opcional ao dono (fora da transação para não travar o banco)
+          try {
+            await notifyOwner({
+              type: "new_order",
+              orderNumber,
+              customerName: input.customerName,
+              totalAmount,
+            });
+          } catch (e) {
+            console.error("Erro ao notificar proprietário:", e);
+          }
+
+          return {
+            success: true,
+            orderNumber,
+          };
+
+        } catch (error: any) {
+          console.error("Erro na criação do pedido batch:", error);
+          throw new Error(error.message || "Erro ao processar o pedido.");
+        }
           });
 
           // Notificações assíncronas (não bloqueiam a resposta)
