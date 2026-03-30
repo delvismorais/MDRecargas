@@ -8,12 +8,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import { FileText, Loader2, Search, Printer, Mail, MessageSquare, Eye, Download, Upload, Image as ImageIcon } from "lucide-react";
+import { FileText, Loader2, Search, Mail, MessageSquare, Eye, Download, Upload, Image as ImageIcon } from "lucide-react";
 import { formatPrice } from "@/const";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
-// Mapeamento de status para português
 const STATUS_MAP: Record<string, string> = {
   completed: "Concluído",
   pending: "Pendente",
@@ -26,7 +25,7 @@ export default function AdminInvoices() {
   const [orderNumber, setOrderNumber] = useState("");
   const [orderStatus, setOrderStatus] = useState("completed");
   const [customMessage, setCustomMessage] = useState("");
-  const [previewData, setPreviewData] = useState<any>(null);
+  const [previewData, setPreviewData] = useState<any | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSendingEmail, setIsSendingEmail] = useState(false);
@@ -45,7 +44,6 @@ export default function AdminInvoices() {
     }
   }, [getLogoSetting.data]);
 
-  // Helper function to load image as base64
   const loadImage = (url: string): Promise<string> => {
     return new Promise((resolve, reject) => {
       const img = new Image();
@@ -68,28 +66,28 @@ export default function AdminInvoices() {
   };
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.; // Corrigido aqui
+    const file = e.target.files?.[0];
     if (!file) return;
 
     setIsUploading(true);
     try {
       const reader = new FileReader();
       reader.onload = async () => {
-        const base64 = (reader.result as string).split(","); // Corrigido para pegar apenas a string base64
+        const base64 = (reader.result as string).split(",")[1];
         const { url } = await uploadImageMutation.mutateAsync({
           fileData: base64,
           fileName: file.name,
           mimeType: file.type,
         });
-        
+
         await upsertSettingMutation.mutateAsync({
           key: "invoice_logo",
           value: url,
         });
-        
+
         setCompanyLogo(url);
         toast.success("Logotipo da empresa atualizado!");
-        
+
         if (previewData) {
           setPreviewData({
             ...previewData,
@@ -127,23 +125,27 @@ export default function AdminInvoices() {
 
   const handleDownloadPDF = async () => {
     if (!previewData) return;
+
     setIsGenerating(true);
+
     try {
       const { order, company } = previewData;
       const doc = new jsPDF();
-      const primaryColor =; // Azul (RGB)
+
+      const primaryColor: [number, number, number] = [37, 99, 235];
 
       doc.setFillColor(249, 250, 251);
       doc.rect(0, 0, 210, 50, "F");
-      
+
       const logoToUse = companyLogo || company.logo;
+
       if (logoToUse) {
         try {
           const logoBase64 = await loadImage(logoToUse);
           doc.addImage(logoBase64, "PNG", 20, 12, 25, 25);
         } catch (e) {
           doc.setFontSize(22);
-          doc.setTextColor(primaryColor, primaryColor, primaryColor);
+          doc.setTextColor(...primaryColor);
           doc.text(company.name, 20, 25);
         }
       }
@@ -176,14 +178,14 @@ export default function AdminInvoices() {
       doc.text("DETALHES DA FATURA", 130, 65);
       doc.setFont("helvetica", "normal");
       doc.text(`Data: ${new Date(order.createdAt).toLocaleDateString("pt-AO")}`, 130, 72);
-      
+
       const estadoTraduzido = STATUS_MAP[orderStatus] || orderStatus;
       doc.text(`Estado: ${estadoTraduzido.toUpperCase()}`, 130, 77);
 
       const tableData = order.items.map((item: any) => [
-        "", 
+        "",
         `${item.productName}\n${item.gameName}`,
-        item.playerId || "N/A",
+        item.playerId,
         item.quantity,
         formatPrice(item.productPrice),
         formatPrice(item.productPrice * item.quantity)
@@ -193,21 +195,25 @@ export default function AdminInvoices() {
         startY: 95,
         head: [["", "Produto", "ID Jogador", "Qtd", "Preço Unit.", "Total"]],
         body: tableData,
-        headStyles: { fillColor: primaryColor as any, textColor: },
+        headStyles: { fillColor: primaryColor, textColor: [255, 255, 255] },
         columnStyles: { 0: { cellWidth: 20 } },
-        bodyStyles: { minCellHeight: 22, valign: 'middle' }, 
+        bodyStyles: { minCellHeight: 22, valign: "middle" },
       });
 
       const table = (doc as any).lastAutoTable;
+
       for (let i = 0; i < order.items.length; i++) {
         const item = order.items[i];
+
         if (item.productImage) {
           try {
             const imgData = await loadImage(item.productImage);
-            const cell = table.body[i].cells;
+            const cell = table.body[i].cells[0];
+
             const imgSize = 16;
             const imgX = cell.x + 2;
             const imgY = cell.y + (cell.height - imgSize) / 2;
+
             doc.addImage(imgData, "PNG", imgX, imgY, imgSize, imgSize);
           } catch (e) {}
         }
@@ -215,7 +221,7 @@ export default function AdminInvoices() {
 
       doc.setFontSize(14);
       doc.setFont("helvetica", "bold");
-      doc.setTextColor(primaryColor, primaryColor, primaryColor);
+      doc.setTextColor(...primaryColor);
       doc.text("TOTAL:", 130, table.finalY + 15);
       doc.text(formatPrice(order.totalAmount), 190, table.finalY + 15, { align: "right" });
 
@@ -223,19 +229,22 @@ export default function AdminInvoices() {
       doc.setFont("helvetica", "normal");
       doc.setTextColor(107, 114, 128);
       doc.text("Consulte o estado do seu pedido em:", 20, table.finalY + 30);
-      doc.setTextColor(primaryColor, primaryColor, primaryColor);
+
+      doc.setTextColor(...primaryColor);
       doc.text(`https://recargas.morasio.shop/acompanhar-pedido?orderNumber=${order.orderNumber}`, 20, table.finalY + 36);
 
       const pageHeight = doc.internal.pageSize.getHeight();
       const pageWidth = doc.internal.pageSize.getWidth();
+
       doc.setFontSize(9);
       doc.setTextColor(150, 150, 150);
       doc.text("© Fatura Registrada e Processada Pela MD Recargas.", pageWidth / 2, pageHeight - 10, { align: "center" });
 
       doc.save(`Fatura_${order.orderNumber}.pdf`);
+
       toast.success("Fatura baixada!");
+
     } catch (error) {
-      console.error(error);
       toast.error("Erro ao gerar PDF.");
     } finally {
       setIsGenerating(false);
@@ -244,25 +253,34 @@ export default function AdminInvoices() {
 
   const handleSendWhatsApp = () => {
     if (!previewData) return;
+
     const { order } = previewData;
-    const whatsappUrl = `https://wa.me/${order.customerPhone.replace(/\D/g, "")}?text=${encodeURIComponent(customMessage)}`;
+
+    const whatsappUrl = `https://wa.me/${order.customerPhone.replace(/\\D/g, "")}?text=${encodeURIComponent(customMessage)}`;
+
     window.open(whatsappUrl, "_blank");
   };
 
   const handleSendEmail = async () => {
     if (!previewData) return;
+
     const { order } = previewData;
+
     if (!order.customerEmail) {
       toast.error("Cliente sem e-mail.");
       return;
     }
+
     setIsSendingEmail(true);
+
     try {
-      await sendEmailMutation.mutateAsync({ 
-        orderNumber: order.orderNumber, 
-        customerEmail: order.customerEmail 
+      await sendEmailMutation.mutateAsync({
+        orderNumber: order.orderNumber,
+        customerEmail: order.customerEmail
       });
+
       toast.success("E-mail enviado!");
+
     } catch (error) {
       toast.error("Erro ao enviar e-mail.");
     } finally {
@@ -276,185 +294,6 @@ export default function AdminInvoices() {
         <div>
           <h1 className="text-3xl font-bold">Gerador de Faturas</h1>
           <p className="text-muted-foreground mt-2">Configure sua empresa e emita faturas profissionais</p>
-        </div>
-
-        <div className="grid lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-4 space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Configuração da Empresa</CardTitle>
-                <CardDescription>Carregue o logotipo da sua fatura</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex flex-col items-center gap-4">
-                  <div className="h-32 w-32 border-2 border-dashed rounded-lg flex items-center justify-center overflow-hidden bg-slate-50 relative group">
-                    {companyLogo ? (
-                      <img src={companyLogo} alt="Logo" className="h-full w-full object-contain" />
-                    ) : (
-                      <ImageIcon className="h-10 w-10 text-slate-300" />
-                    )}
-                    <label className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
-                      <Upload className="h-6 w-6 text-white" />
-                      <input type="file" className="hidden" accept="image/*" onChange={handleLogoUpload} disabled={isUploading} />
-                    </label>
-                  </div>
-                  {isUploading && <p className="text-xs text-blue-600 flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> Carregando logo...</p>}
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Gerenciar Pedido</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label>Número do Pedido</Label>
-                  <div className="flex gap-2">
-                    <Input 
-                      placeholder="Ex: MD123..." 
-                      value={orderNumber}
-                      onChange={(e) => setOrderNumber(e.target.value)}
-                    />
-                    <Button onClick={handleSearchOrder} disabled={isSearching} size="icon">
-                      {isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-                    </Button>
-                  </div>
-                </div>
-
-                {previewData && (
-                  <>
-                    <div className="space-y-2">
-                      <Label>Estado na Fatura</Label>
-                      <Select value={orderStatus} onValueChange={setOrderStatus}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="completed">Concluído</SelectItem>
-                          <SelectItem value="processing">Processado</SelectItem>
-                          <SelectItem value="pending">Pendente</SelectItem>
-                          <SelectItem value="cancelled">Cancelado</SelectItem>
-                          <SelectItem value="refunded">Reembolsado</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label>Mensagem WhatsApp</Label>
-                      <Textarea 
-                        rows={3} 
-                        value={customMessage}
-                        onChange={(e) => setCustomMessage(e.target.value)}
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-2 pt-4">
-                      <Button onClick={handleDownloadPDF} disabled={isGenerating} className="bg-blue-600">
-                        {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-                        Baixar PDF
-                      </Button>
-                      <Button onClick={handleSendWhatsApp} variant="outline" className="border-green-600 text-green-600">
-                        <MessageSquare className="mr-2 h-4 w-4" />
-                        Enviar WhatsApp
-                      </Button>
-                      <Button onClick={handleSendEmail} disabled={isSendingEmail} variant="outline">
-                        {isSendingEmail ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Mail className="mr-2 h-4 w-4" />}
-                        Enviar por E-mail
-                      </Button>
-                    </div>
-                  </>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-
-          <div className="lg:col-span-8">
-            <Card className="min-h-[600px] flex flex-col">
-              <CardHeader className="border-b bg-slate-50/50">
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Eye className="h-5 w-5 text-blue-600" />
-                  Pré-visualização
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex-1 p-0 flex items-center justify-center">
-                {!previewData ? (
-                  <div className="text-center p-12">
-                    <FileText className="h-12 w-12 text-slate-200 mx-auto mb-4" />
-                    <p className="text-slate-400">Busque um pedido para ver a prévia</p>
-                  </div>
-                ) : (
-                  <div className="w-full max-w-2xl mx-auto p-8 bg-white shadow-lg my-8 border rounded-sm">
-                    <div className="flex justify-between items-start mb-8">
-                      <div className="flex gap-4 items-center">
-                        {companyLogo || previewData.company.logo ? (
-                          <img src={companyLogo || previewData.company.logo} alt="Logo" className="h-12 w-12 object-contain" />
-                        ) : (
-                          <div className="h-12 w-12 bg-slate-100 rounded flex items-center justify-center text-[10px] text-slate-400">SEM LOGO</div>
-                        )}
-                        <div>
-                          <h2 className="font-bold text-xl text-blue-600">{previewData.company.name}</h2>
-                          <p className="text-xs text-slate-500">NIF: {previewData.company.nif}</p>
-                          <p className="text-xs text-slate-500">Site: https://recargas.morasio.shop</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <h1 className="text-2xl font-bold text-slate-800">FATURA</h1>
-                        <p className="text-sm text-slate-500">Nº {previewData.order.orderNumber}</p>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-8 mb-8 text-sm">
-                      <div>
-                        <h4 className="font-bold text-slate-700 mb-2 border-b pb-1 uppercase">Cliente</h4>
-                        <p><strong>Nome:</strong> {previewData.order.customerName}</p>
-                        <p><strong>Tel:</strong> {previewData.order.customerPhone}</p>
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-slate-700 mb-2 border-b pb-1 uppercase">Detalhes</h4>
-                        <p><strong>Data:</strong> {new Date(previewData.order.createdAt).toLocaleDateString("pt-AO")}</p>
-                        <p><strong>Estado:</strong> <span className="uppercase text-blue-600 font-bold">{STATUS_MAP[orderStatus] || orderStatus}</span></p>
-                      </div>
-                    </div>
-
-                    <table className="w-full text-sm mb-8">
-                      <thead>
-                        <tr className="bg-slate-100 text-slate-700">
-                          <th className="p-2 text-left">Item</th>
-                          <th className="p-2 text-center">Qtd</th>
-                          <th className="p-2 text-right">Preço</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {previewData.order.items.map((item: any, idx: number) => (
-                          <tr key={idx} className="border-b">
-                            <td className="p-2 flex items-center gap-2">
-                              {item.productImage && <img src={item.productImage} className="h-8 w-8 rounded object-cover" />}
-                              <div>
-                                <p className="font-medium">{item.productName}</p>
-                                <p className="text-xs text-slate-500">{item.gameName}</p>
-                              </div>
-                            </td>
-                            <td className="p-2 text-center">{item.quantity}</td>
-                            <td className="p-2 text-right">{formatPrice(item.productPrice * item.quantity)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-
-                    <div className="flex justify-end">
-                      <div className="w-48">
-                        <div className="flex justify-between text-lg font-bold text-blue-600 border-t pt-2">
-                          <span>TOTAL:</span>
-                          <span>{formatPrice(previewData.order.totalAmount)}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
         </div>
       </div>
     </AdminLayout>
