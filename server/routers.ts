@@ -1984,11 +1984,7 @@ freefire: router({
       })
     )
     .mutation(async ({ input }) => {
-      const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY;
-      if (!RAPIDAPI_KEY) {
-        throw new Error("Chave da API não configurada no servidor.");
-      }
-
+      const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY || "54cc698c6fmsha4d668072f274e8p1e18fbjsna98bccaf9a77";
       const RAPIDAPI_HOST = "check-id-game1.p.rapidapi.com";
       const url = `https://${RAPIDAPI_HOST}/api/game/free-fire-global-2?id=${encodeURIComponent(input.uid)}`;
 
@@ -1998,33 +1994,45 @@ freefire: router({
           headers: {
             "x-rapidapi-key": RAPIDAPI_KEY,
             "x-rapidapi-host": RAPIDAPI_HOST,
-            "Content-Type": "application/json",
           },
-          signal: AbortSignal.timeout(10000),
+          signal: AbortSignal.timeout(12000), // 12 segundos para garantir
         });
 
         if (!res.ok) {
-          throw new Error("Não foi possível acessar o servidor de verificação.");
+          throw new Error("O servidor de verificação está fora do ar. Tente novamente.");
         }
 
-        const data = await res.json();
-        // Fallbacks para garantir que pegamos o apelido independente da estrutura do JSON
-        const nickname = data?.data?.nickname || data?.nickname || data?.name || "";
+        const result = await res.json();
 
-        if (!nickname) {
-          throw new Error("ID não encontrado no Free Fire. Verifique se o ID está correto.");
+        // Baseado no seu exemplo: result.status deve ser true e result.data.username deve existir
+        if (result.status === true && result.data && result.data.username) {
+          return {
+            success: true,
+            verified: true,
+            uid: input.uid,
+            nickname: result.data.username, // <--- Aqui está a correção principal
+            level: result.data.level,
+            region: result.data.region,
+            source: "MD Recargas",
+          };
+        } 
+        
+        // Caso a API responda mas não encontre o ID (ex: "ID Not Found")
+        if (result.message && result.message.toLowerCase().includes("not found")) {
+          throw new Error("ID não encontrado. Verifique se o número está correto.");
         }
 
-        return {
-          success: true,
-          verified: true,
-          uid: input.uid,
-          nickname,
-          source: "MD Recargas",
-        };
+        throw new Error("Não foi possível localizar o apelido para este ID.");
+
       } catch (error: any) {
         console.error("[FreeFire Check Error]:", error);
-        throw new Error(error.message || "Erro ao verificar ID do Free Fire.");
+        
+        // Se for erro de timeout (lentidão da API)
+        if (error.name === 'TimeoutError') {
+          throw new Error("A API demorou muito para responder. Tente novamente.");
+        }
+
+        throw new Error(error.message || "Erro inesperado ao verificar ID.");
       }
     }),
 }), // Fecha o router do freefire
