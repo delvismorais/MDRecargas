@@ -103,7 +103,23 @@ export default function Checkout() {
       }
     }
   };
-
+// ========== REDIRECIONAMENTO AUTOMÁTICO ==========
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (showRedirectModal && whatsappMessage) {
+      timer = setTimeout(() => {
+        // Redireciona para o WhatsApp
+        window.location.href = getWhatsAppLink(whatsappMessage);
+        
+        // Fecha o modal e envia para a página de acompanhamento
+        setShowRedirectModal(false);
+        setLocation(`/acompanhar-pedido?orderNumber=${createdOrderNumber}`);
+      }, 3000);
+    }
+    // Limpa o timer se o componente for desmontado para evitar vazamento de memória
+    return () => clearTimeout(timer);
+  }, [showRedirectModal, whatsappMessage, createdOrderNumber, setLocation]);
+  // =================================================
   useEffect(() => {
     if (user) {
       setFormData(prev => ({
