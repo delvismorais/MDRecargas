@@ -1,6 +1,6 @@
 import { useParams, useLocation, Link } from "wouter";
 import { setSEOTags, addStructuredData, createProductSchema, DEFAULT_SEO_CONFIG } from "@/lib/seo";
-import { useState } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,6 @@ import { formatPrice, APP_TITLE } from "@/const";
 import { useCart } from "@/contexts/CartContext";
 import { ArrowLeft, ShoppingCart, Star, Check, Truck, Package, Shield, RotateCcw, ChevronLeft, ChevronRight, Minus, Plus } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useEffect } from "react";
 import { toast } from "sonner";
 
 export default function ProductDetail() {
@@ -21,6 +20,8 @@ export default function ProductDetail() {
   const { addItem } = useCart();
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+  const autoPlayRef = useRef<ReturnType<typeof setInterval> | null>(null);
   
   const { data: product, isLoading } = trpc.products.getBySlug.useQuery(slug || "");
   const { data: categories } = trpc.categories.list.useQuery();
@@ -29,6 +30,50 @@ export default function ProductDetail() {
     product.imageUrl,
     ...(product.additionalImages || [])
   ].filter(Boolean) : [];
+
+  // Auto-carousel: rotate images every 3 seconds
+  const startAutoPlay = useCallback(() => {
+    if (autoPlayRef.current) clearInterval(autoPlayRef.current);
+    if (allImages.length <= 1) return;
+    autoPlayRef.current = setInterval(() => {
+      setIsTransitioning(true);
+      setTimeout(() => {
+        setSelectedImageIndex((prev) => (prev + 1) % allImages.length);
+        setIsTransitioning(false);
+      }, 300);
+    }, 3000);
+  }, [allImages.length]);
+
+  const stopAutoPlay = useCallback(() => {
+    if (autoPlayRef.current) {
+      clearInterval(autoPlayRef.current);
+      autoPlayRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    startAutoPlay();
+    return () => stopAutoPlay();
+  }, [startAutoPlay, stopAutoPlay]);
+
+  // Reset auto-play on manual navigation
+  const goToImage = useCallback((index: number) => {
+    stopAutoPlay();
+    setIsTransitioning(true);
+    setTimeout(() => {
+      setSelectedImageIndex(index);
+      setIsTransitioning(false);
+      startAutoPlay();
+    }, 300);
+  }, [stopAutoPlay, startAutoPlay]);
+
+  const nextImage = useCallback(() => {
+    goToImage((selectedImageIndex + 1) % allImages.length);
+  }, [goToImage, selectedImageIndex, allImages.length]);
+
+  const prevImage = useCallback(() => {
+    goToImage((selectedImageIndex - 1 + allImages.length) % allImages.length);
+  }, [goToImage, selectedImageIndex, allImages.length]);
 
   useEffect(() => {
     if (product) {
@@ -92,9 +137,6 @@ export default function ProductDetail() {
       : null;
   };
 
-  const nextImage = () => setSelectedImageIndex((prev) => (prev + 1) % allImages.length);
-  const prevImage = () => setSelectedImageIndex((prev) => (prev - 1 + allImages.length) % allImages.length);
-
   // Touch swipe support
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const handleTouchStart = (e: React.TouchEvent) => setTouchStart(e.touches[0].clientX);
@@ -112,18 +154,15 @@ export default function ProductDetail() {
     return (
       <div className="min-h-screen flex flex-col">
         <Header />
-        <main className="flex-1 py-4 sm:py-8">
-          <div className="container px-4 sm:px-6">
-            <Skeleton className="h-8 w-32 mb-4 sm:mb-8" />
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-8 lg:gap-12">
-              <Skeleton className="aspect-square rounded-lg" />
-              <div className="space-y-4">
-                <Skeleton className="h-6 w-32" />
-                <Skeleton className="h-10 w-3/4" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-8 w-40" />
-                <Skeleton className="h-12 w-full" />
-              </div>
+        <main className="flex-1 container mx-auto px-3 sm:px-4 py-4 sm:py-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+            <Skeleton className="aspect-square rounded-xl" />
+            <div className="space-y-4">
+              <Skeleton className="h-8 w-3/4" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-10 w-1/3" />
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-14 w-full" />
             </div>
           </div>
         </main>
@@ -136,10 +175,10 @@ export default function ProductDetail() {
     return (
       <div className="min-h-screen flex flex-col">
         <Header />
-        <main className="flex-1 py-4 sm:py-8">
-          <div className="container px-4 sm:px-6 text-center py-8 sm:py-16">
-            <h1 className="text-xl sm:text-2xl font-bold mb-3 sm:mb-4">Produto não encontrado</h1>
-            <p className="text-sm sm:text-base text-muted-foreground mb-4 sm:mb-6">O produto que você procura não existe ou foi removido.</p>
+        <main className="flex-1 container mx-auto px-3 sm:px-4 py-8 sm:py-16 text-center">
+          <div className="max-w-md mx-auto">
+            <h1 className="text-xl sm:text-2xl font-bold mb-4">Produto não encontrado</h1>
+            <p className="text-muted-foreground mb-6">O produto que você procura não existe ou foi removido.</p>
             <Button onClick={() => setLocation("/produtos")}>
               Voltar para Produtos
             </Button>
@@ -161,31 +200,35 @@ export default function ProductDetail() {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      
-      <main className="flex-1 py-4 sm:py-8">
-        <div className="container px-4 sm:px-6">
-          {/* Breadcrumb - scrollable on mobile */}
-          <nav className="mb-4 sm:mb-6 text-sm overflow-x-auto">
-            <ol className="flex items-center gap-1.5 sm:gap-2 text-muted-foreground whitespace-nowrap">
-              <li><Link href="/"><span className="hover:text-primary transition-colors cursor-pointer">Início</span></Link></li>
-              <li>/</li>
-              <li><Link href="/produtos"><span className="hover:text-primary transition-colors cursor-pointer">Produtos</span></Link></li>
+
+      <main className="flex-1">
+        <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8">
+
+          {/* Breadcrumb */}
+          <nav className="mb-4 sm:mb-6 overflow-x-auto">
+            <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-muted-foreground whitespace-nowrap">
+              <Link href="/"><span className="hover:text-foreground cursor-pointer">Início</span></Link>
+              <span>/</span>
+              <Link href="/produtos"><span className="hover:text-foreground cursor-pointer">Produtos</span></Link>
               {category && (
                 <>
-                  <li>/</li>
-                  <li className="text-foreground truncate max-w-[80px] sm:max-w-none">{category.name}</li>
+                  <span>/</span>
+                  <Link href={`/produtos?categoria=${category.slug || category.id}`}>
+                    <span className="hover:text-foreground cursor-pointer">{category.name}</span>
+                  </Link>
                 </>
               )}
-              <li>/</li>
-              <li className="text-foreground truncate max-w-[100px] sm:max-w-none">{product.name}</li>
-            </ol>
+              <span>/</span>
+              <span className="text-foreground font-medium truncate max-w-[150px] sm:max-w-none">{product.name}</span>
+            </div>
           </nav>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-8 lg:gap-12">
-            {/* Gallery */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 lg:gap-12">
+
+            {/* ========== Gallery with Auto-Carousel ========== */}
             <div className="space-y-3 sm:space-y-4">
-              <div 
-                className="relative aspect-square bg-muted rounded-lg overflow-hidden"
+              <div
+                className="relative aspect-square rounded-xl overflow-hidden bg-muted group"
                 onTouchStart={handleTouchStart}
                 onTouchEnd={handleTouchEnd}
               >
@@ -193,35 +236,49 @@ export default function ProductDetail() {
                   <>
                     <img
                       src={allImages[selectedImageIndex]}
-                      alt={product.name}
-                      className="w-full h-full object-cover"
+                      alt={`${product.name} - Imagem ${selectedImageIndex + 1}`}
+                      className={`w-full h-full object-cover transition-all duration-500 ease-in-out ${
+                        isTransitioning
+                          ? "opacity-0 scale-95"
+                          : "opacity-100 scale-100"
+                      }`}
                     />
                     {allImages.length > 1 && (
                       <>
                         <button
                           onClick={prevImage}
-                          className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 sm:p-2 bg-white/80 hover:bg-white rounded-full shadow-md transition-all"
+                          className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1.5 sm:p-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
                           aria-label="Imagem anterior"
                         >
                           <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
                         </button>
                         <button
                           onClick={nextImage}
-                          className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 sm:p-2 bg-white/80 hover:bg-white rounded-full shadow-md transition-all"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1.5 sm:p-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
                           aria-label="Próxima imagem"
                         >
                           <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />
                         </button>
-                        {/* Dots indicator for mobile */}
-                        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 sm:hidden">
+
+                        {/* Dots / progress indicator */}
+                        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
                           {allImages.map((_, i) => (
-                            <span
+                            <button
                               key={i}
-                              className={`w-2 h-2 rounded-full transition-colors ${
-                                i === selectedImageIndex ? "bg-white" : "bg-white/50"
+                              onClick={() => goToImage(i)}
+                              className={`rounded-full transition-all duration-300 ${
+                                selectedImageIndex === i
+                                  ? "w-6 h-2 bg-white"
+                                  : "w-2 h-2 bg-white/50 hover:bg-white/80"
                               }`}
+                              aria-label={`Ir para imagem ${i + 1}`}
                             />
                           ))}
+                        </div>
+
+                        {/* Image counter */}
+                        <div className="absolute top-3 right-3 bg-black/50 text-white text-xs px-2 py-1 rounded-full">
+                          {selectedImageIndex + 1} / {allImages.length}
                         </div>
                       </>
                     )}
@@ -231,17 +288,17 @@ export default function ProductDetail() {
                     <p className="text-muted-foreground">Sem imagem</p>
                   </div>
                 )}
-                
+
                 {/* Badges */}
-                <div className="absolute top-3 sm:top-4 left-3 sm:left-4 flex flex-col gap-1.5 sm:gap-2">
+                <div className="absolute top-3 left-3 flex flex-col gap-1.5">
                   {discount > 0 && (
-                    <Badge className="bg-destructive text-destructive-foreground text-xs">-{discount}%</Badge>
+                    <Badge className="bg-red-500 hover:bg-red-600 text-white text-xs">-{discount}%</Badge>
                   )}
                   {product.isFeatured === 1 && (
-                    <Badge className="bg-accent text-accent-foreground text-xs">Destaque</Badge>
+                    <Badge className="bg-yellow-500 hover:bg-yellow-600 text-white text-xs">Destaque</Badge>
                   )}
                   {isPhysical && (
-                    <Badge variant="outline" className="bg-white/90 text-xs">
+                    <Badge variant="secondary" className="text-xs">
                       <Package className="h-3 w-3 mr-1" />
                       Físico
                     </Badge>
@@ -249,18 +306,20 @@ export default function ProductDetail() {
                 </div>
               </div>
 
-              {/* Thumbnails - hidden on very small screens, shown as scrollable */}
+              {/* Thumbnails */}
               {allImages.length > 1 && (
-                <div className="hidden sm:flex gap-2 overflow-x-auto pb-2">
+                <div className="flex gap-2 overflow-x-auto pb-1">
                   {allImages.map((image, index) => (
                     <button
                       key={index}
-                      onClick={() => setSelectedImageIndex(index)}
-                      className={`flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-md overflow-hidden border-2 transition-colors ${
-                        selectedImageIndex === index ? "border-primary" : "border-transparent hover:border-muted-foreground"
+                      onClick={() => goToImage(index)}
+                      className={`flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-md overflow-hidden border-2 transition-all duration-300 ${
+                        selectedImageIndex === index
+                          ? "border-primary ring-2 ring-primary/30 scale-105"
+                          : "border-transparent hover:border-muted-foreground opacity-70 hover:opacity-100"
                       }`}
                     >
-                      <img src={image} alt={`${product.name} - ${index + 1}`} className="w-full h-full object-cover" />
+                      <img src={image} alt={`Miniatura ${index + 1}`} className="w-full h-full object-cover" />
                     </button>
                   ))}
                 </div>
@@ -269,14 +328,13 @@ export default function ProductDetail() {
               {/* Video Player */}
               {videoEmbedUrl && (
                 <Card>
-                  <CardContent className="p-3 sm:p-4">
-                    <div className="aspect-video rounded-lg overflow-hidden">
+                  <CardContent className="p-0">
+                    <div className="relative w-full" style={{ paddingTop: "56.25%" }}>
                       <iframe
                         src={videoEmbedUrl}
-                        title={`Vídeo de ${product.name}`}
-                        className="w-full h-full"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        className="absolute inset-0 w-full h-full rounded-lg"
                         allowFullScreen
+                        title={`Vídeo de ${product.name}`}
                       />
                     </div>
                   </CardContent>
@@ -284,9 +342,8 @@ export default function ProductDetail() {
               )}
             </div>
 
-            {/* Product Info */}
+            {/* ========== Product Info ========== */}
             <div>
-              {/* Category */}
               {category && (
                 <Link href={`/produtos?categoria=${category.slug || category.id}`}>
                   <Badge variant="outline" className="mb-3 sm:mb-4 cursor-pointer hover:bg-muted text-xs sm:text-sm">
@@ -355,11 +412,15 @@ export default function ProductDetail() {
                 </div>
               </div>
 
-              {/* Actions - stack on mobile */}
-              <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 mb-6 sm:mb-8">
+              {/* ========== IMPROVED ACTION BUTTONS ========== */}
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-6 sm:mb-8">
                 <Button
                   size="lg"
-                  className="flex-1 text-sm sm:text-base"
+                  className="flex-1 h-14 sm:h-16 text-base sm:text-lg font-semibold rounded-xl
+                             shadow-lg shadow-primary/25
+                             transition-all duration-300 ease-out
+                             hover:scale-[1.02] hover:shadow-xl hover:shadow-primary/30
+                             active:scale-[0.98] active:shadow-md"
                   onClick={handleBuyNow}
                 >
                   Comprar Agora
@@ -367,10 +428,14 @@ export default function ProductDetail() {
                 <Button
                   size="lg"
                   variant="outline"
-                  className="flex-1 gap-2 text-sm sm:text-base"
+                  className="flex-1 h-14 sm:h-16 gap-2.5 text-base sm:text-lg font-semibold rounded-xl
+                             border-2
+                             transition-all duration-300 ease-out
+                             hover:scale-[1.02] hover:shadow-lg hover:border-primary hover:text-primary
+                             active:scale-[0.98] active:shadow-sm"
                   onClick={handleAddToCart}
                 >
-                  <ShoppingCart className="h-4 w-4 sm:h-5 sm:w-5" />
+                  <ShoppingCart className="h-5 w-5 sm:h-6 sm:w-6 transition-transform duration-300 group-hover:rotate-12" />
                   Adicionar ao Carrinho
                 </Button>
               </div>
