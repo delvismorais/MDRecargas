@@ -21,29 +21,33 @@ export async function storagePut(
   data: Buffer | Uint8Array | string,
   contentType = "application/octet-stream"
 ): Promise<{ key: string; url: string }> {
-  // Converte o Buffer/Uint8Array para uma string Base64 para o upload
-  const base64Data = Buffer.from(data).toString("base64");
-  const dataUri = `data:${contentType};base64,${base64Data}`;
-
   // Define a pasta de upload no Cloudinary
   const folder = relKey.split("/")[0] || "morasio-digital";
   const public_id = relKey.split("/").slice(1).join("/").replace(/\.[^/.]+$/, "");
 
-  try {
-    const result = await cloudinary.uploader.upload(dataUri, {
-      folder: folder,
-      public_id: public_id,
-      resource_type: "auto",
-    });
+  return new Promise((resolve, reject) => {
+    const uploadStream = cloudinary.uploader.upload_stream(
+      {
+        folder: folder,
+        public_id: public_id,
+        resource_type: "auto",
+      },
+      (error, result) => {
+        if (error) {
+          console.error("Erro no upload para o Cloudinary:", error);
+          reject(new Error("Falha ao fazer upload para o serviço de armazenamento."));
+        } else if (result) {
+          resolve({
+            key: result.public_id,
+            url: result.secure_url,
+          });
+        }
+      }
+    );
 
-    return {
-      key: result.public_id,
-      url: result.secure_url,
-    };
-  } catch (error) {
-    console.error("Erro no upload para o Cloudinary:", error);
-    throw new Error("Falha ao fazer upload para o serviço de armazenamento.");
-  }
+    // Escreve os dados no stream
+    uploadStream.end(Buffer.from(data));
+  });
 }
 
 /**

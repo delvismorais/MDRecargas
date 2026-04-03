@@ -10,30 +10,16 @@ import { Link } from "wouter";
 import { ArrowRight, Zap, Shield, Clock, Headphones, ChevronLeft, ChevronRight } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import AnnouncementPopup from "@/components/AnnouncementPopup";
+import BannerCarousel from "@/components/BannerCarousel";
 import ProductSearch from "@/components/ProductSearch";
 import SalesCounter from "@/components/SalesCounter";
 import { useState, useEffect } from "react";
 
 export default function Home() {
-  const [currentBanner, setCurrentBanner] = useState(0);
-  
   const { data: products, isLoading } = trpc.products.list.useQuery({ isFeatured: 1 });
   const { data: categories } = trpc.categories.list.useQuery();
   const { data: banners = [] } = trpc.banners.list.useQuery();
   const { data: popups = [] } = trpc.popups.list.useQuery();
-
-  // Auto-rotate banners
-  useEffect(() => {
-    if (banners.length > 0) {
-      const timer = setInterval(() => {
-        setCurrentBanner((prev) => (prev + 1) % banners.length);
-      }, 5000);
-      return () => clearInterval(timer);
-    }
-  }, [banners.length]);
-
-  const nextBanner = () => setCurrentBanner((prev) => (prev + 1) % banners.length);
-  const prevBanner = () => setCurrentBanner((prev) => (prev - 1 + banners.length) % banners.length);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -105,7 +91,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Promotional Banners Carousel - NOVA SEÇÃO SEPARADA */}
+        {/* Promotional Banners Carousel */}
         {banners && banners.length > 0 && (
           <section className="py-12">
             <div className="container">
@@ -118,82 +104,7 @@ export default function Home() {
                 </p>
               </div>
               
-              <div className="relative h-[300px] md:h-[400px] rounded-xl overflow-hidden shadow-lg">
-                {banners.map((banner, index) => (
-                  <div
-                    key={banner.id}
-                    className={`absolute inset-0 transition-opacity duration-700 ${
-                      index === currentBanner ? "opacity-100" : "opacity-0 pointer-events-none"
-                    }`}
-                  >
-                    <div className="absolute inset-0">
-                      <img
-                        src={banner.imageUrl}
-                        alt={banner.title}
-                        className="w-full h-full object-cover"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-black/20" />
-                    </div>
-                    <div className="relative h-full flex items-center px-8 md:px-16">
-                      <div className="max-w-xl text-white">
-                        <Badge className="mb-4 bg-accent text-accent-foreground">
-                          Oferta Especial
-                        </Badge>
-                        <h3 className="text-3xl md:text-5xl font-bold mb-4">
-                          {banner.title}
-                        </h3>
-                        {banner.description && (
-                          <p className="text-lg md:text-xl mb-6 text-white/90">
-                            {banner.description}
-                          </p>
-                        )}
-                        {banner.linkUrl && (
-                          <Link href={banner.linkUrl}>
-                            <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground gap-2">
-                              Ver Oferta
-                              <ArrowRight className="h-5 w-5" />
-                            </Button>
-                          </Link>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-                
-                {/* Navigation arrows */}
-                {banners.length > 1 && (
-                  <>
-                    <button
-                      onClick={prevBanner}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 p-2 bg-white/20 hover:bg-white/40 rounded-full text-white transition-colors z-10"
-                      aria-label="Banner anterior"
-                    >
-                      <ChevronLeft className="h-6 w-6" />
-                    </button>
-                    <button
-                      onClick={nextBanner}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 p-2 bg-white/20 hover:bg-white/40 rounded-full text-white transition-colors z-10"
-                      aria-label="Próximo banner"
-                    >
-                      <ChevronRight className="h-6 w-6" />
-                    </button>
-                    
-                    {/* Dots */}
-                    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-10">
-                      {banners.map((_, index) => (
-                        <button
-                          key={index}
-                          onClick={() => setCurrentBanner(index)}
-                          className={`w-3 h-3 rounded-full transition-colors ${
-                            index === currentBanner ? "bg-white" : "bg-white/50"
-                          }`}
-                          aria-label={`Ir para banner ${index + 1}`}
-                        />
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
+              <BannerCarousel banners={banners} />
             </div>
           </section>
         )}
