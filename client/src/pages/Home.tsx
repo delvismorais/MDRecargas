@@ -93,17 +93,8 @@ export default function Home() {
 
         {/* Promotional Banners Carousel */}
         {banners && banners.length > 0 && (
-          <section className="py-12">
-            <div className="container">
-              <div className="text-center mb-8">
-                <h2 className="text-3xl font-bold text-foreground mb-2">
-                  Promoções Especiais
-                </h2>
-                <p className="text-muted-foreground">
-                  Confira nossas ofertas imperdíveis
-                </p>
-              </div>
-              
+          <section className="py-4 md:py-8 bg-muted/10">
+            <div className="container px-0 md:px-4">
               <BannerCarousel banners={banners} />
             </div>
           </section>

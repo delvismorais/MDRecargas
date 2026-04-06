@@ -1,9 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
-import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "wouter";
 
@@ -21,8 +19,11 @@ interface BannerCarouselProps {
 }
 
 export default function BannerCarousel({ banners }: BannerCarouselProps) {
-  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true }, [
-    Autoplay({ delay: 5000, stopOnInteraction: false }),
+  const [emblaRef, emblaApi] = useEmblaCarousel({ 
+    loop: true,
+    duration: 30,
+  }, [
+    Autoplay({ delay: 4000, stopOnInteraction: false }),
   ]);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [scrollSnaps, setScrollSnaps] = useState<number[]>([]);
@@ -47,97 +48,84 @@ export default function BannerCarousel({ banners }: BannerCarouselProps) {
   if (!banners || banners.length === 0) return null;
 
   return (
-    <section className="relative group">
-      <div className="overflow-hidden rounded-2xl shadow-2xl" ref={emblaRef}>
+    <section className="relative w-full max-w-[1200px] mx-auto px-0 md:px-4 mb-8">
+      <div className="overflow-hidden rounded-none md:rounded-xl shadow-lg" ref={emblaRef}>
         <div className="flex">
           {banners.map((banner, index) => (
             <div
               key={banner.id}
-              className="relative flex-[0_0_100%] min-w-0 h-[350px] md:h-[500px]"
+              className="relative flex-[0_0_100%] min-w-0 aspect-[21/9] md:aspect-[3/1] lg:aspect-[3.5/1]"
             >
-              {/* Background Image with Overlay */}
-              <div className="absolute inset-0">
+              {/* Link Wrapper */}
+              {banner.linkUrl ? (
+                <Link href={banner.linkUrl}>
+                  <a className="block w-full h-full cursor-pointer">
+                    <img
+                      src={banner.imageUrl}
+                      alt={banner.title}
+                      className="w-full h-full object-cover transition-transform duration-700 hover:scale-[1.02]"
+                    />
+                  </a>
+                </Link>
+              ) : (
                 <img
                   src={banner.imageUrl}
                   alt={banner.title}
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent" />
-              </div>
+              )}
 
-              {/* Content */}
-              <div className="relative h-full container flex items-center px-6 md:px-12">
-                <AnimatePresence mode="wait">
-                  {selectedIndex === index && (
-                    <motion.div
-                      initial={{ opacity: 0, x: -30 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: 30 }}
-                      transition={{ duration: 0.6, ease: "easeOut" }}
-                      className="max-w-2xl text-white"
-                    >
-                      <Badge className="mb-4 bg-primary text-primary-foreground px-3 py-1 text-sm font-semibold uppercase tracking-wider">
-                        Oferta Especial
-                      </Badge>
-                      <h2 className="text-3xl md:text-6xl font-extrabold mb-4 leading-tight">
-                        {banner.title}
-                      </h2>
-                      {banner.description && (
-                        <p className="text-lg md:text-xl mb-8 text-white/80 font-medium max-w-lg">
-                          {banner.description}
-                        </p>
-                      )}
-                      {banner.linkUrl && (
-                        <Link href={banner.linkUrl}>
-                          <Button
-                            size="lg"
-                            className="bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-6 text-lg font-bold rounded-full transition-all hover:scale-105 active:scale-95 flex items-center gap-2"
-                          >
-                            Aproveitar Agora
-                            <ArrowRight className="h-5 w-5" />
-                          </Button>
-                        </Link>
-                      )}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
+              {/* Text Overlay (Optional, if you want to keep it but more subtle like Recarga Jogo) */}
+              <AnimatePresence mode="wait">
+                {selectedIndex === index && banner.title && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    className="absolute bottom-4 left-4 md:bottom-8 md:left-8 pointer-events-none"
+                  >
+                    <h2 className="text-white text-lg md:text-2xl font-bold drop-shadow-md bg-black/30 px-3 py-1 rounded-md backdrop-blur-sm">
+                      {banner.title}
+                    </h2>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Navigation Arrows */}
+      {/* Navigation Arrows - Hidden on mobile, visible on hover on desktop */}
       {banners.length > 1 && (
         <>
           <button
             onClick={scrollPrev}
-            className="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 rounded-full text-white transition-all opacity-0 group-hover:opacity-100 z-20"
+            className="absolute left-2 md:left-6 top-1/2 -translate-y-1/2 w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-black/20 hover:bg-black/50 text-white rounded-full transition-all opacity-0 md:group-hover:opacity-100 z-20 hidden md:flex"
             aria-label="Anterior"
           >
-            <ChevronLeft className="h-6 w-6" />
+            <ChevronLeft className="h-5 w-5 md:h-6 md:h-6" />
           </button>
           <button
             onClick={scrollNext}
-            className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 rounded-full text-white transition-all opacity-0 group-hover:opacity-100 z-20"
+            className="absolute right-2 md:right-6 top-1/2 -translate-y-1/2 w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-black/20 hover:bg-black/50 text-white rounded-full transition-all opacity-0 md:group-hover:opacity-100 z-20 hidden md:flex"
             aria-label="Próximo"
           >
-            <ChevronRight className="h-6 w-6" />
+            <ChevronRight className="h-5 w-5 md:h-6 md:h-6" />
           </button>
         </>
       )}
 
-      {/* Indicators (Dots) */}
+      {/* Indicators (Dots) - Slim and clean like Recarga Jogo */}
       {banners.length > 1 && (
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-3 z-20">
+        <div className="absolute bottom-2 md:bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5 z-20">
           {scrollSnaps.map((_, index) => (
             <button
               key={index}
               onClick={() => scrollTo(index)}
-              className={`h-2 rounded-full transition-all duration-300 ${
+              className={`h-1.5 rounded-full transition-all duration-300 ${
                 index === selectedIndex
-                  ? "bg-primary w-8"
-                  : "bg-white/40 hover:bg-white/60 w-2"
+                  ? "bg-white w-6"
+                  : "bg-white/40 hover:bg-white/60 w-1.5"
               }`}
               aria-label={`Ir para slide ${index + 1}`}
             />
