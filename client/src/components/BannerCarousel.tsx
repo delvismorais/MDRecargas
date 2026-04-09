@@ -45,11 +45,21 @@ export default function BannerCarousel({ banners }: BannerCarouselProps) {
     emblaApi.on("reInit", onSelect);
   }, [emblaApi, setScrollSnaps, onSelect]);
 
+  // Preload next images for instant display
+  useEffect(() => {
+    if (banners.length > 1) {
+      banners.forEach((banner) => {
+        const img = new Image();
+        img.src = banner.imageUrl;
+      });
+    }
+  }, [banners]);
+
   if (!banners || banners.length === 0) return null;
 
   return (
-    <section className="relative w-full max-w-[1200px] mx-auto px-0 md:px-4 mb-8">
-      <div className="overflow-hidden rounded-none md:rounded-xl shadow-lg" ref={emblaRef}>
+    <section className="relative w-full max-w-[1200px] mx-auto px-0 md:px-4 mb-8 group">
+      <div className="overflow-hidden rounded-none md:rounded-xl shadow-lg bg-muted" ref={emblaRef}>
         <div className="flex">
           {banners.map((banner, index) => (
             <div
@@ -63,6 +73,9 @@ export default function BannerCarousel({ banners }: BannerCarouselProps) {
                     <img
                       src={banner.imageUrl}
                       alt={banner.title}
+                      // Prioritize the first banner for LCP
+                      fetchPriority={index === 0 ? "high" : "auto"}
+                      loading={index === 0 ? "eager" : "lazy"}
                       className="w-full h-full object-cover transition-transform duration-700 hover:scale-[1.02]"
                     />
                   </a>
@@ -71,11 +84,13 @@ export default function BannerCarousel({ banners }: BannerCarouselProps) {
                 <img
                   src={banner.imageUrl}
                   alt={banner.title}
+                  fetchPriority={index === 0 ? "high" : "auto"}
+                  loading={index === 0 ? "eager" : "lazy"}
                   className="w-full h-full object-cover"
                 />
               )}
 
-              {/* Text Overlay (Optional, if you want to keep it but more subtle like Recarga Jogo) */}
+              {/* Text Overlay */}
               <AnimatePresence mode="wait">
                 {selectedIndex === index && banner.title && (
                   <motion.div
@@ -95,19 +110,19 @@ export default function BannerCarousel({ banners }: BannerCarouselProps) {
         </div>
       </div>
 
-      {/* Navigation Arrows - Hidden on mobile, visible on hover on desktop */}
+      {/* Navigation Arrows */}
       {banners.length > 1 && (
         <>
           <button
             onClick={scrollPrev}
-            className="absolute left-2 md:left-6 top-1/2 -translate-y-1/2 w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-black/20 hover:bg-black/50 text-white rounded-full transition-all opacity-0 md:group-hover:opacity-100 z-20 hidden md:flex"
+            className="absolute left-2 md:left-6 top-1/2 -translate-y-1/2 w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-black/20 hover:bg-black/50 text-white rounded-full transition-all opacity-0 group-hover:opacity-100 z-20 hidden md:flex"
             aria-label="Anterior"
           >
             <ChevronLeft className="h-5 w-5 md:h-6 md:h-6" />
           </button>
           <button
             onClick={scrollNext}
-            className="absolute right-2 md:right-6 top-1/2 -translate-y-1/2 w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-black/20 hover:bg-black/50 text-white rounded-full transition-all opacity-0 md:group-hover:opacity-100 z-20 hidden md:flex"
+            className="absolute right-2 md:right-6 top-1/2 -translate-y-1/2 w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-black/20 hover:bg-black/50 text-white rounded-full transition-all opacity-0 group-hover:opacity-100 z-20 hidden md:flex"
             aria-label="Próximo"
           >
             <ChevronRight className="h-5 w-5 md:h-6 md:h-6" />
@@ -115,7 +130,7 @@ export default function BannerCarousel({ banners }: BannerCarouselProps) {
         </>
       )}
 
-      {/* Indicators (Dots) - Slim and clean like Recarga Jogo */}
+      {/* Indicators */}
       {banners.length > 1 && (
         <div className="absolute bottom-2 md:bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5 z-20">
           {scrollSnaps.map((_, index) => (

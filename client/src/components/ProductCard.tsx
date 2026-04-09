@@ -3,6 +3,7 @@ import { ShoppingCart, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatPrice } from "@/const";
+import { useState } from "react";
 
 interface ProductCardProps {
   id: number;
@@ -29,6 +30,8 @@ export default function ProductCard({
   categoryName,
   isFeatured,
 }: ProductCardProps) {
+  const [isLoaded, setIsLoaded] = useState(false);
+  
   const discount = originalPrice && originalPrice > price
     ? Math.round(((originalPrice - price) / originalPrice) * 100)
     : 0;
@@ -38,10 +41,19 @@ export default function ProductCard({
       <div className="group bg-white rounded-lg border border-border/50 overflow-hidden hover:shadow-lg transition-all duration-300 h-full flex flex-col">
         {/* Image container */}
         <div className="relative aspect-square overflow-hidden bg-muted">
+          {/* Skeleton/Placeholder background */}
+          {!isLoaded && (
+            <div className="absolute inset-0 animate-pulse bg-muted-foreground/10" />
+          )}
+          
           <img
             src={imageUrl || "/placeholder-product.png"}
             alt={name}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            loading="lazy"
+            onLoad={() => setIsLoaded(true)}
+            className={`w-full h-full object-cover group-hover:scale-105 transition-all duration-700 ${
+              isLoaded ? "opacity-100 scale-100" : "opacity-0 scale-95"
+            }`}
           />
           
           {/* Badges */}
@@ -64,7 +76,6 @@ export default function ProductCard({
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                // Redirecionar para a página do produto para comprar
                 window.location.href = `/produto/${slug}`;
               }}
             >

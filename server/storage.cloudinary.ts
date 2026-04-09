@@ -31,6 +31,8 @@ export async function storagePut(
         folder: folder,
         public_id: public_id,
         resource_type: "auto",
+        fetch_format: "auto",
+        quality: "auto",
       },
       (error, result) => {
         if (error) {
