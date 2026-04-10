@@ -8,8 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { trpc } from "@/lib/trpc";
-import { formatPrice } from "@/const";
+import { formatPrice, APP_TITLE } from "@/const";
 import { Search, Package, CheckCircle, Clock, XCircle, AlertCircle } from "lucide-react";
+import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 
 const statusIcons: Record<string, any> = {
   pending: Clock,
@@ -79,6 +80,17 @@ export default function OrderTracking() {
   const { data: notifications } = trpc.notifications.getByOrderId.useQuery(order?.id || 0, {
     enabled: !!order?.id,
   });
+
+  useEffect(() => {
+    setSEOTags({
+      title: `Acompanhar Pedido | ${APP_TITLE}`,
+      description: 'Acompanhe o status do seu pedido em tempo real. Digite o número do seu pedido para ver todos os detalhes.',
+      image: DEFAULT_SEO_CONFIG.image,
+      url: window.location.href,
+      type: 'website',
+      keywords: [...(DEFAULT_SEO_CONFIG.keywords || []), 'acompanhar', 'pedido', 'rastreamento'],
+    });
+  }, []);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();

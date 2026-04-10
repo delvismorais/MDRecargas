@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { trpc } from "@/lib/trpc";
-import { formatPrice } from "@/const";
+import { formatPrice, APP_TITLE } from "@/const";
 import { Link } from "wouter";
 import { ArrowRight, Zap, Shield, Clock, Headphones, ChevronLeft, ChevronRight } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,12 +14,26 @@ import BannerCarousel from "@/components/BannerCarousel";
 import ProductSearch from "@/components/ProductSearch";
 import SalesCounter from "@/components/SalesCounter";
 import { useState, useEffect } from "react";
+import { setSEOTags, addStructuredData, createOrganizationSchema, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 
 export default function Home() {
   const { data: products, isLoading } = trpc.products.list.useQuery({ isFeatured: 1 });
   const { data: categories } = trpc.categories.list.useQuery();
   const { data: banners = [] } = trpc.banners.list.useQuery();
   const { data: popups = [] } = trpc.popups.list.useQuery();
+
+  useEffect(() => {
+    setSEOTags({
+      title: `${APP_TITLE} | Recarga de Jogos em Angola`,
+      description: 'Recarga de diamantes para Free Fire, Delta Force, Black Clover e muito mais. Entrega instantânea, segura e com melhor preço em Angola.',
+      image: DEFAULT_SEO_CONFIG.image,
+      url: window.location.href,
+      type: 'website',
+      keywords: DEFAULT_SEO_CONFIG.keywords,
+    });
+
+    addStructuredData(createOrganizationSchema());
+  }, []);
 
   return (
     <div className="min-h-screen flex flex-col">

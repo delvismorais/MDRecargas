@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -6,8 +6,20 @@ import { Input } from "@/components/ui/input";
 import { MessageSquare, Phone, Mail, Clock, MapPin, Send } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 
 export default function Support() {
+  useEffect(() => {
+    setSEOTags({
+      title: 'Suporte | Morásio Digital',
+      description: 'Entre em contato com nosso time de suporte. Estamos aqui para ajudar com suas dúvidas e problemas.',
+      image: DEFAULT_SEO_CONFIG.image,
+      url: window.location.href,
+      type: 'website',
+      keywords: [...(DEFAULT_SEO_CONFIG.keywords || []), 'suporte', 'ajuda', 'contato'],
+    });
+  }, []);
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",

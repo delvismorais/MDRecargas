@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
@@ -6,10 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { trpc } from "@/lib/trpc";
-import { formatPrice } from "@/const";
+import { formatPrice, APP_TITLE } from "@/const";
 import { Link, useLocation } from "wouter";
 import { Star, Filter } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 
 export default function Products() {
   const [, setLocation] = useLocation();
@@ -20,6 +21,25 @@ export default function Products() {
     categoryId: selectedCategory,
   });
   const { data: categories } = trpc.categories.list.useQuery();
+
+  useEffect(() => {
+    const categoryName = selectedCategory && categories 
+      ? categories.find(c => c.id === selectedCategory)?.name 
+      : null;
+    
+    setSEOTags({
+      title: categoryName 
+        ? `${categoryName} | ${APP_TITLE}` 
+        : `Produtos | ${APP_TITLE}`,
+      description: categoryName
+        ? `Confira nossos produtos da categoria ${categoryName}. Recarga rápida, segura e com melhor preço.`
+        : 'Explore todos os nossos produtos de recarga para seus jogos favoritos. Entrega instantânea e segura.',
+      image: DEFAULT_SEO_CONFIG.image,
+      url: window.location.href,
+      type: 'website',
+      keywords: [...(DEFAULT_SEO_CONFIG.keywords || []), categoryName || 'produtos'].filter(Boolean),
+    });
+  }, [selectedCategory, categories]);
 
   const sortedProducts = useMemo(() => {
     if (!products) return [];

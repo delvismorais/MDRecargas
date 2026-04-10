@@ -13,6 +13,63 @@ export interface SEOConfig {
 }
 
 /**
+ * Gera HTML com meta tags dinâmicas para SEO, Open Graph e Twitter Cards.
+ * @param {Object} params
+ * @param {string} params.title - Título da página
+ * @param {string} params.description - Descrição da página
+ * @param {string} params.image - URL da imagem (absoluta, preferencialmente Cloudinary)
+ * @param {string} params.url - URL completa da página
+ * @param {string} [params.type='website'] - Tipo para Open Graph ('website' ou 'article')
+ * @returns {string} HTML com meta tags
+ */
+export function generateSEOHTML({ 
+  title, 
+  description, 
+  image, 
+  url, 
+  type = 'website',
+  keywords = []
+}: SEOConfig): string {
+  // Sanitizar valores para evitar XSS
+  const sanitize = (str: string) => {
+    if (!str) return '';
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#x27;');
+  };
+
+  const sanitizedTitle = sanitize(title);
+  const sanitizedDescription = sanitize(description);
+  const sanitizedImage = sanitize(image || '');
+  const sanitizedUrl = sanitize(url || '');
+  const sanitizedKeywords = sanitize(keywords.join(', '));
+
+  return `
+    <title>${sanitizedTitle}</title>
+    <meta name="description" content="${sanitizedDescription}">
+    <meta name="keywords" content="${sanitizedKeywords}">
+    <link rel="canonical" href="${sanitizedUrl}">
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="${sanitizedTitle}">
+    <meta property="og:description" content="${sanitizedDescription}">
+    <meta property="og:image" content="${sanitizedImage}">
+    <meta property="og:url" content="${sanitizedUrl}">
+    <meta property="og:type" content="${type}">
+    <meta property="og:site_name" content="Morásio Digital">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="${sanitizedTitle}">
+    <meta name="twitter:description" content="${sanitizedDescription}">
+    <meta name="twitter:image" content="${sanitizedImage}">
+  `;
+}
+
+/**
  * Set meta tags for a page
  */
 export function setSEOTags(config: SEOConfig) {
@@ -39,6 +96,17 @@ export function setSEOTags(config: SEOConfig) {
     keywordsMeta.setAttribute('content', config.keywords.join(', '));
   }
 
+  // Canonical URL
+  if (config.url) {
+    let canonicalMeta = document.querySelector('link[rel="canonical"]');
+    if (!canonicalMeta) {
+      canonicalMeta = document.createElement('link');
+      canonicalMeta.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalMeta);
+    }
+    canonicalMeta.setAttribute('href', config.url);
+  }
+
   // Open Graph
   setOpenGraphTags(config);
   
@@ -55,6 +123,7 @@ function setOpenGraphTags(config: SEOConfig) {
     { property: 'og:description', content: config.description },
     { property: 'og:type', content: config.type || 'website' },
     { property: 'og:url', content: config.url || window.location.href },
+    { property: 'og:site_name', content: 'Morásio Digital' },
   ];
 
   if (config.image) {
@@ -115,9 +184,9 @@ export function createOrganizationSchema() {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: 'Morásio Digital',
-    url: 'https://morasiodigital.com',
+    url: 'https://recargas.morasio.shop',
     description: 'Recarga de diamantes para Free Fire e outros jogos',
-    logo: 'https://morasiodigital.com/logo.png',
+    logo: 'https://recargas.morasio.shop/logo.png',
     sameAs: [
       'https://www.facebook.com/morasiodigital',
       'https://www.instagram.com/morasiodigital',
@@ -148,7 +217,7 @@ export function createProductSchema(product: {
     '@type': 'Product',
     name: product.name,
     description: product.description,
-    image: product.image || 'https://morasiodigital.com/default-product.png',
+    image: product.image || 'https://recargas.morasio.shop/logo.png',
     offers: {
       '@type': 'Offer',
       price: (product.price / 100).toFixed(2),
@@ -197,7 +266,7 @@ export function createBlogPostSchema(post: {
 export const DEFAULT_SEO_CONFIG: SEOConfig = {
   title: 'Morásio Digital | Recarga Jogo Angola',
   description: 'Recarga de diamantes para Free Fire e outros jogos em Angola. Rápido, seguro e com melhor preço. Compre agora!',
-  image: 'https://morasiodigital.com/og-image.png',
+  image: 'https://recargas.morasio.shop/logo.png',
   keywords: [
     'recarga free fire',
     'diamantes free fire',

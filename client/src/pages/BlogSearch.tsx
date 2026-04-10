@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { trpc } from "@/lib/trpc";
 import { Search, Eye, Calendar } from "lucide-react";
+import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 
 export default function BlogSearch() {
   const [, navigate] = useLocation();
@@ -15,6 +16,17 @@ export default function BlogSearch() {
   const [selectedCategory, setSelectedCategory] = useState<string>("");
   const [selectedAuthor, setSelectedAuthor] = useState<string>("");
   const [hasSearched, setHasSearched] = useState(false);
+
+  useEffect(() => {
+    setSEOTags({
+      title: 'Buscar Posts | Blog Morásio Digital',
+      description: 'Busque posts no blog da Morásio Digital. Encontre dicas, notícias e guias sobre seus jogos favoritos.',
+      image: DEFAULT_SEO_CONFIG.image,
+      url: window.location.href,
+      type: 'website',
+      keywords: [...(DEFAULT_SEO_CONFIG.keywords || []), 'busca', 'blog', 'posts'],
+    });
+  }, []);
 
   const { data: allPosts = [] } = trpc.blog.list.useQuery();
   

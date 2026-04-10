@@ -2,8 +2,21 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Shield, Zap, HeadphonesIcon, Award } from "lucide-react";
+import { useEffect } from "react";
+import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 
 export default function About() {
+  useEffect(() => {
+    setSEOTags({
+      title: 'Sobre Nós | Morásio Digital',
+      description: 'Conheça a Morásio Digital, a melhor plataforma de recarga de jogos em Angola. Entrega instantânea, segura e com ótimo atendimento.',
+      image: DEFAULT_SEO_CONFIG.image,
+      url: window.location.href,
+      type: 'website',
+      keywords: [...(DEFAULT_SEO_CONFIG.keywords || []), 'sobre', 'empresa', 'missão'],
+    });
+  }, []);
+
   const features = [
     {
       icon: Zap,

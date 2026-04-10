@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +8,7 @@ import { trpc } from "@/lib/trpc";
 import { Loader2, Eye, Search, X, Filter } from "lucide-react";
 import { Link } from "wouter";
 import PostLikes from "@/components/PostLikes";
+import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 
 export default function Blog() {
   const postsQuery = trpc.blog.list.useQuery();
@@ -16,6 +17,17 @@ export default function Blog() {
   const [selectedAuthor, setSelectedAuthor] = useState<string | null>(null);
   const [selectedDateRange, setSelectedDateRange] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
+
+  useEffect(() => {
+    setSEOTags({
+      title: 'Blog | Morásio Digital - Dicas e Notícias de Jogos',
+      description: 'Leia dicas, notícias e guias sobre seus jogos favoritos. Blog da Morásio Digital com conteúdo exclusivo para gamers.',
+      image: DEFAULT_SEO_CONFIG.image,
+      url: window.location.href,
+      type: 'website',
+      keywords: [...(DEFAULT_SEO_CONFIG.keywords || []), 'blog', 'dicas', 'guias', 'notícias'],
+    });
+  }, []);
 
   const formatDate = (date: Date) => {
     return new Date(date).toLocaleDateString('pt-AO', {

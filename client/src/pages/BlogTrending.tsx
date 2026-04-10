@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -7,10 +7,22 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { trpc } from "@/lib/trpc";
 import { Loader2, TrendingUp, Eye, Heart, MessageCircle } from "lucide-react";
+import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 
 export default function BlogTrending() {
   const [, setLocation] = useLocation();
   const [period, setPeriod] = useState<"week" | "month" | "all">("month");
+
+  useEffect(() => {
+    setSEOTags({
+      title: 'Posts em Alta | Blog Morásio Digital',
+      description: 'Veja os posts mais populares e engajados do blog da Morásio Digital. Descubra o que a comunidade está amando.',
+      image: DEFAULT_SEO_CONFIG.image,
+      url: window.location.href,
+      type: 'website',
+      keywords: [...(DEFAULT_SEO_CONFIG.keywords || []), 'trending', 'popular', 'engajamento'],
+    });
+  }, []);
 
   const trendingQuery = trpc.blog.trending.useQuery({ period });
 

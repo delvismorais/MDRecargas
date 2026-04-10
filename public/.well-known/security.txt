@@ -1,0 +1,5 @@
+Contact: mailto:morasiodigital@gmail.com
+Contact: https://wa.me/244973929712
+Expires: 2025-04-10T00:00:00.000Z
+Preferred-Languages: pt, en
+Canonical: https://recargas.morasio.shop/.well-known/security.txt

@@ -1,7 +1,19 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { useEffect } from "react";
+import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 
 export default function Terms() {
+  useEffect(() => {
+    setSEOTags({
+      title: 'Termos de Serviço | Morásio Digital',
+      description: 'Leia nossos termos de serviço para entender os direitos e responsabilidades ao usar a plataforma Morásio Digital.',
+      image: DEFAULT_SEO_CONFIG.image,
+      url: window.location.href,
+      type: 'website',
+      keywords: [...(DEFAULT_SEO_CONFIG.keywords || []), 'termos', 'serviço', 'condições'],
+    });
+  }, []);
   return (
     <div className="min-h-screen flex flex-col">
       <Header />

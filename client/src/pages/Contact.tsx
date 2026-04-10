@@ -2,10 +2,23 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CONTACT_PHONE, CONTACT_EMAIL, getWhatsAppLink } from "@/const";
+import { CONTACT_PHONE, CONTACT_EMAIL, getWhatsAppLink, APP_TITLE } from "@/const";
 import { Phone, Mail, MessageCircle, MapPin } from "lucide-react";
+import { useEffect } from "react";
+import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 
 export default function Contact() {
+  useEffect(() => {
+    setSEOTags({
+      title: `Contato | ${APP_TITLE}`,
+      description: 'Entre em contato conosco via WhatsApp, telefone ou e-mail. Estamos disponíveis 24/7 para ajudar com suas dúvidas.',
+      image: DEFAULT_SEO_CONFIG.image,
+      url: window.location.href,
+      type: 'website',
+      keywords: [...(DEFAULT_SEO_CONFIG.keywords || []), 'contato', 'suporte', 'whatsapp'],
+    });
+  }, []);
+
   const handleWhatsApp = () => {
     const message = "Olá! Gostaria de mais informações sobre os serviços da Morásio Digital.";
     window.open(getWhatsAppLink(message), "_blank");

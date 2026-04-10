@@ -1,4 +1,5 @@
 import { useParams, Link } from "wouter";
+import { useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -7,6 +8,7 @@ import { ArrowLeft, Eye, Calendar } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import PostLikes from "@/components/PostLikes";
+import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 
 export default function CategoryBlog() {
   const { category } = useParams<{ category: string }>();
@@ -16,6 +18,17 @@ export default function CategoryBlog() {
     post.isPublished && 
     post.category?.toLowerCase() === category?.toLowerCase()
   ) || [];
+
+  useEffect(() => {
+    setSEOTags({
+      title: `${category} | Blog Morásio Digital`,
+      description: `Leia todos os posts da categoria ${category}. Dicas, notícias e guias sobre ${category} no blog da Morásio Digital.`,
+      image: DEFAULT_SEO_CONFIG.image,
+      url: window.location.href,
+      type: 'website',
+      keywords: [...(DEFAULT_SEO_CONFIG.keywords || []), category, 'blog', 'posts'],
+    });
+  }, [category]);
 
   if (isLoading) {
     return (

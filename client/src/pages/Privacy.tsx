@@ -1,7 +1,19 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { useEffect } from "react";
+import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 
 export default function Privacy() {
+  useEffect(() => {
+    setSEOTags({
+      title: 'Política de Privacidade | Morásio Digital',
+      description: 'Leia nossa política de privacidade para entender como protegemos seus dados pessoais e informações de pagamento.',
+      image: DEFAULT_SEO_CONFIG.image,
+      url: window.location.href,
+      type: 'website',
+      keywords: [...(DEFAULT_SEO_CONFIG.keywords || []), 'privacidade', 'política', 'dados'],
+    });
+  }, []);
   return (
     <div className="min-h-screen flex flex-col">
       <Header />

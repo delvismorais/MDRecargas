@@ -1,4 +1,5 @@
-import { useParams, Link } from "wouter";
+import { useParams } from "wouter";
+import { useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -6,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Loader2, Eye } from "lucide-react";
+import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 
 export default function CreatorProfile() {
   const { creatorName } = useParams<{ creatorName: string }>();
@@ -53,6 +55,17 @@ export default function CreatorProfile() {
     .join("")
     .toUpperCase()
     .slice(0, 2);
+
+  useEffect(() => {
+    setSEOTags({
+      title: `${decodedCreatorName} | Blog Morásio Digital`,
+      description: `Conheça os posts do criador ${decodedCreatorName}. ${creatorPosts.length} posts publicados com ${totalViews} visualizações.`,
+      image: avatarUrl || DEFAULT_SEO_CONFIG.image,
+      url: window.location.href,
+      type: 'website',
+      keywords: [...(DEFAULT_SEO_CONFIG.keywords || []), decodedCreatorName, 'criador', 'posts'],
+    });
+  }, [decodedCreatorName, creatorPosts.length, totalViews, avatarUrl]);
 
   return (
     <div className="min-h-screen flex flex-col">

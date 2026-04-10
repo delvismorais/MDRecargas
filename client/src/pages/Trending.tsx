@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -7,10 +7,22 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { Eye, TrendingUp, Calendar } from "lucide-react";
+import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 
 export default function Trending() {
   const [, navigate] = useLocation();
   const [period, setPeriod] = useState<"week" | "month" | "all">("month");
+
+  useEffect(() => {
+    setSEOTags({
+      title: 'Em Alta | Blog Morásio Digital',
+      description: 'Confira os posts mais populares do blog da Morásio Digital. Descubra o que está em alta entre os gamers.',
+      image: DEFAULT_SEO_CONFIG.image,
+      url: window.location.href,
+      type: 'website',
+      keywords: [...(DEFAULT_SEO_CONFIG.keywords || []), 'trending', 'popular', 'em alta'],
+    });
+  }, []);
 
   // Usar trending do tRPC
   const { data: trendingPosts = [], isLoading } = (trpc.blog.trending as any).useQuery({
