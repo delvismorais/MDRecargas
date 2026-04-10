@@ -1,9 +1,19 @@
 import { type Express } from "express";
 import { getDb } from "./db";
 import { products, categories, blogPosts } from "../drizzle/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 
 const DOMAIN = "https://recargas.morasio.shop";
+
+// Escapar caracteres inválidos no XML
+function escapeXml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
 
 export function registerSitemapRoute(app: Express) {
   app.get("/sitemap.xml", async (_req, res) => {
@@ -13,21 +23,27 @@ export function registerSitemapRoute(app: Express) {
         throw new Error("Database not available");
       }
 
-      // 1. Fetch Data
-      const [activeProducts, activeCategories, publishedPosts] = await Promise.all([
-        db.select().from(products).where(eq(products.isActive, 1)),
-        db.select().from(categories).where(eq(categories.isActive, 1)),
-        db.select().from(blogPosts).where(eq(blogPosts.isPublished, 1)).orderBy(desc(blogPosts.createdAt))
-      ]);
+      // Buscar dados
+      const [activeProducts, activeCategories, publishedPosts] =
+        await Promise.all([
+          db.select().from(products).where(eq(products.isActive, 1)),
+          db.select().from(categories).where(eq(categories.isActive, 1)),
+          db
+            .select()
+            .from(blogPosts)
+            .where(eq(blogPosts.isPublished, 1))
+            .orderBy(desc(blogPosts.createdAt)),
+        ]);
 
-      // 2. Build XML
+      const today = new Date().toISOString().split("T")[0];
+
+      // XML inicial com XSL
       let xml = `<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="/sitemap.xsl"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">`;
+xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">`;
 
-      const today = new Date().toISOString().split('T')[0];
-
-      // 1️⃣ Homepage
+      // Homepage
       xml += `
   <url>
     <loc>${DOMAIN}/</loc>
@@ -36,7 +52,7 @@ export function registerSitemapRoute(app: Express) {
     <priority>1.0</priority>
   </url>`;
 
-      // 2️⃣ Main Pages
+      // Páginas principais
       const mainPages = [
         { path: "/produtos", priority: "0.9", freq: "daily" },
         { path: "/blog", priority: "0.8", freq: "daily" },
@@ -55,58 +71,68 @@ export function registerSitemapRoute(app: Express) {
   </url>`;
       }
 
-      // 3️⃣ Categories
+      // Categorias
       for (const cat of activeCategories) {
         xml += `
   <url>
-    <loc>${DOMAIN}/produtos?categoria=${cat.slug}</loc>
+    <loc>${DOMAIN}/produtos?categoria=${escapeXml(cat.slug)}</loc>
     <lastmod>${today}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>`;
       }
 
-      // 4️⃣ Products
+      // Produtos
       for (const prod of activeProducts) {
         xml += `
   <url>
-    <loc>${DOMAIN}/produto/${prod.slug}</loc>
-    <lastmod>${prod.updatedAt ? new Date(prod.updatedAt).toISOString().split('T')[0] : today}</lastmod>
+    <loc>${DOMAIN}/produto/${escapeXml(prod.slug)}</loc>
+    <lastmod>${
+      prod.updatedAt
+        ? new Date(prod.updatedAt).toISOString().split("T")[0]
+        : today
+    }</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>`;
-        
+
         if (prod.imageUrl) {
           xml += `
     <image:image>
-      <image:loc>${prod.imageUrl}</image:loc>
-      <image:title>${prod.name.replace(/&/g, '&amp;')}</image:title>
+      <image:loc>${escapeXml(prod.imageUrl)}</image:loc>
+      <image:title>${escapeXml(prod.name)}</image:title>
     </image:image>`;
         }
+
         xml += `
   </url>`;
       }
 
-      // 5️⃣ Blog Posts
+      // Posts do blog
       for (const post of publishedPosts) {
         xml += `
   <url>
-    <loc>${DOMAIN}/blog/${post.slug}</loc>
-    <lastmod>${post.updatedAt ? new Date(post.updatedAt).toISOString().split('T')[0] : today}</lastmod>
+    <loc>${DOMAIN}/blog/${escapeXml(post.slug)}</loc>
+    <lastmod>${
+      post.updatedAt
+        ? new Date(post.updatedAt).toISOString().split("T")[0]
+        : today
+    }</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>`;
-        
+
         if (post.imageUrl) {
           xml += `
     <image:image>
-      <image:loc>${post.imageUrl}</image:loc>
-      <image:title>${post.title.replace(/&/g, '&amp;')}</image:title>
+      <image:loc>${escapeXml(post.imageUrl)}</image:loc>
+      <image:title>${escapeXml(post.title)}</image:title>
     </image:image>`;
         }
+
         xml += `
   </url>`;
       }
 
-      // 6️⃣ Institutional / Legal Pages
+      // Páginas legais
       const legalPages = [
         { path: "/privacidade", priority: "0.4", freq: "yearly" },
         { path: "/termos", priority: "0.4", freq: "yearly" },
@@ -126,7 +152,7 @@ export function registerSitemapRoute(app: Express) {
       xml += `
 </urlset>`;
 
-      res.header("Content-Type", "application/xml");
+      res.header("Content-Type", "application/xml; charset=UTF-8");
       res.send(xml);
     } catch (error) {
       console.error("Sitemap generation error:", error);
