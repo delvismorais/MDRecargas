@@ -1,240 +1,224 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<xsl:stylesheet version="1.0" 
-    xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
-    xmlns:s="http://www.sitemaps.org/schemas/sitemap/0.9">
+
+<xsl:stylesheet version="1.0"
+xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
+xmlns:s="http://www.sitemaps.org/schemas/sitemap/0.9"
+xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 
 <xsl:template match="/">
+
 <html>
 <head>
-    <title>Sitemap Visual Avançado</title>
-    <style>
-        :root {
-            --bg-color: #1a1e2c;
-            --line-color: #4a5568;
-            --col-products: #ffccbc; /* Salmão/Laranja claro */
-            --col-partners: #f8bbd0; /* Rosa claro */
-            --col-support: #c8e6c9;  /* Verde claro */
-            --col-about: #ff8a80;    /* Vermelho pastel */
-            --col-contact: #ffffff;  /* Branco */
-        }
 
-        body {
-            margin: 0;
-            padding: 40px;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg-color);
-            color: #333;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
+<title>Sitemap Visual Hierárquico</title>
 
-        /* Título Principal */
-        .home-node {
-            background: white;
-            padding: 20px 80px;
-            border-radius: 4px;
-            font-size: 24px;
-            font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            margin-bottom: 60px;
-            position: relative;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
-        }
+<style>
 
-        /* Linha horizontal principal */
-        .home-node::after {
-            content: '';
-            position: absolute;
-            bottom: -30px;
-            left: 50%;
-            width: 85%;
-            height: 2px;
-            background: var(--line-color);
-            transform: translateX(-50%);
-        }
+/* ================= BASE ================= */
+body{
+margin:0;
+font-family: Arial;
+background:#1b1f36;
+color:#fff;
+padding:30px;
+}
 
-        .grid-container {
-            display: flex;
-            justify-content: center;
-            gap: 20px;
-            position: relative;
-            width: 100%;
-            max-width: 1200px;
-        }
+/* ================= HOME ================= */
+.home{
+text-align:center;
+margin-bottom:50px;
+}
 
-        /* Colunas de Categoria */
-        .category-col {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            position: relative;
-        }
+.home-box{
+display:inline-block;
+background:#ffffff;
+color:#111;
+padding:15px 60px;
+border-radius:10px;
+font-weight:bold;
+position:relative;
+}
 
-        /* Linhas verticais que saem da horizontal principal */
-        .category-col::before {
-            content: '';
-            position: absolute;
-            top: -30px;
-            width: 2px;
-            height: 30px;
-            background: var(--line-color);
-        }
+.home-box:after{
+content:"";
+position:absolute;
+width:2px;
+height:40px;
+background:#94a3b8;
+left:50%;
+top:100%;
+}
 
-        .header-card {
-            width: 100%;
-            padding: 20px 10px;
-            border-radius: 15px;
-            text-align: center;
-            font-weight: bold;
-            margin-bottom: 20px;
-            min-height: 80px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-        }
+/* ================= GRID ================= */
+.grid{
+display:flex;
+justify-content:center;
+gap:20px;
+flex-wrap:wrap;
+position:relative;
+margin-top:40px;
+}
 
-        .header-card span { font-size: 14px; text-transform: uppercase; }
-        .header-card small { font-size: 10px; font-weight: normal; opacity: 0.7; margin-top: 5px; }
+.grid:before{
+content:"";
+position:absolute;
+top:-20px;
+left:10%;
+right:10%;
+height:2px;
+background:#64748b;
+opacity:0.5;
+}
 
-        /* Cores das Colunas */
-        .col-1 .header-card { background-color: var(--col-products); }
-        .col-2 .header-card { background-color: var(--col-partners); }
-        .col-3 .header-card { background-color: var(--col-support); }
-        .col-4 .header-card { background-color: var(--col-about); }
+/* ================= CARD ================= */
+.card{
+width:210px;
+border-radius:14px;
+padding:15px;
+box-shadow:0 10px 25px rgba(0,0,0,0.25);
+}
 
-        /* Links (Sub-páginas) */
-        .links-list { width: 100%; }
-        
-        .url-item {
-            background: rgba(255,255,255,0.1);
-            margin-bottom: 8px;
-            border-radius: 20px;
-            padding: 8px 15px;
-            display: flex;
-            align-items: center;
-            transition: all 0.3s ease;
-            text-decoration: none;
-            border: 1px solid transparent;
-        }
+/* TITLES */
+.card-title{
+text-align:center;
+font-weight:bold;
+margin-bottom:10px;
+font-size:14px;
+}
 
-        .url-item:hover {
-            background: rgba(255,255,255,0.2);
-            transform: translateX(5px);
-            border-color: rgba(255,255,255,0.3);
-        }
+/* ================= COLORS (igual ao mock) ================= */
+.products{background:#f6c5b7;color:#111;}
+.partners{background:#f2a1a1;color:#111;}
+.support{background:#bfe6b8;color:#111;}
+.about{background:#f7a7b7;color:#111;}
+.contact{background:#f9e2e2;color:#111;}
 
-        .dot {
-            width: 10px;
-            height: 10px;
-            background: #444;
-            border-radius: 50%;
-            margin-right: 10px;
-            flex-shrink: 0;
-        }
+/* ================= LINKS ================= */
+.sub a{
+display:block;
+font-size:11px;
+background:rgba(255,255,255,0.35);
+margin:6px 0;
+padding:6px;
+border-radius:6px;
+color:#111;
+text-decoration:none;
+word-break:break-word;
+}
 
-        .url-text {
-            color: #eee;
-            font-size: 11px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
+.sub a:hover{
+background:rgba(0,0,0,0.15);
+}
 
-        /* Footer (Simulando a imagem) */
-        .footer-sim {
-            margin-top: 80px;
-            width: 100%;
-            border-top: 1px solid var(--line-color);
-            padding-top: 20px;
-            display: flex;
-            justify-content: space-around;
-            color: #888;
-            font-size: 12px;
-        }
-    </style>
+/* RESPONSIVO */
+@media(max-width:900px){
+.grid{flex-direction:column;align-items:center;}
+}
+
+</style>
+
 </head>
+
 <body>
 
-    <div class="home-node">HOME PAGE</div>
+<!-- ================= HOME ================= -->
+<div class="home">
+<div class="home-box">HOME PAGE</div>
+</div>
 
-    <div class="grid-container">
-        <!-- PRODUTOS -->
-        <div class="category-col col-1">
-            <div class="header-card">
-                <span>PRODUCTS</span>
-                <small>Landing page and filters</small>
-            </div>
-            <div class="links-list">
-                <xsl:for-each select="s:urlset/s:url[contains(s:loc,'/produto') or contains(s:loc,'produtos')]">
-                    <a class="url-item" href="{s:loc}">
-                        <div class="dot"></div>
-                        <span class="url-text"><xsl:value-of select="substring-after(s:loc, '.shop/')""")/>></span>
-                    </a>
-                </xsl:for-each>
-            </div>
-        </div>
+<!-- ================= GRID ================= -->
+<div class="grid">
 
-        <!-- BLOG / PARCEIROS -->
-        <div class="category-col col-2">
-            <div class="header-card">
-                <span>BLOG</span>
-                <small>Notícias e Artigos</small>
-            </div>
-            <div class="links-list">
-                <xsl:for-each select="s:urlset/s:url[contains(s:loc,'/blog')]">
-                    <a class="url-item" href="{s:loc}">
-                        <div class="dot"></div>
-                        <span class="url-text"><xsl:value-of select="substring-after(s:loc, '/blog/')""")/>></span>
-                    </a>
-                </xsl:for-each>
-            </div>
-        </div>
+<!-- PRODUCTS -->
+<div class="card products">
+<div class="card-title">PRODUTOS</div>
 
-        <!-- SUPORTE -->
-        <div class="category-col col-3">
-            <div class="header-card">
-                <span>SUPPORT</span>
-                <small>Central de Ajuda</small>
-            </div>
-            <div class="links-list">
-                <xsl:for-each select="s:urlset/s:url[contains(s:loc,'suporte') or contains(s:loc,'contato')]">
-                    <a class="url-item" href="{s:loc}">
-                        <div class="dot"></div>
-                        <span class="url-text"><xsl:value-of select="s:loc""")/>></span>
-                    </a>
-                </xsl:for-each>
-            </div>
-        </div>
+<div class="sub">
+<xsl:for-each select="s:urlset/s:url[contains(s:loc,'produto')]">
+<a>
+<xsl:attribute name="href">
+<xsl:value-of select="s:loc"/>
+</xsl:attribute>
+<xsl:value-of select="s:loc"/>
+</a>
+</xsl:for-each>
+</div>
 
-        <!-- LEGAL -->
-        <div class="category-col col-4">
-            <div class="header-card">
-                <span>LEGAL</span>
-                <small>Termos e Políticas</small>
-            </div>
-            <div class="links-list">
-                <xsl:for-each select="s:urlset/s:url[contains(s:loc,'privacidade') or contains(s:loc,'termos')]">
-                    <a class="url-item" href="{s:loc}">
-                        <div class="dot"></div>
-                        <span class="url-text"><xsl:value-of select="s:loc""")/>></span>
-                    </a>
-                </xsl:for-each>
-            </div>
-        </div>
-    </div>
+</div>
 
-    <div class="footer-sim">
-        <div>• Store Locations</div>
-        <div>• News</div>
-        <div>• Instagram</div>
-        <div>• Facebook</div>
-    </div>
+<!-- BLOG -->
+<div class="card partners">
+<div class="card-title">BLOG</div>
+
+<div class="sub">
+<xsl:for-each select="s:urlset/s:url[contains(s:loc,'blog')]">
+<a>
+<xsl:attribute name="href">
+<xsl:value-of select="s:loc"/>
+</xsl:attribute>
+<xsl:value-of select="s:loc"/>
+</a>
+</xsl:for-each>
+</div>
+
+</div>
+
+<!-- SUPPORT -->
+<div class="card support">
+<div class="card-title">SUPORTE</div>
+
+<div class="sub">
+<xsl:for-each select="s:urlset/s:url[contains(s:loc,'suporte') or contains(s:loc,'faq') or contains(s:loc,'ajuda')]">
+<a>
+<xsl:attribute name="href">
+<xsl:value-of select="s:loc"/>
+</xsl:attribute>
+<xsl:value-of select="s:loc"/>
+</a>
+</xsl:for-each>
+</div>
+
+</div>
+
+<!-- ABOUT -->
+<div class="card about">
+<div class="card-title">SOBRE</div>
+
+<div class="sub">
+<xsl:for-each select="s:urlset/s:url[contains(s:loc,'sobre') or contains(s:loc,'empresa')]">
+<a>
+<xsl:attribute name="href">
+<xsl:value-of select="s:loc"/>
+</xsl:attribute>
+<xsl:value-of select="s:loc"/>
+</a>
+</xsl:for-each>
+</div>
+
+</div>
+
+<!-- CONTACT -->
+<div class="card contact">
+<div class="card-title">CONTACTO</div>
+
+<div class="sub">
+<xsl:for-each select="s:urlset/s:url[contains(s:loc,'contacto') or contains(s:loc,'contato')]">
+<a>
+<xsl:attribute name="href">
+<xsl:value-of select="s:loc"/>
+</xsl:attribute>
+<xsl:value-of select="s:loc"/>
+</a>
+</xsl:for-each>
+</div>
+
+</div>
+
+</div>
 
 </body>
 </html>
+
 </xsl:template>
+
 </xsl:stylesheet>
