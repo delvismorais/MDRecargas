@@ -86,6 +86,29 @@ export default function AdminBlogPosts() {
     e.target.value = "";
   };
 
+
+  const uploadFile = async (file: File) => {
+    return new Promise<{url: string, fileKey: string}>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        const base64 = event.target?.result as string;
+        const base64Data = base64.split(",")[1];
+        try {
+          const result = await uploadImageMutation.mutateAsync({
+            fileData: base64Data,
+            fileName: file.name,
+            mimeType: file.type,
+          });
+          resolve(result);
+        } catch (error) {
+          reject(error);
+        }
+      };
+      reader.onerror = (error) => reject(error);
+      reader.readAsDataURL(file);
+    });
+  };
+
   const handleSubmit = async () => {
     if (!formData.title || !formData.content) {
       toast.error("Preencha título e conteúdo");
@@ -100,11 +123,7 @@ export default function AdminBlogPosts() {
       // Upload de imagem se fornecida
       if (imageFile) {
         try {
-          const buffer = await imageFile.arrayBuffer();
-          const uploadData = await uploadImageMutation.mutateAsync({
-            file: new Uint8Array(buffer) as any,
-            filename: imageFile.name,
-          });
+          const uploadData = await uploadFile(imageFile);
           imageUrl = uploadData.url;
         } catch (error) {
           toast.error("Erro ao fazer upload da imagem");
@@ -116,11 +135,7 @@ export default function AdminBlogPosts() {
       // Upload de vídeo se fornecido
       if (videoFile && videoType === "upload") {
         try {
-          const buffer = await videoFile.arrayBuffer();
-          const uploadData = await uploadImageMutation.mutateAsync({
-            file: new Uint8Array(buffer) as any,
-            filename: videoFile.name,
-          });
+          const uploadData = await uploadFile(videoFile);
           videoUrl = uploadData.url;
         } catch (error) {
           toast.error("Erro ao fazer upload do vídeo");

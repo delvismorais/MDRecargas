@@ -1967,6 +1967,25 @@ freefire: router({
       }
     }),
 }), // Fecha o router do freefire
+
+  upload: router({
+    uploadImage: protectedProcedure
+      .input(z.object({
+        fileData: z.string(),
+        fileName: z.string(),
+        mimeType: z.string(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const { storagePut } = await import("./storage");
+        const buffer = Buffer.from(input.fileData, "base64");
+        const timestamp = Date.now();
+        const random = Math.floor(Math.random() * 10000);
+        const fileKey = `uploads/${timestamp}-${random}-${input.fileName}`;
+        
+        const { url } = await storagePut(fileKey, buffer, input.mimeType);
+        return { url, fileKey };
+      }),
+  }),
 }); // Fecha o appRouter principal
 
 export type AppRouter = typeof appRouter;

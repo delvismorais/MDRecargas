@@ -66,6 +66,29 @@ export default function SubmitPost() {
     setAvatarPreview(preview);
   };
 
+
+  const uploadFile = async (file: File) => {
+    return new Promise<{url: string, fileKey: string}>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        const base64 = event.target?.result as string;
+        const base64Data = base64.split(",")[1];
+        try {
+          const result = await uploadImageMutation.mutateAsync({
+            fileData: base64Data,
+            fileName: file.name,
+            mimeType: file.type,
+          });
+          resolve(result);
+        } catch (error) {
+          reject(error);
+        }
+      };
+      reader.onerror = (error) => reject(error);
+      reader.readAsDataURL(file);
+    });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -82,11 +105,7 @@ export default function SubmitPost() {
       // Upload de imagem se fornecida
       if (imageFile) {
         try {
-          const buffer = await imageFile.arrayBuffer();
-          const result = await uploadImageMutation.mutateAsync({
-            file: new Uint8Array(buffer) as any,
-            filename: imageFile.name,
-          });
+          const result = await uploadFile(imageFile);
           imageUrl = result.url;
         } catch (error) {
           console.error("Erro ao fazer upload da imagem:", error);
@@ -97,11 +116,7 @@ export default function SubmitPost() {
       // Upload de avatar se fornecido
       if (avatarFile) {
         try {
-          const buffer = await avatarFile.arrayBuffer();
-          const result = await uploadAvatarMutation.mutateAsync({
-            file: new Uint8Array(buffer) as any,
-            filename: avatarFile.name,
-          });
+          const result = await uploadFile(avatarFile);
           avatarUrl = result.url;
         } catch (error) {
           console.error("Erro ao fazer upload do avatar:", error);
