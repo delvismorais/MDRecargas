@@ -2,276 +2,260 @@
 
 <xsl:stylesheet version="1.0"
 xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
-xmlns:s="http://www.sitemaps.org/schemas/sitemap/0.9"
-xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+xmlns:s="http://www.sitemaps.org/schemas/sitemap/0.9">
 
 <xsl:template match="/">
 
 <html>
 <head>
-<title>Sitemap Premium - recargas.morasio.shop</title>
+
+<title>Sitemap Visual Advanced</title>
 
 <style>
 
-/* =========================
-   BASE
-========================= */
+/* ===================== GLOBAL ===================== */
 body{
 margin:0;
-font-family: Inter, Arial, sans-serif;
-background: linear-gradient(135deg,#0f172a,#111827);
-color:#e5e7eb;
-padding:30px;
+font-family: Arial, sans-serif;
+background: radial-gradient(circle at top, #0b1220, #05070f);
+color:#fff;
+overflow-x:hidden;
 }
 
-/* =========================
-   HEADER
-========================= */
+/* ===================== HEADER ===================== */
 .header{
-display:flex;
-justify-content:space-between;
-align-items:center;
-margin-bottom:20px;
+text-align:center;
+padding:25px 10px;
 }
 
-h1{
-font-size:26px;
-margin:0;
+.title{
+font-size:28px;
+font-weight:bold;
+letter-spacing:1px;
 }
 
 .subtitle{
+opacity:0.7;
 font-size:13px;
-color:#94a3b8;
-}
-
-/* =========================
-   STATS CARDS
-========================= */
-.stats{
-display:grid;
-grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
-gap:15px;
-margin:20px 0;
-}
-
-.card{
-background:#111827;
-border:1px solid #1f2937;
-padding:15px;
-border-radius:12px;
-transition:0.2s;
-}
-
-.card:hover{
-transform:translateY(-2px);
-border-color:#3b82f6;
-}
-
-.card-title{
-font-size:12px;
-color:#94a3b8;
-}
-
-.card-value{
-font-size:20px;
-font-weight:bold;
 margin-top:5px;
 }
 
-/* =========================
-   TABLE
-========================= */
-table{
-width:100%;
-border-collapse:collapse;
-background:#0b1220;
-border-radius:12px;
-overflow:hidden;
-border:1px solid #1f2937;
+/* ===================== SEARCH ===================== */
+.search-box{
+display:flex;
+justify-content:center;
+margin:20px 0 40px 0;
 }
 
-th{
-background:#111827;
-text-align:left;
-padding:14px;
-font-size:12px;
+.search-box input{
+width:320px;
+padding:12px;
+border-radius:10px;
+border:1px solid #2b3a55;
+background:#0f172a;
+color:white;
+outline:none;
+}
+
+/* ===================== MAP AREA ===================== */
+.map{
+display:flex;
+justify-content:center;
+flex-wrap:wrap;
+gap:25px;
+position:relative;
+padding:20px;
+}
+
+/* connector glow lines (visual only) */
+.map:before{
+content:"";
+position:absolute;
+width:80%;
+height:2px;
+background:linear-gradient(90deg,transparent,#3b82f6,transparent);
+top:50%;
+left:10%;
+opacity:0.2;
+}
+
+/* ===================== NODE ===================== */
+.node{
+width:220px;
+background:rgba(30,41,59,0.85);
+backdrop-filter: blur(8px);
+border:1px solid #334155;
+border-radius:14px;
+padding:15px;
+transition:0.25s;
+position:relative;
+}
+
+.node:hover{
+transform:translateY(-5px) scale(1.02);
+border-color:#60a5fa;
+box-shadow:0 10px 30px rgba(59,130,246,0.25);
+}
+
+/* node header */
+.node-title{
+font-weight:bold;
+font-size:14px;
 color:#93c5fd;
-text-transform:uppercase;
+display:flex;
+justify-content:space-between;
+margin-bottom:10px;
 }
 
-td{
-padding:14px;
-border-top:1px solid #1f2937;
-font-size:13px;
+/* count badge */
+.count{
+background:#1d4ed8;
+padding:2px 8px;
+border-radius:20px;
+font-size:11px;
 }
 
-tr:hover{
-background:#111827;
-}
-
-/* =========================
-   URL
-========================= */
+/* links */
 a{
-color:#60a5fa;
+display:block;
+color:#e2e8f0;
 text-decoration:none;
-word-break:break-all;
+font-size:12px;
+padding:5px;
+border-radius:6px;
+word-break:break-word;
+transition:0.2s;
 }
 
 a:hover{
-text-decoration:underline;
+background:#1e40af;
+color:white;
 }
 
-/* =========================
-   BADGES
-========================= */
-.badge{
-padding:4px 8px;
-border-radius:6px;
-font-size:11px;
-font-weight:bold;
-display:inline-block;
-}
-
-.high{background:#16a34a;color:white;}
-.medium{background:#f59e0b;color:black;}
-.low{background:#ef4444;color:white;}
-
-/* =========================
-   IMAGE
-========================= */
-img{
-max-width:70px;
-border-radius:8px;
-border:1px solid #1f2937;
-}
-
-/* =========================
-   FOOTER TEXT
-========================= */
-.footer{
-margin-top:20px;
-font-size:12px;
-color:#64748b;
+/* hide class for search */
+.hidden{
+display:none;
 }
 
 </style>
+
+<script>
+
+/* ===================== SEARCH FILTER ===================== */
+function searchSitemap(){
+let input = document.getElementById("search").value.toLowerCase();
+let links = document.querySelectorAll("a");
+
+links.forEach(link => {
+if(link.textContent.toLowerCase().includes(input)){
+link.classList.remove("hidden");
+}else{
+link.classList.add("hidden");
+}
+});
+}
+
+</script>
 
 </head>
 
 <body>
 
 <div class="header">
-<div>
-<h1>XML Sitemap</h1>
-<div class="subtitle">recargas.morasio.shop • SEO Index Explorer</div>
-</div>
+<div class="title">SITEMAP MAP</div>
+<div class="subtitle">Interactive visual structure of your site</div>
 </div>
 
-<!-- STATS -->
-<div class="stats">
-
-<div class="card">
-<div class="card-title">Total URLs</div>
-<div class="card-value">
-<xsl:value-of select="count(s:urlset/s:url)"/>
-</div>
+<div class="search-box">
+<input id="search" onkeyup="searchSitemap()" placeholder="Search pages..." />
 </div>
 
-<div class="card">
-<div class="card-title">Produtos</div>
-<div class="card-value">
-<xsl:value-of select="count(s:urlset/s:url[contains(s:loc,'/produto/')])"/>
-</div>
-</div>
+<div class="map">
 
-<div class="card">
-<div class="card-title">Blog Posts</div>
-<div class="card-value">
-<xsl:value-of select="count(s:urlset/s:url[contains(s:loc,'/blog/')])"/>
-</div>
+<!-- PRODUCTS -->
+<div class="node">
+
+<div class="node-title">
+PRODUCTS
+<span class="count">
+<xsl:value-of select="count(s:urlset/s:url[contains(s:loc,'produto') or contains(s:loc,'produtos')])"/>
+</span>
 </div>
 
-<div class="card">
-<div class="card-title">Categorias</div>
-<div class="card-value">
-<xsl:value-of select="count(s:urlset/s:url[contains(s:loc,'categoria')])"/>
-</div>
-</div>
-
-</div>
-
-<!-- TABLE -->
-<table>
-
-<tr>
-<th>URL</th>
-<th>Lastmod</th>
-<th>Freq</th>
-<th>Priority</th>
-<th>Image</th>
-</tr>
-
-<xsl:for-each select="s:urlset/s:url">
-
-<tr>
-
-<td>
+<xsl:for-each select="s:urlset/s:url[contains(s:loc,'produto') or contains(s:loc,'produtos')]">
 <a>
 <xsl:attribute name="href">
 <xsl:value-of select="s:loc"/>
 </xsl:attribute>
 <xsl:value-of select="s:loc"/>
 </a>
-</td>
-
-<td>
-<xsl:value-of select="s:lastmod"/>
-</td>
-
-<td>
-<xsl:value-of select="s:changefreq"/>
-</td>
-
-<td>
-
-<xsl:choose>
-<xsl:when test="s:priority &gt;= 0.8">
-<span class="badge high">HIGH</span>
-</xsl:when>
-
-<xsl:when test="s:priority &gt;= 0.6">
-<span class="badge medium">MID</span>
-</xsl:when>
-
-<xsl:otherwise>
-<span class="badge low">LOW</span>
-</xsl:otherwise>
-
-</xsl:choose>
-
-</td>
-
-<td>
-
-<xsl:if test="image:image/image:loc">
-<img>
-<xsl:attribute name="src">
-<xsl:value-of select="image:image/image:loc"/>
-</xsl:attribute>
-</img>
-</xsl:if>
-
-</td>
-
-</tr>
-
 </xsl:for-each>
 
-</table>
+</div>
 
-<div class="footer">
-Powered by SEO Engine • Visual mode only (ignored by Google crawlers)
+<!-- BLOG -->
+<div class="node">
+
+<div class="node-title">
+BLOG
+<span class="count">
+<xsl:value-of select="count(s:urlset/s:url[contains(s:loc,'blog')])"/>
+</span>
+</div>
+
+<xsl:for-each select="s:urlset/s:url[contains(s:loc,'blog')]">
+<a>
+<xsl:attribute name="href">
+<xsl:value-of select="s:loc"/>
+</xsl:attribute>
+<xsl:value-of select="s:loc"/>
+</a>
+</xsl:for-each>
+
+</div>
+
+<!-- SUPPORT -->
+<div class="node">
+
+<div class="node-title">
+SUPPORT
+<span class="count">
+<xsl:value-of select="count(s:urlset/s:url[contains(s:loc,'suporte') or contains(s:loc,'contato')])"/>
+</span>
+</div>
+
+<xsl:for-each select="s:urlset/s:url[contains(s:loc,'suporte') or contains(s:loc,'contato')]">
+<a>
+<xsl:attribute name="href">
+<xsl:value-of select="s:loc"/>
+</xsl:attribute>
+<xsl:value-of select="s:loc"/>
+</a>
+</xsl:for-each>
+
+</div>
+
+<!-- LEGAL -->
+<div class="node">
+
+<div class="node-title">
+LEGAL
+<span class="count">
+<xsl:value-of select="count(s:urlset/s:url[contains(s:loc,'privacidade') or contains(s:loc,'termos')])"/>
+</span>
+</div>
+
+<xsl:for-each select="s:urlset/s:url[contains(s:loc,'privacidade') or contains(s:loc,'termos')]">
+<a>
+<xsl:attribute name="href">
+<xsl:value-of select="s:loc"/>
+</xsl:attribute>
+<xsl:value-of select="s:loc"/>
+</a>
+</xsl:for-each>
+
+</div>
+
 </div>
 
 </body>
