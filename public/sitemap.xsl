@@ -1,3 +1,4 @@
+<!-- SITEMAP XSLT ESTILO DASHBOARD (INSPIRADO NA IMAGEM) -->
 <?xml version="1.0" encoding="UTF-8"?>
 
 <xsl:stylesheet version="1.0"
@@ -8,181 +9,127 @@ xmlns:s="http://www.sitemaps.org/schemas/sitemap/0.9">
 
 <html>
 <head>
-
-<title>Sitemap Visual Advanced</title>
+<title>Sitemap Visual - Estrutura do Site</title>
 
 <style>
 
-/* ===================== GLOBAL ===================== */
 body{
 margin:0;
-font-family: Arial, sans-serif;
-background: radial-gradient(circle at top, #0b1220, #05070f);
-color:#fff;
-overflow-x:hidden;
+font-family: Arial;
+background:#1b1f36;
+color:white;
+padding:30px;
 }
 
-/* ===================== HEADER ===================== */
+/* ================= TOPO ================= */
 .header{
 text-align:center;
-padding:25px 10px;
+margin-bottom:30px;
 }
 
-.title{
-font-size:28px;
-font-weight:bold;
-letter-spacing:1px;
-}
-
-.subtitle{
-opacity:0.7;
-font-size:13px;
-margin-top:5px;
-}
-
-/* ===================== SEARCH ===================== */
-.search-box{
-display:flex;
-justify-content:center;
-margin:20px 0 40px 0;
-}
-
-.search-box input{
-width:320px;
-padding:12px;
+.home{
+display:inline-block;
+background:white;
+color:#111;
+padding:15px 40px;
 border-radius:10px;
-border:1px solid #2b3a55;
-background:#0f172a;
-color:white;
-outline:none;
-}
-
-/* ===================== MAP AREA ===================== */
-.map{
-display:flex;
-justify-content:center;
-flex-wrap:wrap;
-gap:25px;
+font-weight:bold;
 position:relative;
-padding:20px;
 }
 
-/* connector glow lines (visual only) */
-.map:before{
+/* linha vertical da HOME */
+.home:after{
 content:"";
 position:absolute;
-width:80%;
-height:2px;
-background:linear-gradient(90deg,transparent,#3b82f6,transparent);
-top:50%;
-left:10%;
-opacity:0.2;
+width:2px;
+height:40px;
+background:#94a3b8;
+left:50%;
+top:100%;
 }
 
-/* ===================== NODE ===================== */
-.node{
-width:220px;
-background:rgba(30,41,59,0.85);
-backdrop-filter: blur(8px);
-border:1px solid #334155;
-border-radius:14px;
-padding:15px;
-transition:0.25s;
+/* ================= GRID PRINCIPAL ================= */
+.grid{
+display:flex;
+justify-content:center;
+gap:20px;
+margin-top:40px;
+flex-wrap:wrap;
 position:relative;
 }
 
-.node:hover{
-transform:translateY(-5px) scale(1.02);
-border-color:#60a5fa;
-box-shadow:0 10px 30px rgba(59,130,246,0.25);
+/* linha horizontal principal */
+.grid:before{
+content:"";
+position:absolute;
+top:-20px;
+left:10%;
+right:10%;
+height:2px;
+background:#475569;
 }
 
-/* node header */
+/* ================= CARD PRINCIPAL ================= */
+.node{
+width:200px;
+border-radius:14px;
+padding:15px;
+text-align:center;
+position:relative;
+}
+
 .node-title{
 font-weight:bold;
-font-size:14px;
-color:#93c5fd;
-display:flex;
-justify-content:space-between;
 margin-bottom:10px;
+font-size:14px;
 }
 
-/* count badge */
-.count{
-background:#1d4ed8;
-padding:2px 8px;
-border-radius:20px;
+/* cores por secção */
+.products{background:#f8c9c0;color:#111;}
+.partners{background:#f2a7a7;color:#111;}
+.support{background:#b8e3b5;color:#111;}
+.about{background:#f6a1b1;color:#111;}
+.contact{background:#fde2e2;color:#111;}
+
+/* ================= SUB LINKS ================= */
+.sub{
+margin-top:10px;
 font-size:11px;
+text-align:left;
 }
 
-/* links */
-a{
+.sub a{
 display:block;
-color:#e2e8f0;
-text-decoration:none;
-font-size:12px;
+background:rgba(0,0,0,0.08);
+margin:5px 0;
 padding:5px;
 border-radius:6px;
-word-break:break-word;
-transition:0.2s;
+color:#111;
+text-decoration:none;
 }
 
-a:hover{
-background:#1e40af;
-color:white;
-}
-
-/* hide class for search */
-.hidden{
-display:none;
+.sub a:hover{
+background:rgba(0,0,0,0.2);
 }
 
 </style>
-
-<script>
-
-/* ===================== SEARCH FILTER ===================== */
-function searchSitemap(){
-let input = document.getElementById("search").value.toLowerCase();
-let links = document.querySelectorAll("a");
-
-links.forEach(link => {
-if(link.textContent.toLowerCase().includes(input)){
-link.classList.remove("hidden");
-}else{
-link.classList.add("hidden");
-}
-});
-}
-
-</script>
 
 </head>
 
 <body>
 
 <div class="header">
-<div class="title">SITEMAP MAP</div>
-<div class="subtitle">Interactive visual structure of your site</div>
+<div class="home">HOME PAGE</div>
 </div>
 
-<div class="search-box">
-<input id="search" onkeyup="searchSitemap()" placeholder="Search pages..." />
-</div>
-
-<div class="map">
+<div class="grid">
 
 <!-- PRODUCTS -->
-<div class="node">
+<div class="node products">
+<div class="node-title">PRODUTOS</div>
 
-<div class="node-title">
-PRODUCTS
-<span class="count">
-<xsl:value-of select="count(s:urlset/s:url[contains(s:loc,'produto') or contains(s:loc,'produtos')])"/>
-</span>
-</div>
-
-<xsl:for-each select="s:urlset/s:url[contains(s:loc,'produto') or contains(s:loc,'produtos')]">
+<div class="sub">
+<xsl:for-each select="s:urlset/s:url[contains(s:loc,'produto')]">
 <a>
 <xsl:attribute name="href">
 <xsl:value-of select="s:loc"/>
@@ -190,20 +137,15 @@ PRODUCTS
 <xsl:value-of select="s:loc"/>
 </a>
 </xsl:for-each>
-
+</div>
 </div>
 
-<!-- BLOG -->
-<div class="node">
+<!-- PARTNERS -->
+<div class="node partners">
+<div class="node-title">PARCEIROS</div>
 
-<div class="node-title">
-BLOG
-<span class="count">
-<xsl:value-of select="count(s:urlset/s:url[contains(s:loc,'blog')])"/>
-</span>
-</div>
-
-<xsl:for-each select="s:urlset/s:url[contains(s:loc,'blog')]">
+<div class="sub">
+<xsl:for-each select="s:urlset/s:url[contains(s:loc,'parceiro')]">
 <a>
 <xsl:attribute name="href">
 <xsl:value-of select="s:loc"/>
@@ -211,20 +153,15 @@ BLOG
 <xsl:value-of select="s:loc"/>
 </a>
 </xsl:for-each>
-
+</div>
 </div>
 
 <!-- SUPPORT -->
-<div class="node">
+<div class="node support">
+<div class="node-title">SUPORTE</div>
 
-<div class="node-title">
-SUPPORT
-<span class="count">
-<xsl:value-of select="count(s:urlset/s:url[contains(s:loc,'suporte') or contains(s:loc,'contato')])"/>
-</span>
-</div>
-
-<xsl:for-each select="s:urlset/s:url[contains(s:loc,'suporte') or contains(s:loc,'contato')]">
+<div class="sub">
+<xsl:for-each select="s:urlset/s:url[contains(s:loc,'suporte') or contains(s:loc,'faq') or contains(s:loc,'ajuda')]">
 <a>
 <xsl:attribute name="href">
 <xsl:value-of select="s:loc"/>
@@ -232,20 +169,15 @@ SUPPORT
 <xsl:value-of select="s:loc"/>
 </a>
 </xsl:for-each>
-
+</div>
 </div>
 
-<!-- LEGAL -->
-<div class="node">
+<!-- ABOUT -->
+<div class="node about">
+<div class="node-title">SOBRE</div>
 
-<div class="node-title">
-LEGAL
-<span class="count">
-<xsl:value-of select="count(s:urlset/s:url[contains(s:loc,'privacidade') or contains(s:loc,'termos')])"/>
-</span>
-</div>
-
-<xsl:for-each select="s:urlset/s:url[contains(s:loc,'privacidade') or contains(s:loc,'termos')]">
+<div class="sub">
+<xsl:for-each select="s:urlset/s:url[contains(s:loc,'sobre') or contains(s:loc,'empresa') or contains(s:loc,'quem-somos')]">
 <a>
 <xsl:attribute name="href">
 <xsl:value-of select="s:loc"/>
@@ -253,7 +185,23 @@ LEGAL
 <xsl:value-of select="s:loc"/>
 </a>
 </xsl:for-each>
+</div>
+</div>
 
+<!-- CONTACT -->
+<div class="node contact">
+<div class="node-title">CONTACTO</div>
+
+<div class="sub">
+<xsl:for-each select="s:urlset/s:url[contains(s:loc,'contacto') or contains(s:loc,'contato')]">
+<a>
+<xsl:attribute name="href">
+<xsl:value-of select="s:loc"/>
+</xsl:attribute>
+<xsl:value-of select="s:loc"/>
+</a>
+</xsl:for-each>
+</div>
 </div>
 
 </div>
