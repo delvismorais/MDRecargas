@@ -897,6 +897,23 @@ export const appRouter = router({
           if (!success) throw new Error("Falha ao enviar e-mail");
           return { success: true };
         }),
+
+    uploadProof: publicProcedure
+      .input(z.object({
+        fileData: z.string(),
+        fileName: z.string(),
+        mimeType: z.string(),
+      }))
+      .mutation(async ({ input }) => {
+        const { storagePut } = await import("./storage");
+        const buffer = Buffer.from(input.fileData, "base64");
+        const timestamp = Date.now();
+        const random = Math.floor(Math.random() * 10000);
+        const fileKey = `proofs/${timestamp}-${random}-${input.fileName}`;
+        
+        const { url } = await storagePut(fileKey, buffer, input.mimeType);
+        return { url, fileKey };
+      }),
     }),
     
     // Banners management
