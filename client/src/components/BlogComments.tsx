@@ -52,12 +52,12 @@ export default function BlogComments({ postId }: BlogCommentsProps) {
   const [replyReactions, setReplyReactions] = useState<{ [key: number]: ReactionCounts }>({});
 
   // Query para listar comentários aprovados
-  const commentsQuery = trpc.blog.getComments.useQuery({ postId });
+  const commentsQuery = trpc.blog.listComments.useQuery(postId);
 
   // Mutation para criar novo comentário
   const createCommentMutation = trpc.blog.createComment.useMutation({
     onSuccess: () => {
-      toast.success("Comentário enviado para aprovação!");
+      toast.success("Comentário publicado com sucesso!");
       setName("");
       setEmail("");
       setContent("");
@@ -228,7 +228,7 @@ export default function BlogComments({ postId }: BlogCommentsProps) {
           <CardHeader>
             <CardTitle className="text-lg">Deixe um Comentário</CardTitle>
             <p className="text-sm text-gray-600 mt-1">
-              Seu comentário será enviado para aprovação do administrador
+              Compartilhe sua opinião sobre este artigo.
             </p>
           </CardHeader>
           <CardContent>

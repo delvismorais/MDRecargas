@@ -1585,6 +1585,47 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
         await db.update(blogPosts).set({ likeCount: input.likeCount }).where(eq(blogPosts.id, input.id));
         return { success: true };
       }),
+
+    createComment: publicProcedure
+      .input(z.object({
+        postId: z.number(),
+        authorName: z.string(),
+        authorEmail: z.string().email(),
+        content: z.string(),
+      }))
+      .mutation(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const { blogComments } = await import("../drizzle/schema");
+        const db = await getDb();
+        if (!db) throw new Error("Database not available");
+
+        await db.insert(blogComments).values({
+          postId: input.postId,
+          authorName: input.authorName,
+          authorEmail: input.authorEmail,
+          content: input.content,
+          isApproved: 1, // Publicado diretamente conforme solicitado
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        });
+
+        return { success: true };
+      }),
+
+    listComments: publicProcedure
+      .input(z.number())
+      .query(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const { blogComments } = await import("../drizzle/schema");
+        const { eq, and, desc } = await import("drizzle-orm");
+        const db = await getDb();
+        if (!db) return [];
+
+        return db.select()
+          .from(blogComments)
+          .where(and(eq(blogComments.postId, input), eq(blogComments.isApproved, 1)))
+          .orderBy(desc(blogComments.createdAt));
+      }),
   }),
 
   // Search functionality

@@ -1,4 +1,4 @@
-import { useParams } from "wouter";
+import { useParams, Link } from "wouter";
 import { useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import Header from "@/components/Header";

@@ -123,25 +123,22 @@ export default function Header() {
                   <DropdownMenuSeparator />
                   {user.role === "admin" ? (
                     <>
-                      <DropdownMenuItem asChild>
-                        <Link href="/admin">Painel Admin</Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link href="/afiliados">Painel de Afiliado</Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                    </>
-                  ) : (
-                    <>
-                      <DropdownMenuItem asChild>
-                        <Link href="/perfil">Minha Conta</Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link href="/afiliados">Painel de Afiliado</Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                    </>
-                  )}
+	                      <DropdownMenuItem asChild>
+	                        <Link href="/admin">Painel Admin</Link>
+	                      </DropdownMenuItem>
+	                      <DropdownMenuItem asChild>
+	                        <Link href="/perfil">Perfil</Link>
+	                      </DropdownMenuItem>
+	                      <DropdownMenuSeparator />
+	                    </>
+	                  ) : (
+	                    <>
+	                      <DropdownMenuItem asChild>
+	                        <Link href="/perfil">Perfil</Link>
+	                      </DropdownMenuItem>
+	                      <DropdownMenuSeparator />
+	                    </>
+	                  )}
                   <DropdownMenuItem onClick={handleLogout} className="text-destructive">
                     <LogOut className="mr-2 h-4 w-4" />
                     Sair
@@ -177,25 +174,22 @@ export default function Header() {
                     <p className="text-sm font-medium">Bem-vindo, {user.firstName || user.name}</p>
                     <p className="text-xs text-muted-foreground">{user.email}</p>
                   </div>
-                  {user.role === "admin" ? (
-                    <>
-                      <Link href="/admin" className="text-sm font-medium hover:text-primary transition-colors">
-                        Painel Admin
-                      </Link>
-                      <Link href="/afiliados" className="text-sm font-medium hover:text-primary transition-colors">
-                        Painel de Afiliado
-                      </Link>
-                    </>
-                  ) : (
-                    <>
-                      <Link href="/perfil" className="text-sm font-medium hover:text-primary transition-colors">
-                        Minha Conta
-                      </Link>
-                      <Link href="/afiliados" className="text-sm font-medium hover:text-primary transition-colors">
-                        Painel de Afiliado
-                      </Link>
-                    </>
-                  )}
+	                  {user.role === "admin" ? (
+	                    <>
+	                      <Link href="/admin" className="text-sm font-medium hover:text-primary transition-colors">
+	                        Painel Admin
+	                      </Link>
+	                      <Link href="/perfil" className="text-sm font-medium hover:text-primary transition-colors">
+	                        Perfil
+	                      </Link>
+	                    </>
+	                  ) : (
+	                    <>
+	                      <Link href="/perfil" className="text-sm font-medium hover:text-primary transition-colors">
+	                        Perfil
+	                      </Link>
+	                    </>
+	                  )}
                 </>
               )}
               <Link href="/" className="text-sm font-medium hover:text-primary transition-colors">
