@@ -13,12 +13,18 @@ import AnnouncementPopup from "@/components/AnnouncementPopup";
 import BannerCarousel from "@/components/BannerCarousel";
 import ProductSearch from "@/components/ProductSearch";
 import SalesCounter from "@/components/SalesCounter";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { setSEOTags, addStructuredData, createOrganizationSchema, DEFAULT_SEO_CONFIG } from "@/lib/seo";
+import { motion } from "framer-motion";
 
 export default function Home() {
   const { data: products, isLoading } = trpc.products.list.useQuery({ isFeatured: 1 });
   const { data: categories } = trpc.categories.list.useQuery();
+
+  const sortedProducts = useMemo(() => {
+    if (!products) return [];
+    return [...products].sort((a, b) => (b.salesCount || 0) - (a.salesCount || 0));
+  }, [products]);
   const { data: banners = [] } = trpc.banners.list.useQuery();
   const { data: popups = [] } = trpc.popups.list.useQuery();
 
@@ -126,24 +132,47 @@ export default function Home() {
                   Encontre exatamente o que você procura
                 </p>
               </div>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+              <motion.div 
+                className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6"
+                initial="hidden"
+                whileInView="show"
+                viewport={{ once: true }}
+                variants={{
+                  hidden: { opacity: 0 },
+                  show: {
+                    opacity: 1,
+                    transition: { staggerChildren: 0.1 }
+                  }
+                }}
+              >
                 {categories.slice(0, 4).map((category) => (
-                  <Link key={category.id} href={`/produtos?categoria=${category.slug}`}>
-                    <div className="group relative aspect-square rounded-lg overflow-hidden">
-                      <img
-                        src={category.imageUrl || "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=400&h=400&fit=crop"}
-                        alt={category.name}
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                      <div className="absolute bottom-4 left-4 right-4 text-white">
-                        <h3 className="font-semibold text-lg">{category.name}</h3>
-                        <p className="text-sm text-white/80">Ver produtos</p>
+                  <motion.div
+                    key={category.id}
+                    variants={{
+                      hidden: { opacity: 0, scale: 0.9 },
+                      show: { opacity: 1, scale: 1, transition: { duration: 0.4 } }
+                    }}
+                  >
+                    <Link href={`/produtos?categoria=${category.slug}`}>
+                      <div className="group relative aspect-square rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-500">
+                        <img
+                          src={category.imageUrl || "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=400&h=400&fit=crop"}
+                          alt={category.name}
+                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent group-hover:from-black/90 transition-colors" />
+                        <div className="absolute bottom-4 left-4 right-4 text-white transform group-hover:translate-y-[-4px] transition-transform">
+                          <h3 className="font-bold text-lg md:text-xl mb-1">{category.name}</h3>
+                          <div className="flex items-center text-xs text-white/80 font-medium">
+                            <span className="bg-primary/80 px-2 py-0.5 rounded-full mr-2">Explorar</span>
+                            <ArrowRight className="h-3 w-3 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </Link>
+                    </Link>
+                  </motion.div>
                 ))}
-              </div>
+              </motion.div>
             </div>
           </section>
         )}
@@ -177,27 +206,48 @@ export default function Home() {
                   </div>
                 ))}
               </div>
-            ) : products && products.length > 0 ? (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-                {products.slice(0, 8).map((product) => {
+            ) : sortedProducts && sortedProducts.length > 0 ? (
+              <motion.div 
+                className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6"
+                initial="hidden"
+                whileInView="show"
+                viewport={{ once: true, margin: "-100px" }}
+                variants={{
+                  hidden: { opacity: 0 },
+                  show: {
+                    opacity: 1,
+                    transition: {
+                      staggerChildren: 0.1
+                    }
+                  }
+                }}
+              >
+                {sortedProducts.slice(0, 8).map((product) => {
                   const category = categories?.find(c => c.id === product.categoryId);
                   return (
-                    <ProductCard
+                    <motion.div
                       key={product.id}
-                      id={product.id}
-                      name={product.name}
-                      slug={product.slug}
-                      price={product.price}
-                      originalPrice={product.originalPrice}
-                      imageUrl={product.imageUrl}
-                      bonus={product.bonus}
-                      shortDescription={product.shortDescription}
-                      categoryName={category?.name}
-                      isFeatured={product.isFeatured}
-                    />
+                      variants={{
+                        hidden: { opacity: 0, y: 20 },
+                        show: { opacity: 1, y: 0, transition: { duration: 0.5 } }
+                      }}
+                    >
+                      <ProductCard
+                        id={product.id}
+                        name={product.name}
+                        slug={product.slug}
+                        price={product.price}
+                        originalPrice={product.originalPrice}
+                        imageUrl={product.imageUrl}
+                        bonus={product.bonus}
+                        shortDescription={product.shortDescription}
+                        categoryName={category?.name}
+                        isFeatured={product.isFeatured}
+                      />
+                    </motion.div>
                   );
                 })}
-              </div>
+              </motion.div>
             ) : (
               <p className="text-center text-muted-foreground py-12">
                 Nenhum produto em destaque no momento.
