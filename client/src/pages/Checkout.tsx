@@ -359,7 +359,13 @@ export default function Checkout() {
       clearCart();
       setShowRedirectModal(true);
 
-      toast.success("Pedido criado com sucesso!");
+      // Redirecionamento automático para o WhatsApp após 2 segundos (além do modal)
+      setTimeout(() => {
+        const whatsappUrl = getWhatsAppLink(message);
+        window.open(whatsappUrl, "_blank");
+      }, 2000);
+
+      toast.success("Pedido criado com sucesso! Redirecionando...");
     } catch (error: any) {
       console.error("Erro ao criar pedido:", error);
       toast.error(error.message || "Erro ao processar pedido. Tente novamente.");
