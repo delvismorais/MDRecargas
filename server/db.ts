@@ -216,7 +216,7 @@ export async function getOrderByNumberWithItems(orderNumber: string) {
   const order = await db.select().from(orders).where(eq(orders.orderNumber, orderNumber)).limit(1);
   if (order.length === 0) return null;
   
-  const items = await db.select({
+  const items = await db.selectDistinct({
     id: orderItems.id,
     orderId: orderItems.orderId,
     productId: orderItems.productId,
