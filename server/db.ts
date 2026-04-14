@@ -216,7 +216,10 @@ export async function getOrderByNumberWithItems(orderNumber: string) {
   const order = await db.select().from(orders).where(eq(orders.orderNumber, orderNumber)).limit(1);
   if (order.length === 0) return null;
   
-  const items = await db.selectDistinct({
+  // Usamos select normal em vez de selectDistinct para garantir que todos os itens do pedido sejam retornados.
+  // A duplicidade geralmente ocorre quando há múltiplos produtos com o mesmo ID ou problemas no join.
+  // Ao selecionar explicitamente os campos de orderItems, evitamos colapsar itens legítimos.
+  const items = await db.select({
     id: orderItems.id,
     orderId: orderItems.orderId,
     productId: orderItems.productId,
@@ -301,26 +304,43 @@ export async function createUser(userData: any) {
   
   // Geração automática de código de afiliado
   if (!userData.affiliateCode && userData.firstName) {
-    const firstName = userData.firstName.toUpperCase().replace(/\s/g, '');
-    // Número aleatório de 1 a 3 dígitos, começando do 7 (excluindo 1-6)
-    // Para simplificar: um número entre 7 e 999
+    const firstName = userData.firstName.toUpperCase().replace(/\s/g, "");
     const randomNum = Math.floor(Math.random() * (999 - 7 + 1)) + 7;
-    userData.affiliateCode = `MD${firstName}${randomNum}`;
+    const affiliateCode = `MD${firstName}${randomNum}`;
+    userData.affiliateCode = affiliateCode;
   }
   
   const result = await db.insert(users).values(userData);
   return result;
 }
 
-// Affiliate specific functions
+export async function updateUser(id: number, userData: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.update(users).set(userData).where(eq(users.id, id));
+}
+
+export async function getAllUsers() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(users);
+}
+
 export async function getUserByAffiliateCode(code: string) {
   const db = await getDb();
   if (!db) return undefined;
-  const { users } = await import("../drizzle/schema");
   const result = await db.select().from(users).where(eq(users.affiliateCode, code)).limit(1);
   return result.length > 0 ? result[0] : undefined;
 }
 
+export async function updateAffiliateBalance(userId: number, amount: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const { sql } = await import("drizzle-orm");
+  return db.update(users).set({ affiliateBalance: sql`${users.affiliateBalance} + ${amount}` }).where(eq(users.id, userId));
+}
+
+// Affiliate Helpers
 export async function getAffiliateCommissions(affiliateId: number) {
   const db = await getDb();
   if (!db) return [];
@@ -337,36 +357,11 @@ export async function getAffiliateWithdrawals(affiliateId: number) {
   return db.select().from(affiliateWithdrawals).where(eq(affiliateWithdrawals.affiliateId, affiliateId)).orderBy(desc(affiliateWithdrawals.createdAt));
 }
 
-export async function createAffiliateWithdrawal(data: any) {
+export async function createAffiliateWithdrawal(withdrawal: any) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   const { affiliateWithdrawals } = await import("../drizzle/schema");
-  return db.insert(affiliateWithdrawals).values(data);
-}
-
-export async function updateAffiliateBalance(userId: number, amount: number) {
-  const db = await getDb();
-  if (!db) throw new Error("Database not available");
-  const { users } = await import("../drizzle/schema");
-  const { sql } = await import("drizzle-orm");
-  return db.update(users).set({ affiliateBalance: sql`${users.affiliateBalance} + ${amount}` }).where(eq(users.id, userId));
-}
-
-export async function updateUser(userId: number, updateData: any) {
-  const db = await getDb();
-  if (!db) throw new Error("Database not available");
-  
-  // Filter out undefined values to avoid empty SET clauses
-  const filteredData = Object.fromEntries(
-    Object.entries(updateData).filter(([_, value]) => value !== undefined)
-  );
-  
-  // If no data to update, return early
-  if (Object.keys(filteredData).length === 0) {
-    return { success: true };
-  }
-  
-  return db.update(users).set(filteredData).where(eq(users.id, userId));
+  return db.insert(affiliateWithdrawals).values(withdrawal);
 }
 
 // User Game Data
@@ -377,25 +372,25 @@ export async function getUserGameData(userId: number) {
   return db.select().from(userGameData).where(eq(userGameData.userId, userId));
 }
 
-export async function createUserGameData(gameData: any) {
+export async function createUserGameData(data: any) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   const { userGameData } = await import("../drizzle/schema");
-  return db.insert(userGameData).values(gameData);
+  return db.insert(userGameData).values(data);
 }
 
-export async function updateUserGameData(gameDataId: number, updateData: any) {
+export async function updateUserGameData(id: number, data: any) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   const { userGameData } = await import("../drizzle/schema");
-  return db.update(userGameData).set(updateData).where(eq(userGameData.id, gameDataId));
+  return db.update(userGameData).set(data).where(eq(userGameData.id, id));
 }
 
-export async function deleteUserGameData(gameDataId: number) {
+export async function deleteUserGameData(id: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   const { userGameData } = await import("../drizzle/schema");
-  return db.delete(userGameData).where(eq(userGameData.id, gameDataId));
+  return db.delete(userGameData).where(eq(userGameData.id, id));
 }
 
 // User Orders
@@ -608,6 +603,5 @@ export async function findOrCreateSocialUser(socialData: {
     affiliateCode,
   });
 
-  // Retorna o usuário criado
-  return getUserByEmail(socialData.email);
+  return newUser;
 }

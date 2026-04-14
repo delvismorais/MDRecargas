@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import { FileText, Loader2, Search, Mail, MessageSquare, Eye, Download, Upload, Image as ImageIcon } from "lucide-react";
+import { FileText, Loader2, Search, Mail, MessageSquare, Eye, Download, Upload, Image as ImageIcon, Trash2 } from "lucide-react";
 import { formatPrice } from "@/const";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -121,6 +121,27 @@ export default function AdminInvoices() {
     } finally {
       setIsSearching(false);
     }
+  };
+
+  const handleRemoveItem = (index: number) => {
+    if (!previewData) return;
+    
+    const newItems = [...previewData.order.items];
+    const removedItem = newItems.splice(index, 1)[0];
+    
+    // Recalcular o total do pedido na prévia
+    const newTotal = previewData.order.totalAmount - (removedItem.productPrice * removedItem.quantity);
+    
+    setPreviewData({
+      ...previewData,
+      order: {
+        ...previewData.order,
+        items: newItems,
+        totalAmount: newTotal
+      }
+    });
+    
+    toast.success("Item removido da fatura!");
   };
 
   const handleDownloadPDF = async () => {
@@ -257,7 +278,7 @@ export default function AdminInvoices() {
 
     const { order } = previewData;
 
-    const whatsappUrl = `https://wa.me/${order.customerPhone.replace(/\\D/g, "")}?text=${encodeURIComponent(customMessage)}`;
+    const whatsappUrl = `https://wa.me/${order.customerPhone.replace(/\D/g, "")}?text=${encodeURIComponent(customMessage)}`;
 
     window.open(whatsappUrl, "_blank");
   };
@@ -467,12 +488,13 @@ export default function AdminInvoices() {
                           <th className="p-2 text-left">Item</th>
                           <th className="p-2 text-center">Qtd</th>
                           <th className="p-2 text-right">Preço</th>
+                          <th className="p-2 text-center w-10"></th>
                         </tr>
                       </thead>
 
                       <tbody>
                         {previewData.order.items.map((item: any, idx: number) => (
-                          <tr key={idx} className="border-b">
+                          <tr key={idx} className="border-b group">
                             <td className="p-2 flex items-center gap-2">
                               {item.productImage && <img src={item.productImage} className="h-8 w-8 rounded object-cover" />}
                               <div>
@@ -482,6 +504,16 @@ export default function AdminInvoices() {
                             </td>
                             <td className="p-2 text-center">{item.quantity}</td>
                             <td className="p-2 text-right">{formatPrice(item.productPrice * item.quantity)}</td>
+                            <td className="p-2 text-center">
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-8 w-8 text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                                onClick={() => handleRemoveItem(idx)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -498,13 +530,9 @@ export default function AdminInvoices() {
 
                   </div>
                 )}
-
               </CardContent>
-
             </Card>
-
           </div>
-
         </div>
       </div>
     </AdminLayout>
