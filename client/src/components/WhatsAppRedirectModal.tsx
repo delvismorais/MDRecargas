@@ -5,18 +5,17 @@ import { Progress } from "@/components/ui/progress";
 import { CheckCircle2, MessageCircle, ExternalLink } from "lucide-react";
 
 interface WhatsAppRedirectModalProps {
-  isOpen: boolean;
   orderNumber: string;
-  onRedirect: () => void;
-  onCancel: () => void;
+  whatsappLink: string;
+  onClose: () => void;
 }
 
 export default function WhatsAppRedirectModal({
-  isOpen,
   orderNumber,
-  onRedirect,
-  onCancel,
+  whatsappLink,
+  onClose,
 }: WhatsAppRedirectModalProps) {
+  const isOpen = true; // Controlled by parent rendering
   const [countdown, setCountdown] = useState(5);
   const [progress, setProgress] = useState(0);
 
@@ -38,18 +37,20 @@ export default function WhatsAppRedirectModal({
 
     const redirectTimeout = setTimeout(() => {
       clearInterval(interval);
-      // Chamamos onRedirect diretamente para garantir que a lógica de navegação interna ocorra
-      onRedirect();
+      // Redireciona para o WhatsApp
+      window.open(whatsappLink, '_blank');
+      // Fecha o modal e navega para o acompanhamento
+      onClose();
     }, 5000); // 5 segundos
 
     return () => {
       clearInterval(interval);
       clearTimeout(redirectTimeout);
     };
-  }, [isOpen, onRedirect]);
+  }, [isOpen, whatsappLink, onClose]);
 
   return (
-    <Dialog open={isOpen} onOpenChange={onCancel}>
+    <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <div className="flex items-center justify-center mb-4">
@@ -103,7 +104,10 @@ export default function WhatsAppRedirectModal({
           {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row gap-3">
             <Button
-              onClick={onRedirect}
+              onClick={() => {
+                window.open(whatsappLink, '_blank');
+                onClose();
+              }}
               className="flex-1 gap-2"
               size="lg"
             >
@@ -111,12 +115,12 @@ export default function WhatsAppRedirectModal({
               Ir Agora para WhatsApp
             </Button>
             <Button
-              onClick={onCancel}
+              onClick={onClose}
               variant="outline"
               className="flex-1"
               size="lg"
             >
-              Cancelar
+              Fechar
             </Button>
           </div>
         </div>

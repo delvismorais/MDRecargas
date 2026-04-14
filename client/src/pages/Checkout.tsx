@@ -103,23 +103,8 @@ export default function Checkout() {
       }
     }
   };
-// ========== REDIRECIONAMENTO AUTOMÁTICO ==========
-  useEffect(() => {
-    let timer: NodeJS.Timeout;
-    if (showRedirectModal && whatsappMessage) {
-      timer = setTimeout(() => {
-        // Redireciona para o WhatsApp
-        window.location.href = getWhatsAppLink(whatsappMessage);
-        
-        // Fecha o modal e envia para a página de acompanhamento
-        setShowRedirectModal(false);
-        setLocation(`/acompanhar-pedido?orderNumber=${createdOrderNumber}`);
-      }, 3000);
-    }
-    // Limpa o timer se o componente for desmontado para evitar vazamento de memória
-    return () => clearTimeout(timer);
-  }, [showRedirectModal, whatsappMessage, createdOrderNumber, setLocation]);
-  // =================================================
+// A lógica de redirecionamento automático agora é gerenciada pelo WhatsAppRedirectModal
+  // para evitar conflitos de timers e melhorar a experiência do usuário.
   useEffect(() => {
     if (user) {
       setFormData(prev => ({
@@ -363,6 +348,10 @@ export default function Checkout() {
       message += `*Total:* ${formatPrice(totalWithDiscount)}\n`;
       if (formData.notes) message += `\n*Observações:* ${formData.notes}\n`;
       if (hasPhysicalProduct && formData.deliveryAddress) message += `\n*Endereço:* ${formData.deliveryAddress}\n`;
+
+      // Link de acompanhamento
+      const trackingLink = `${window.location.origin}/pedido/${result.orderNumber}`;
+      message += `\n🔗 *Acompanhe seu pedido:* ${trackingLink}`;
 
       setWhatsappMessage(message);
       setCreatedOrderNumber(result.orderNumber);
@@ -985,7 +974,7 @@ export default function Checkout() {
           whatsappLink={getWhatsAppLink(whatsappMessage)}
           onClose={() => {
             setShowRedirectModal(false);
-            setLocation("/");
+            setLocation(`/pedido/${createdOrderNumber}`);
           }}
         />
       )}
