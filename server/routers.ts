@@ -433,21 +433,19 @@ export const appRouter = router({
         if (!db) throw new Error("Database not available");
 
         const orderNumber = `MD${Date.now()}${Math.floor(Math.random() * 1000)}`;
-        let totalAmount = input.totalAmount ?? input.items.reduce((acc, item) => acc + item.productPrice * item.quantity, 0);
+        // Use totalAmount provided by frontend (which includes shipping and discounts)
+        let finalTotal = input.totalAmount ?? input.items.reduce((acc, item) => acc + item.productPrice * item.quantity, 0);
         
         try {
           await db.transaction(async (tx) => {
             // Desconto de Pontos
             if (input.usePoints > 0 && ctx.user?.id) {
-              const discountAmount = input.usePoints * 100; 
-              totalAmount = Math.max(0, totalAmount - discountAmount);
               await updatePoints(ctx.user.id, -input.usePoints, tx);
             }
 
             // Desconto de Saldo de Afiliado
             if (input.useAffiliateBalance > 0 && ctx.user?.id) {
               await updateAffiliateBalance(ctx.user.id, -input.useAffiliateBalance, tx);
-              totalAmount = Math.max(0, totalAmount - input.useAffiliateBalance);
             }
 
             await createOrder({
@@ -456,7 +454,7 @@ export const appRouter = router({
               customerName: input.customerName,
               customerEmail: input.customerEmail || null,
               customerPhone: input.customerPhone,
-              totalAmount,
+              totalAmount: finalTotal,
               paymentMethod: input.paymentMethod,
               notes: input.notes || null,
               proofUrl: input.proofUrl || null,
@@ -475,8 +473,8 @@ export const appRouter = router({
             }
 
             // Ganho de Novos Pontos: 1 ponto a cada 500 Kz
-            if (ctx.user?.id && totalAmount > 0) {
-              const pointsToEarn = Math.floor(totalAmount / 500);
+            if (ctx.user?.id && finalTotal > 0) {
+              const pointsToEarn = Math.floor(finalTotal / 500);
               if (pointsToEarn > 0) await updatePoints(ctx.user.id, pointsToEarn, tx);
             }
           });

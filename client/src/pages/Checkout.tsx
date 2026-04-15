@@ -208,16 +208,26 @@ export default function Checkout() {
       for (const item of items) {
         if (item.productSubtype !== 'digital_game') continue;
         const gameData = gameDataByProduct[item.productId];
-        if (!gameData || !gameData.playerId) {
-          toast.error(`Por favor, preencha o ID do jogador para ${item.gameName}`);
-          setIsSubmitting(false);
-          return;
-        }
+        
         // Require FF verification
-        if (isFreeFire(item.gameName) && !ffVerified[item.productId]) {
-          toast.error(`Por favor, verifique o ID do Free Fire para ${item.productName}`);
-          setIsSubmitting(false);
-          return;
+        if (isFreeFire(item.gameName)) {
+          if (!ffVerified[item.productId] || !gameData?.playerId) {
+            toast.error(`Por favor, verifique o ID do Free Fire para ${item.productName}`);
+            setIsSubmitting(false);
+            return;
+          }
+          if (!gameData.playerNickname) {
+            toast.error(`Nickname não encontrado para o ID do Free Fire em ${item.productName}. Verifique novamente.`);
+            setIsSubmitting(false);
+            return;
+          }
+        } else {
+          // Regular digital game validation
+          if (!gameData || !gameData.playerId) {
+            toast.error(`Por favor, preencha o ID do jogador para ${item.gameName}`);
+            setIsSubmitting(false);
+            return;
+          }
         }
       }
       
@@ -359,13 +369,7 @@ export default function Checkout() {
       clearCart();
       setShowRedirectModal(true);
 
-      // Redirecionamento automático para o WhatsApp após 2 segundos (além do modal)
-      setTimeout(() => {
-        const whatsappUrl = getWhatsAppLink(message);
-        window.open(whatsappUrl, "_blank");
-      }, 2000);
-
-      toast.success("Pedido criado com sucesso! Redirecionando...");
+      toast.success("Pedido criado com sucesso!");
     } catch (error: any) {
       console.error("Erro ao criar pedido:", error);
       toast.error(error.message || "Erro ao processar pedido. Tente novamente.");

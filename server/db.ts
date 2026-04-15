@@ -1,7 +1,7 @@
-import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, users } from "../drizzle/schema";
 import { ENV } from './_core/env';
+import { eq, sql, desc } from "drizzle-orm";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -18,11 +18,10 @@ export async function getDb() {
   return _db;
 }
 
-export async function updatePoints(userId: number, points: number) {
-  const db = await getDb();
+export async function updatePoints(userId: number, points: number, tx?: any) {
+  const db = tx || await getDb();
   if (!db) throw new Error("Database not available");
   const { users } = await import("../drizzle/schema");
-  const { eq, sql } = await import("drizzle-orm");
   
   return db.update(users).set({ points: sql`${users.points} + ${points}` }).where(eq(users.id, userId));
 }
@@ -98,12 +97,18 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// Categories
-export async function getAllCategories() {
+export async function getUserById(id: number) {
   const db = await getDb();
-  if (!db) return [];
-  const { categories } = await import("../drizzle/schema");
-  return db.select().from(categories).where(eq(categories.isActive, 1));
+  if (!db) return undefined;
+  const result = await db.select().from(users).where(eq(users.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getUserByEmail(email: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(users).where(eq(users.email, email)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
 }
 
 export async function getCategoryBySlug(slug: string) {
@@ -114,39 +119,25 @@ export async function getCategoryBySlug(slug: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// Products
-export async function getActiveProducts() {
+export async function getAllCategories() {
   const db = await getDb();
   if (!db) return [];
-  const { products, categories } = await import("../drizzle/schema");
-  const { eq } = await import("drizzle-orm");
-  
-  return db.select({
-    id: products.id,
-    name: products.name,
-    price: products.price,
-    categoryName: categories.name,
-  })
-  .from(products)
-  .leftJoin(categories, eq(products.categoryId, categories.id))
-  .where(eq(products.isActive, 1));
+  const { categories } = await import("../drizzle/schema");
+  return db.select().from(categories);
 }
 
-export async function getAllProducts(filters?: { categoryId?: number; isActive?: number; isFeatured?: number }) {
+export async function getAllProducts(filters?: { categoryId?: number; isFeatured?: number; isActive?: number }) {
   const db = await getDb();
   if (!db) return [];
   const { products } = await import("../drizzle/schema");
-  const { and } = await import("drizzle-orm");
+  const { and, eq } = await import("drizzle-orm");
   
-  const conditions = [];
-  if (filters?.categoryId !== undefined) conditions.push(eq(products.categoryId, filters.categoryId));
-  if (filters?.isActive !== undefined) conditions.push(eq(products.isActive, filters.isActive));
+  let conditions = [];
+  if (filters?.categoryId) conditions.push(eq(products.categoryId, filters.categoryId));
   if (filters?.isFeatured !== undefined) conditions.push(eq(products.isFeatured, filters.isFeatured));
+  if (filters?.isActive !== undefined) conditions.push(eq(products.isActive, filters.isActive));
   
-  if (conditions.length > 0) {
-    return db.select().from(products).where(and(...conditions));
-  }
-  return db.select().from(products);
+  return db.select().from(products).where(conditions.length > 0 ? and(...conditions) : undefined);
 }
 
 export async function getProductById(id: number) {
@@ -166,16 +157,16 @@ export async function getProductBySlug(slug: string) {
 }
 
 // Orders
-export async function createOrder(order: any) {
-  const db = await getDb();
+export async function createOrder(order: any, tx?: any) {
+  const db = tx || await getDb();
   if (!db) throw new Error("Database not available");
   const { orders } = await import("../drizzle/schema");
   const result = await db.insert(orders).values(order);
   return result;
 }
 
-export async function getOrderByNumber(orderNumber: string) {
-  const db = await getDb();
+export async function getOrderByNumber(orderNumber: string, tx?: any) {
+  const db = tx || await getDb();
   if (!db) return undefined;
   const { orders } = await import("../drizzle/schema");
   const result = await db.select().from(orders).where(eq(orders.orderNumber, orderNumber)).limit(1);
@@ -186,7 +177,6 @@ export async function getAllOrders() {
   const db = await getDb();
   if (!db) return [];
   const { orders } = await import("../drizzle/schema");
-  const { desc } = await import("drizzle-orm");
   return db.select().from(orders).orderBy(desc(orders.createdAt));
 }
 
@@ -194,7 +184,6 @@ export async function getOrderWithItems(orderId: number) {
   const db = await getDb();
   if (!db) return null;
   const { orders, orderItems } = await import("../drizzle/schema");
-  const { eq } = await import("drizzle-orm");
   
   const order = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
   if (order.length === 0) return null;
@@ -211,14 +200,10 @@ export async function getOrderByNumberWithItems(orderNumber: string) {
   const db = await getDb();
   if (!db) return null;
   const { orders, orderItems, products } = await import("../drizzle/schema");
-  const { eq } = await import("drizzle-orm");
   
   const order = await db.select().from(orders).where(eq(orders.orderNumber, orderNumber)).limit(1);
   if (order.length === 0) return null;
   
-  // Usamos select normal em vez de selectDistinct para garantir que todos os itens do pedido sejam retornados.
-  // A duplicidade geralmente ocorre quando há múltiplos produtos com o mesmo ID ou problemas no join.
-  // Ao selecionar explicitamente os campos de orderItems, evitamos colapsar itens legítimos.
   const items = await db.select({
     id: orderItems.id,
     orderId: orderItems.orderId,
@@ -251,58 +236,10 @@ export async function updateOrderStatus(orderId: number, status: string, adminNo
   return db.update(orders).set(updateData).where(eq(orders.id, orderId));
 }
 
-// Notifications
-export async function createNotification(notification: any) {
-  const db = await getDb();
-  if (!db) throw new Error("Database not available");
-  const { notifications } = await import("../drizzle/schema");
-  return db.insert(notifications).values(notification);
-}
-
-export async function getNotificationsByOrderId(orderId: number) {
-  const db = await getDb();
-  if (!db) return [];
-  const { notifications } = await import("../drizzle/schema");
-  const { desc } = await import("drizzle-orm");
-  return db.select().from(notifications).where(eq(notifications.orderId, orderId)).orderBy(desc(notifications.createdAt));
-}
-
-export async function getNotificationsByUserId(userId: number) {
-  const db = await getDb();
-  if (!db) return [];
-  const { notifications } = await import("../drizzle/schema");
-  const { and, desc } = await import("drizzle-orm");
-  return db.select().from(notifications).where(and(eq(notifications.userId, userId))).orderBy(desc(notifications.createdAt));
-}
-
-export async function markNotificationAsRead(notificationId: number) {
-  const db = await getDb();
-  if (!db) throw new Error("Database not available");
-  const { notifications } = await import("../drizzle/schema");
-  return db.update(notifications).set({ isRead: 1 }).where(eq(notifications.id, notificationId));
-}
-
-
-// User Management
-export async function getUserByEmail(email: string) {
-  const db = await getDb();
-  if (!db) return undefined;
-  const result = await db.select().from(users).where(eq(users.email, email)).limit(1);
-  return result.length > 0 ? result[0] : undefined;
-}
-
-export async function getUserById(id: number) {
-  const db = await getDb();
-  if (!db) return undefined;
-  const result = await db.select().from(users).where(eq(users.id, id)).limit(1);
-  return result.length > 0 ? result[0] : undefined;
-}
-
 export async function createUser(userData: any) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   
-  // Geração automática de código de afiliado
   if (!userData.affiliateCode && userData.firstName) {
     const firstName = userData.firstName.toUpperCase().replace(/\s/g, "");
     const randomNum = Math.floor(Math.random() * (999 - 7 + 1)) + 7;
@@ -333,10 +270,9 @@ export async function getUserByAffiliateCode(code: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-export async function updateAffiliateBalance(userId: number, amount: number) {
-  const db = await getDb();
+export async function updateAffiliateBalance(userId: number, amount: number, tx?: any) {
+  const db = tx || await getDb();
   if (!db) throw new Error("Database not available");
-  const { sql } = await import("drizzle-orm");
   return db.update(users).set({ affiliateBalance: sql`${users.affiliateBalance} + ${amount}` }).where(eq(users.id, userId));
 }
 
@@ -345,7 +281,6 @@ export async function getAffiliateCommissions(affiliateId: number) {
   const db = await getDb();
   if (!db) return [];
   const { affiliateCommissions } = await import("../drizzle/schema");
-  const { desc } = await import("drizzle-orm");
   return db.select().from(affiliateCommissions).where(eq(affiliateCommissions.affiliateId, affiliateId)).orderBy(desc(affiliateCommissions.createdAt));
 }
 
@@ -353,7 +288,6 @@ export async function getAffiliateWithdrawals(affiliateId: number) {
   const db = await getDb();
   if (!db) return [];
   const { affiliateWithdrawals } = await import("../drizzle/schema");
-  const { desc } = await import("drizzle-orm");
   return db.select().from(affiliateWithdrawals).where(eq(affiliateWithdrawals.affiliateId, affiliateId)).orderBy(desc(affiliateWithdrawals.createdAt));
 }
 
@@ -398,7 +332,6 @@ export async function getUserOrders(userId: number) {
   const db = await getDb();
   if (!db) return [];
   const { orders, orderItems } = await import("../drizzle/schema");
-  const { desc, eq } = await import("drizzle-orm");
   
   const userOrders = await db.select().from(orders).where(eq(orders.userId, userId)).orderBy(desc(orders.createdAt));
   
@@ -416,93 +349,9 @@ export async function getUserOrders(userId: number) {
   return ordersWithItems;
 }
 
-
-// API Configurations
-export async function getApiConfiguration(provider: string) {
-  const db = await getDb();
-  if (!db) return null;
-  const { apiConfigurations } = await import("../drizzle/schema");
-  const result = await db.select().from(apiConfigurations).where(eq(apiConfigurations.provider, provider)).limit(1);
-  return result.length > 0 ? result[0] : null;
-}
-
-export async function getAllApiConfigurations() {
-  const db = await getDb();
-  if (!db) return [];
-  const { apiConfigurations } = await import("../drizzle/schema");
-  return db.select().from(apiConfigurations);
-}
-
-export async function createOrUpdateApiConfiguration(provider: string, config: any) {
-  const db = await getDb();
-  if (!db) throw new Error("Database not available");
-  const { apiConfigurations } = await import("../drizzle/schema");
-  
-  const existing = await getApiConfiguration(provider);
-  if (existing) {
-    return db.update(apiConfigurations).set({
-      ...config,
-      updatedAt: new Date(),
-    }).where(eq(apiConfigurations.provider, provider));
-  } else {
-    return db.insert(apiConfigurations).values({
-      provider,
-      ...config,
-    });
-  }
-}
-
-export async function updateApiConfiguration(id: number, updateData: any) {
-  const db = await getDb();
-  if (!db) throw new Error("Database not available");
-  const { apiConfigurations } = await import("../drizzle/schema");
-  return db.update(apiConfigurations).set(updateData).where(eq(apiConfigurations.id, id));
-}
-
-// Banner helpers
-export async function getAllBanners() {
-  const db = await getDb();
-  if (!db) return [];
-  const { banners } = await import("../drizzle/schema");
-  return db.select().from(banners).orderBy(banners.order);
-}
-
-export async function getActiveBanners() {
-  const db = await getDb();
-  if (!db) return [];
-  const { banners } = await import("../drizzle/schema");
-  const { eq } = await import("drizzle-orm");
-  return db.select().from(banners).where(eq(banners.isActive, 1)).orderBy(banners.order);
-}
-
-export async function createBanner(banner: any) {
-  const db = await getDb();
-  if (!db) throw new Error("Database not available");
-  const { banners } = await import("../drizzle/schema");
-  await db.insert(banners).values(banner);
-}
-
-export async function updateBanner(id: number, banner: any) {
-  const db = await getDb();
-  if (!db) throw new Error("Database not available");
-  const { banners } = await import("../drizzle/schema");
-  const { eq } = await import("drizzle-orm");
-  await db.update(banners).set(banner).where(eq(banners.id, id));
-}
-
-export async function deleteBanner(id: number) {
-  const db = await getDb();
-  if (!db) throw new Error("Database not available");
-  const { banners } = await import("../drizzle/schema");
-  const { eq } = await import("drizzle-orm");
-  await db.delete(banners).where(eq(banners.id, id));
-}
-
-// Category helpers
-
 // Order Items
-export async function createOrderItem(item: any) {
-  const db = await getDb();
+export async function createOrderItem(item: any, tx?: any) {
+  const db = tx || await getDb();
   if (!db) throw new Error("Database not available");
   const { orderItems } = await import("../drizzle/schema");
   return db.insert(orderItems).values(item);
@@ -526,7 +375,6 @@ export async function deleteOrder(orderId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   const { orders, orderItems } = await import("../drizzle/schema");
-  const { eq } = await import("drizzle-orm");
   
   // First delete order items due to foreign key constraints if any
   await db.delete(orderItems).where(eq(orderItems.orderId, orderId));
@@ -553,11 +401,6 @@ export async function upsertSetting(key: string, value: string) {
     .onDuplicateKeyUpdate({ set: { value } });
 }
 
-
-/**
- * Busca ou cria usuário a partir de dados de login social (Google)
- * Retorna o usuário existente ou cria um novo
- */
 export async function findOrCreateSocialUser(socialData: {
   email: string;
   firstName: string;
@@ -569,25 +412,20 @@ export async function findOrCreateSocialUser(socialData: {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
-  // Tenta encontrar usuário por email
   let user = await getUserByEmail(socialData.email);
 
   if (user) {
-    // Se usuário existe, atualiza dados se necessário
     if (!user.avatarUrl && socialData.avatarUrl) {
       await updateUser(user.id, { avatarUrl: socialData.avatarUrl });
     }
-    // Atualiza loginMethod se ainda é local
     if (user.loginMethod === "local" || !user.loginMethod) {
       await updateUser(user.id, { loginMethod: socialData.loginMethod });
     }
     return user;
   }
 
-  // Cria novo usuário se não existe
   const openId = `${socialData.loginMethod}_${socialData.socialId}`;
   
-  // Gera código de afiliado
   const firstName = socialData.firstName.toUpperCase().replace(/\s/g, "");
   const randomNum = Math.floor(Math.random() * (999 - 7 + 1)) + 7;
   const affiliateCode = `MD${firstName}${randomNum}`;
@@ -603,5 +441,5 @@ export async function findOrCreateSocialUser(socialData: {
     affiliateCode,
   });
 
-  return newUser;
+  return getUserByOpenId(openId);
 }
