@@ -20,8 +20,8 @@ export default function Blog() {
 
   useEffect(() => {
     setSEOTags({
-      title: 'Blog | Morásio Digital - Dicas e Notícias de Jogos',
-      description: 'Leia dicas, notícias e guias sobre seus jogos favoritos. Blog da Morásio Digital com conteúdo exclusivo para gamers.',
+      title: 'Blog | MD Recargas - Dicas e Notícias de Jogos',
+      description: 'Leia dicas, notícias e guias sobre seus jogos favoritos. Blog da MD com conteúdo exclusivo para gamers.',
       image: DEFAULT_SEO_CONFIG.image,
       url: window.location.href,
       type: 'website',
