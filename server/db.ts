@@ -391,6 +391,28 @@ export async function getSetting(key: string) {
   return result.length > 0 ? result[0].value : undefined;
 }
 
+export async function getApiConfiguration(provider: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const { apiConfigurations } = await import("../drizzle/schema");
+  const result = await db.select().from(apiConfigurations).where(eq(apiConfigurations.provider, provider)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function upsertApiConfiguration(provider: string, data: { apiKey?: string, accessToken?: string, phoneNumberId?: string, accountId?: string, webhookUrl?: string, isActive?: number }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const { apiConfigurations } = await import("../drizzle/schema");
+
+  const existingConfig = await getApiConfiguration(provider);
+
+  if (existingConfig) {
+    return db.update(apiConfigurations).set({ ...data, updatedAt: new Date() }).where(eq(apiConfigurations.provider, provider));
+  } else {
+    return db.insert(apiConfigurations).values({ provider, ...data, createdAt: new Date(), updatedAt: new Date() });
+  }
+}
+
 export async function upsertSetting(key: string, value: string) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");

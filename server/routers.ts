@@ -494,6 +494,92 @@ export const appRouter = router({
   }),
 
   admin: router({
+    notifications: router({
+      sendSms: protectedProcedure
+        .input(z.object({
+          phoneNumber: z.string(),
+          messageBody: z.string(),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { sendSms } = await import("./_core/sms");
+          return sendSms(input.phoneNumber, input.messageBody);
+        }),
+
+      sendBulkSms: protectedProcedure
+        .input(z.object({
+          contacts: z.array(z.object({
+            name: z.string().optional(),
+            phone: z.string(),
+          })),
+          messageTemplate: z.string(),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { sendSms } = await import("./_core/sms");
+          const results = await Promise.all(input.contacts.map(async (contact) => {
+            let message = input.messageTemplate;
+            if (contact.name) {
+              message = message.replace(/{{nome}}/g, contact.name);
+            }
+            const success = await sendSms(contact.phone, message);
+            return { phone: contact.phone, success };
+          }));
+          return results;
+        }),
+
+      sendEmail: protectedProcedure
+        .input(z.object({
+          to: z.string().email(),
+          subject: z.string(),
+          htmlBody: z.string(),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { sendEmail } = await import("./_core/email");
+          return sendEmail({ to: input.to, subject: input.subject, html: input.htmlBody });
+        }),
+
+      getOrderData: protectedProcedure
+        .input(z.object({
+          orderNumber: z.string(),
+        }))
+        .query(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { getOrderByNumberWithItems } = await import("./db");
+          const order = await getOrderByNumberWithItems(input.orderNumber);
+          if (!order) throw new Error("Pedido não encontrado");
+          return {
+            customerName: order.customerName,
+            customerEmail: order.customerEmail,
+            customerPhone: order.customerPhone,
+            orderNumber: order.orderNumber,
+            status: order.status,
+            totalAmount: order.totalAmount,
+            items: order.items.map(item => ({ productName: item.productName, quantity: item.quantity, price: item.productPrice })),
+            paymentMethod: order.paymentMethod,
+            createdAt: order.createdAt,
+            deliveryAddress: order.deliveryAddress,
+          };
+        }),
+
+      getSmsConfig: protectedProcedure.query(async ({ ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+        const { getTelcoSmsApiKey } = await import("./_core/sms");
+        const apiKey = await getTelcoSmsApiKey();
+        return { apiKey };
+      }),
+
+      saveSmsConfig: protectedProcedure
+        .input(z.object({
+          apiKey: z.string(),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { saveTelcoSmsApiKey } = await import("./_core/sms");
+          return saveTelcoSmsApiKey(input.apiKey);
+        }),
+    }),
     // Products management
     products: router({
       list: protectedProcedure.query(async ({ ctx }) => {
