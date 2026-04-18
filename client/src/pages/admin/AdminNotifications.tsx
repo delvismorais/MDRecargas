@@ -66,12 +66,12 @@ export default function AdminNotifications() {
   const [isTestingSms, setIsTestingSms] = useState(false);
 
   // Queries e Mutations
-  const getOrderDataMutation = trpc.admin.notifications.getOrderData.useMutation();
   const sendSmsMutation = trpc.admin.notifications.sendSms.useMutation();
   const sendEmailMutation = trpc.admin.notifications.sendEmail.useMutation();
   const sendBulkSmsMutation = trpc.admin.notifications.sendBulkSms.useMutation();
   const getSmsConfigQuery = trpc.admin.notifications.getSmsConfig.useQuery();
   const saveSmsConfigMutation = trpc.admin.notifications.saveSmsConfig.useMutation();
+  const utils = trpc.useUtils();
 
   useEffect(() => {
     if (getSmsConfigQuery.data?.apiKey) {
@@ -104,7 +104,7 @@ export default function AdminNotifications() {
 
     setIsSearching(true);
     try {
-      const data = await getOrderDataMutation.mutateAsync({ orderNumber });
+      const data = await utils.admin.notifications.getOrderData.fetch({ orderNumber });
       setOrderData(data);
       setCustomPhone(data.customerPhone);
       setCustomEmail(data.customerEmail);
