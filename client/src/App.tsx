@@ -51,6 +51,7 @@ import Trending from "@/pages/Trending";
 import TestToast from "@/pages/TestToast";
 import AdminSalesCounter from "@/pages/AdminSalesCounter";
 import AdminAffiliates from "@/pages/admin/Affiliates";
+import AdminEmailGenerator from "@/pages/admin/AdminEmailGenerator";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -66,6 +67,7 @@ function Router() {
       <Route path={"/admin/blog-dashboard"} component={BlogDashboard} />
       <Route path={"/admin/faturas"} component={AdminInvoices} />
       <Route path={"/admin/notificacoes"} component={AdminNotifications} />
+      <Route path={"/admin/email-generator"} component={AdminEmailGenerator} />
       <Route path={"/admin/pedidos"} component={AdminOrders} />
       <Route path={"/admin/banners"} component={AdminBanners} />
       <Route path={"/admin/produtos"} component={AdminProducts} />
