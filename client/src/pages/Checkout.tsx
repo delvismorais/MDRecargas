@@ -283,18 +283,26 @@ export default function Checkout() {
         }
       }
 
-      const orderItems = items.map(item => {
-        const gameData = gameDataByProduct[item.productId];
-        return {
-          productId: item.productId,
-          productName: item.productName,
-          productPrice: item.productPrice,
-          quantity: item.quantity,
-          gameName: item.gameName,
-          playerId: gameData?.playerId || "",
-          playerNickname: gameData?.playerNickname || undefined,
-        };
-      });
+      const orderItems = items
+        .filter(item => item && item.productId && item.quantity > 0)
+        .map(item => {
+          const gameData = gameDataByProduct[item.productId];
+          return {
+            productId: item.productId,
+            productName: item.productName,
+            productPrice: item.productPrice,
+            quantity: item.quantity,
+            gameName: item.gameName,
+            playerId: gameData?.playerId || "",
+            playerNickname: gameData?.playerNickname || undefined,
+          };
+        });
+
+      if (orderItems.length === 0) {
+        toast.error("Seu carrinho está vazio ou contém itens inválidos.");
+        setIsSubmitting(false);
+        return;
+      }
 
       const result = await createBatchMutation.mutateAsync({
         customerName: formData.customerName,

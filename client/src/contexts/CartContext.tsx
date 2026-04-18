@@ -26,25 +26,32 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(() => {
-    const saved = localStorage.getItem("cart");
-    return saved ? JSON.parse(saved) : [];
+    try {
+      const saved = localStorage.getItem("cart");
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed.filter(item => item && item.productId) : [];
+    } catch (e) {
+      console.error("Error parsing cart from localStorage", e);
+      return [];
+    }
   });
 
   useEffect(() => {
     localStorage.setItem("cart", JSON.stringify(items));
   }, [items]);
 
-  const addItem = (item: Omit<CartItem, "quantity">) => {
+  const addItem = (item: Omit<CartItem, "quantity"> & { quantity?: number }) => {
     setItems((prev) => {
-      const existing = prev.find((i) => i.productId === item.productId);
+      const { quantity: itemQuantity = 1, ...itemData } = item;
+      const existing = prev.find((i) => i.productId === itemData.productId);
       if (existing) {
         return prev.map((i) =>
-          i.productId === item.productId
-            ? { ...i, quantity: i.quantity + 1 }
+          i.productId === itemData.productId
+            ? { ...i, quantity: i.quantity + itemQuantity }
             : i
         );
       }
-      return [...prev, { ...item, quantity: 1 }];
+      return [...prev, { ...itemData, quantity: itemQuantity }];
     });
   };
 
