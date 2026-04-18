@@ -1,7 +1,7 @@
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, users } from "../drizzle/schema";
 import { ENV } from './_core/env';
-import { eq, sql, desc } from "drizzle-orm";
+import { eq, sql, desc, and } from "drizzle-orm";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -442,4 +442,46 @@ export async function findOrCreateSocialUser(socialData: {
   });
 
   return getUserByOpenId(openId);
+}
+
+// Free Fire IDs
+export async function getUserFreeFireIds(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  const { freeFireIds } = await import("../drizzle/schema");
+  return db.select().from(freeFireIds).where(eq(freeFireIds.userId, userId)).orderBy(desc(freeFireIds.createdAt));
+}
+
+export async function saveFreeFireId(userId: number, playerId: string, playerNickname: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const { freeFireIds } = await import("../drizzle/schema");
+  
+  // Check if this ID already exists for this user
+  const existing = await db.select().from(freeFireIds)
+    .where(and(eq(freeFireIds.userId, userId), eq(freeFireIds.playerId, playerId)))
+    .limit(1);
+  
+  if (existing.length > 0) {
+    // Update the existing record with new nickname and timestamp
+    return db.update(freeFireIds)
+      .set({ playerNickname, updatedAt: new Date() })
+      .where(eq(freeFireIds.id, existing[0].id));
+  }
+  
+  // Insert new record
+  return db.insert(freeFireIds).values({
+    userId,
+    playerId,
+    playerNickname,
+  });
+}
+
+export async function deleteFreeFireId(id: number, userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const { freeFireIds } = await import("../drizzle/schema");
+  
+  // Ensure the record belongs to the user for security
+  return db.delete(freeFireIds).where(and(eq(freeFireIds.id, id), eq(freeFireIds.userId, userId)));
 }

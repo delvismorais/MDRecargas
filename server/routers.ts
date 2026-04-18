@@ -2022,6 +2022,51 @@ freefire: router({
         throw new Error(error.message || "Erro inesperado ao verificar ID.");
       }
     }),
+  
+  // Salvar ID do Free Fire após verificação bem-sucedida
+  saveId: protectedProcedure
+    .input(
+      z.object({
+        playerId: z.string().min(1, "ID do jogador é obrigatório"),
+        playerNickname: z.string().min(1, "Nickname é obrigatório"),
+      })
+    )
+    .mutation(async ({ input, ctx }) => {
+      const { saveFreeFireId } = await import("./db");
+      try {
+        await saveFreeFireId(ctx.user.id, input.playerId, input.playerNickname);
+        return { success: true };
+      } catch (error: any) {
+        console.error("[FreeFire Save Error]:", error);
+        throw new Error(error.message || "Erro ao salvar ID do Free Fire");
+      }
+    }),
+  
+  // Listar IDs salvos do usuário
+  listSavedIds: protectedProcedure.query(async ({ ctx }) => {
+    const { getUserFreeFireIds } = await import("./db");
+    try {
+      const ids = await getUserFreeFireIds(ctx.user.id);
+      return ids;
+    } catch (error: any) {
+      console.error("[FreeFire List Error]:", error);
+      throw new Error(error.message || "Erro ao listar IDs salvos");
+    }
+  }),
+  
+  // Remover ID salvo
+  removeId: protectedProcedure
+    .input(z.number())
+    .mutation(async ({ input, ctx }) => {
+      const { deleteFreeFireId } = await import("./db");
+      try {
+        await deleteFreeFireId(input, ctx.user.id);
+        return { success: true };
+      } catch (error: any) {
+        console.error("[FreeFire Remove Error]:", error);
+        throw new Error(error.message || "Erro ao remover ID do Free Fire");
+      }
+    }),
 }), // Fecha o router do freefire
 
   upload: router({

@@ -209,6 +209,21 @@ export const userGameData = mysqlTable("userGameData", {
 export type UserGameData = typeof userGameData.$inferSelect;
 export type InsertUserGameData = typeof userGameData.$inferInsert;
 
+/**
+ * Free Fire IDs table for storing saved Free Fire player IDs and nicknames
+ */
+export const freeFireIds = mysqlTable("freeFireIds", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  playerId: varchar("playerId", { length: 100 }).notNull(),
+  playerNickname: varchar("playerNickname", { length: 100 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type FreeFireId = typeof freeFireIds.$inferSelect;
+export type InsertFreeFireId = typeof freeFireIds.$inferInsert;
+
 
 /**
  * API Configurations table for storing API credentials

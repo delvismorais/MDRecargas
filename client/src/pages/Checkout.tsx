@@ -73,6 +73,16 @@ export default function Checkout() {
   const [ffVerifying, setFfVerifying] = useState<Record<number, boolean>>({});
   
   const verifyFFMutation = trpc.freefire.verifyId.useMutation();
+  const saveFFIdMutation = trpc.freefire.saveId.useMutation();
+  const removeFFIdMutation = trpc.freefire.removeId.useMutation();
+  
+  // Query para listar IDs salvos
+  const savedFFIdsQuery = trpc.freefire.listSavedIds.useQuery(undefined, {
+    enabled: !!user,
+    retry: false,
+  });
+  
+  const [showSavedIds, setShowSavedIds] = useState(false);
   // ========== END FF STATE ==========
 
   const createBatchMutation = trpc.orders.createBatch.useMutation();
@@ -161,6 +171,21 @@ export default function Checkout() {
       
       if (result.success) {
         toast.success(`ID verificado! Nickname: ${result.nickname}`);
+        
+        // Salvar o ID após verificação bem-sucedida (se usuário está logado)
+        if (user) {
+          try {
+            await saveFFIdMutation.mutateAsync({
+              playerId: uid.trim(),
+              playerNickname: result.nickname,
+            });
+            // Recarregar a lista de IDs salvos
+            await savedFFIdsQuery.refetch();
+          } catch (saveError: any) {
+            console.warn("Aviso ao salvar ID:", saveError);
+            // Não interromper o fluxo se falhar ao salvar
+          }
+        }
         
         if (productId !== undefined) {
           setGameDataByProduct(prev => ({
@@ -517,6 +542,89 @@ export default function Checkout() {
                               🔀 Não, IDs diferentes
                             </Button>
                           </div>
+                        </div>
+                      )}
+
+                      {/* Saved IDs Selection */}
+                      {user && savedFFIdsQuery.data && savedFFIdsQuery.data.length > 0 && (
+                        <div className="p-4 bg-blue-50 rounded-lg border border-blue-200 space-y-3">
+                          <div className="flex items-center justify-between">
+                            <Label className="text-sm font-medium">IDs Salvos Anteriormente</Label>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="text-xs"
+                              onClick={() => setShowSavedIds(!showSavedIds)}
+                            >
+                              {showSavedIds ? "Ocultar" : "Mostrar"} ({savedFFIdsQuery.data.length})
+                            </Button>
+                          </div>
+                          
+                          {showSavedIds && (
+                            <div className="space-y-2">
+                              {savedFFIdsQuery.data.map((savedId) => (
+                                <div key={savedId.id} className="flex items-center justify-between p-2 bg-white rounded border">
+                                  <div className="flex-1">
+                                    <p className="text-sm font-medium">{savedId.playerNickname}</p>
+                                    <p className="text-xs text-muted-foreground">ID: {savedId.playerId}</p>
+                                  </div>
+                                  <div className="flex gap-1">
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      className="text-xs"
+                                      onClick={() => {
+                                        if (hasMultipleFFItems) {
+                                          setFfSharedId(savedId.playerId);
+                                          setFfSharedNickname(savedId.playerNickname);
+                                          setFfSharedVerified(true);
+                                          const updated = { ...gameDataByProduct };
+                                          ffDigitalItems.forEach(item => {
+                                            updated[item.productId] = { playerId: savedId.playerId, playerNickname: savedId.playerNickname };
+                                          });
+                                          setGameDataByProduct(updated);
+                                          const verifiedMap = { ...ffVerified };
+                                          ffDigitalItems.forEach(item => { verifiedMap[item.productId] = true; });
+                                          setFfVerified(verifiedMap);
+                                          toast.success("ID selecionado!");
+                                        } else {
+                                          const pid = ffDigitalItems[0].productId;
+                                          setGameDataByProduct(prev => ({
+                                            ...prev,
+                                            [pid]: { playerId: savedId.playerId, playerNickname: savedId.playerNickname }
+                                          }));
+                                          setFfVerified(prev => ({ ...prev, [pid]: true }));
+                                          toast.success("ID selecionado!");
+                                        }
+                                      }}
+                                    >
+                                      Usar
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="sm"
+                                      className="text-xs text-red-600 hover:text-red-700 hover:bg-red-50"
+                                      disabled={removeFFIdMutation.isPending}
+                                      onClick={async () => {
+                                        try {
+                                          await removeFFIdMutation.mutateAsync(savedId.id);
+                                          await savedFFIdsQuery.refetch();
+                                          toast.success("ID removido!");
+                                        } catch (error: any) {
+                                          toast.error(error.message || "Erro ao remover ID");
+                                        }
+                                      }}
+                                    >
+                                      {removeFFIdMutation.isPending ? "..." : "Remover"}
+                                    </Button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       )}
 
