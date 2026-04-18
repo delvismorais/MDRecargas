@@ -13,7 +13,7 @@ import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_WHATSAPP } from "@/const";
 
 // IMPORTANTE: Importe o ficheiro de templates que criámos!
 // Ajuste o caminho "./emailTemplates" conforme a estrutura do seu projeto
-import { generateEmailHTML, generateEmailText, generateEmailSubject, EmailTemplateData } from "./emailTemplates"; 
+import { generateEmailHTML, generateEmailText, generateEmailSubject, EmailTemplateData } from "../../../../server/_core/emailTemplates";
 
 interface OrderData {
   customerName: string;
