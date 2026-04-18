@@ -23,4 +23,5 @@ export const ENV = {
   whatsappPhoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID ?? "",
   whatsappAccessToken: process.env.WHATSAPP_ACCESS_TOKEN ?? "",
   adminWhatsappNumber: process.env.ADMIN_WHATSAPP_NUMBER ?? "",
+  TELCOSMS_API_KEY: process.env.TELCOSMS_API_KEY ?? "",
 };

@@ -9,4 +9,641 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Progress } from "@/components/ui/progress";
-import { trpc } from \"@/lib/trpc\";\nimport { toast } from \"sonner\";\nimport { Bell, Loader2, Search, Mail, MessageSquare, Upload, AlertCircle } from \"lucide-react\";\n\nconst SMS_TEMPLATES = {\n  order_status: \"Olá {{nome}}, seu pedido #{{orderNumber}} está {{status}}. Acompanhe em nosso site.\",\n  payment: \"Olá {{nome}}, recebemos seu pagamento para o pedido #{{orderNumber}}. Obrigado!\",\n  tracking: \"Olá {{nome}}, seu pedido #{{orderNumber}} está a caminho. Rastreie em nosso site.\",\n  promotion: \"Olá {{nome}}, temos uma promoção especial para você! Visite nosso site.\",\n  custom: \"\",\n};\n\ninterface OrderData {\n  customerName: string;\n  customerEmail: string;\n  customerPhone: string;\n  orderNumber: string;\n  status: string;\n  totalAmount: number;\n  items: Array<{ productName: string; quantity: number; price: number }>;\n  paymentMethod: string;\n  createdAt: Date;\n  deliveryAddress: string;\n}\n\ninterface Contact {\n  name?: string;\n  phone: string;\n}\n\nexport default function AdminNotifications() {\n  // Tab 1: Envio Individual\n  const [orderNumber, setOrderNumber] = useState(\"\");\n  const [orderData, setOrderData] = useState<OrderData | null>(null);\n  const [notificationType, setNotificationType] = useState<keyof typeof SMS_TEMPLATES>(\"order_status\");\n  const [smsMessage, setSmsMessage] = useState(\"\");\n  const [emailSubject, setEmailSubject] = useState(\"\");\n  const [emailBody, setEmailBody] = useState(\"\");\n  const [customPhone, setCustomPhone] = useState(\"\");\n  const [customEmail, setCustomEmail] = useState(\"\");\n  const [isSearching, setIsSearching] = useState(false);\n  const [isSendingSms, setIsSendingSms] = useState(false);\n  const [isSendingEmail, setIsSendingEmail] = useState(false);\n\n  // Tab 2: Campanha em Massa\n  const [bulkContacts, setBulkContacts] = useState<Contact[]>([]);\n  const [bulkMessageTemplate, setBulkMessageTemplate] = useState(\"\");\n  const [bulkContactType, setBulkContactType] = useState<\"simple\" | \"personalized\">(\"simple\");\n  const [bulkProgress, setBulkProgress] = useState(0);\n  const [isSendingBulk, setIsSendingBulk] = useState(false);\n\n  // Tab 3: Configurações\n  const [apiKey, setApiKey] = useState(\"\");\n  const [isSavingConfig, setIsSavingConfig] = useState(false);\n  const [isTestingSms, setIsTestingSms] = useState(false);\n\n  // Queries e Mutations\n  const getOrderDataMutation = trpc.admin.notifications.getOrderData.useMutation();\n  const sendSmsMutation = trpc.admin.notifications.sendSms.useMutation();\n  const sendEmailMutation = trpc.admin.notifications.sendEmail.useMutation();\n  const sendBulkSmsMutation = trpc.admin.notifications.sendBulkSms.useMutation();\n  const getSmsConfigQuery = trpc.admin.notifications.getSmsConfig.useQuery();\n  const saveSmsConfigMutation = trpc.admin.notifications.saveSmsConfig.useMutation();\n\n  useEffect(() => {\n    if (getSmsConfigQuery.data?.apiKey) {\n      setApiKey(getSmsConfigQuery.data.apiKey);\n    }\n  }, [getSmsConfigQuery.data]);\n\n  // Atualizar template de SMS ao mudar tipo\n  useEffect(() => {\n    if (notificationType === \"custom\") {\n      setSmsMessage(\"\");\n    } else {\n      let template = SMS_TEMPLATES[notificationType];\n      if (orderData) {\n        template = template\n          .replace(/{{nome}}/g, orderData.customerName)\n          .replace(/{{orderNumber}}/g, orderData.orderNumber)\n          .replace(/{{status}}/g, orderData.status);\n      }\n      setSmsMessage(template);\n    }\n  }, [notificationType, orderData]);\n\n  // Buscar dados do pedido\n  const handleSearchOrder = async () => {\n    if (!orderNumber.trim()) {\n      toast.error(\"Por favor, insira o número do pedido\");\n      return;\n    }\n\n    setIsSearching(true);\n    try {\n      const data = await getOrderDataMutation.mutateAsync({ orderNumber });\n      setOrderData(data);\n      setCustomPhone(data.customerPhone);\n      setCustomEmail(data.customerEmail);\n      toast.success(\"Pedido carregado com sucesso!\");\n    } catch (error: any) {\n      toast.error(error.message || \"Pedido não encontrado\");\n      setOrderData(null);\n    } finally {\n      setIsSearching(false);\n    }\n  };\n\n  // Enviar SMS individual\n  const handleSendSms = async () => {\n    const phone = customPhone || (orderData?.customerPhone);\n    if (!phone || !smsMessage.trim()) {\n      toast.error(\"Por favor, preencha o telefone e a mensagem\");\n      return;\n    }\n\n    setIsSendingSms(true);\n    try {\n      const success = await sendSmsMutation.mutateAsync({\n        phoneNumber: phone,\n        messageBody: smsMessage,\n      });\n      if (success) {\n        toast.success(\"SMS enviado com sucesso!\");\n      } else {\n        toast.error(\"Erro ao enviar SMS\");\n      }\n    } catch (error: any) {\n      toast.error(error.message || \"Erro ao enviar SMS\");\n    } finally {\n      setIsSendingSms(false);\n    }\n  };\n\n  // Enviar Email individual\n  const handleSendEmail = async () => {\n    const email = customEmail || (orderData?.customerEmail);\n    if (!email || !emailSubject.trim() || !emailBody.trim()) {\n      toast.error(\"Por favor, preencha o email, assunto e corpo da mensagem\");\n      return;\n    }\n\n    setIsSendingEmail(true);\n    try {\n      const success = await sendEmailMutation.mutateAsync({\n        to: email,\n        subject: emailSubject,\n        htmlBody: emailBody,\n      });\n      if (success) {\n        toast.success(\"Email enviado com sucesso!\");\n      } else {\n        toast.error(\"Erro ao enviar email\");\n      }\n    } catch (error: any) {\n      toast.error(error.message || \"Erro ao enviar email\");\n    } finally {\n      setIsSendingEmail(false);\n    }\n  };\n\n  // Enviar ambos SMS e Email\n  const handleSendBoth = async () => {\n    await handleSendSms();\n    await handleSendEmail();\n  };\n\n  // Processar upload de arquivo CSV/TXT\n  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {\n    const file = e.target.files?.[0];\n    if (!file) return;\n\n    try {\n      const text = await file.text();\n      const lines = text.split(\"\\n\").filter(line => line.trim());\n      const contacts: Contact[] = [];\n\n      lines.forEach(line => {\n        if (bulkContactType === \"simple\") {\n          // Apenas telefone\n          const phone = line.trim();\n          if (phone) contacts.push({ phone });\n        } else {\n          // Nome e telefone separados por vírgula ou ponto-e-vírgula\n          const parts = line.split(/[,;]/).map(p => p.trim());\n          if (parts.length >= 2) {\n            contacts.push({ name: parts[0], phone: parts[1] });\n          } else if (parts[0]) {\n            contacts.push({ phone: parts[0] });\n          }\n        }\n      });\n\n      setBulkContacts(contacts);\n      toast.success(`${contacts.length} contactos carregados`);\n    } catch (error) {\n      toast.error(\"Erro ao processar arquivo\");\n    }\n  };\n\n  // Enviar SMS em massa\n  const handleSendBulkSms = async () => {\n    if (bulkContacts.length === 0 || !bulkMessageTemplate.trim()) {\n      toast.error(\"Por favor, carregue contactos e preencha a mensagem\");\n      return;\n    }\n\n    setIsSendingBulk(true);\n    setBulkProgress(0);\n\n    try {\n      const results = await sendBulkSmsMutation.mutateAsync({\n        contacts: bulkContacts,\n        messageTemplate: bulkMessageTemplate,\n      });\n\n      const successCount = results.filter(r => r.success).length;\n      toast.success(`${successCount}/${results.length} SMS enviados com sucesso!`);\n      setBulkProgress(100);\n    } catch (error: any) {\n      toast.error(error.message || \"Erro ao enviar SMS em massa\");\n    } finally {\n      setIsSendingBulk(false);\n    }\n  };\n\n  // Salvar configuração de SMS\n  const handleSaveConfig = async () => {\n    if (!apiKey.trim()) {\n      toast.error(\"Por favor, insira a API Key do TelcoSMS\");\n      return;\n    }\n\n    setIsSavingConfig(true);\n    try {\n      const success = await saveSmsConfigMutation.mutateAsync({ apiKey });\n      if (success) {\n        toast.success(\"Configuração salva com sucesso!\");\n      } else {\n        toast.error(\"Erro ao salvar configuração\");\n      }\n    } catch (error: any) {\n      toast.error(error.message || \"Erro ao salvar configuração\");\n    } finally {\n      setIsSavingConfig(false);\n    }\n  };\n\n  // Testar envio de SMS\n  const handleTestSms = async () => {\n    if (!customPhone.trim()) {\n      toast.error(\"Por favor, insira um número de telefone para teste\");\n      return;\n    }\n\n    setIsTestingSms(true);\n    try {\n      const success = await sendSmsMutation.mutateAsync({\n        phoneNumber: customPhone,\n        messageBody: \"Teste de SMS da Morásio Digital. Se recebeu esta mensagem, a configuração está correta!\",\n      });\n      if (success) {\n        toast.success(\"SMS de teste enviado com sucesso!\");\n      } else {\n        toast.error(\"Erro ao enviar SMS de teste\");\n      }\n    } catch (error: any) {\n      toast.error(error.message || \"Erro ao enviar SMS de teste\");\n    } finally {\n      setIsTestingSms(false);\n    }\n  };\n\n  return (\n    <AdminLayout>\n      <div className=\"space-y-6\">\n        <div>\n          <h1 className=\"text-3xl font-bold flex items-center gap-2\">\n            <Bell className=\"w-8 h-8\" />\n            Notificações SMS e Email\n          </h1>\n          <p className=\"text-gray-500 mt-2\">Gerencie notificações para clientes via SMS e Email</p>\n        </div>\n\n        <Tabs defaultValue=\"individual\" className=\"w-full\">\n          <TabsList className=\"grid w-full grid-cols-3\">\n            <TabsTrigger value=\"individual\">Envio Individual</TabsTrigger>\n            <TabsTrigger value=\"bulk\">Campanha em Massa</TabsTrigger>\n            <TabsTrigger value=\"config\">Configurações</TabsTrigger>\n          </TabsList>\n\n          {/* TAB 1: ENVIO INDIVIDUAL */}\n          <TabsContent value=\"individual\" className=\"space-y-6\">\n            {/* Buscar Pedido */}\n            <Card>\n              <CardHeader>\n                <CardTitle>Buscar Pedido</CardTitle>\n                <CardDescription>Insira o número do pedido para preencher automaticamente os dados do cliente</CardDescription>\n              </CardHeader>\n              <CardContent className=\"space-y-4\">\n                <div className=\"flex gap-2\">\n                  <Input\n                    placeholder=\"Ex: #ORD-2024-001\"\n                    value={orderNumber}\n                    onChange={(e) => setOrderNumber(e.target.value)}\n                    onKeyDown={(e) => e.key === \"Enter\" && handleSearchOrder()}\n                  />\n                  <Button\n                    onClick={handleSearchOrder}\n                    disabled={isSearching}\n                    className=\"gap-2\"\n                  >\n                    {isSearching ? <Loader2 className=\"w-4 h-4 animate-spin\" /> : <Search className=\"w-4 h-4\" />}\n                    Buscar\n                  </Button>\n                </div>\n              </CardContent>\n            </Card>\n\n            {/* Dados do Pedido */}\n            {orderData && (\n              <Card className=\"border-green-200 bg-green-50\">\n                <CardHeader>\n                  <CardTitle className=\"text-green-900\">Dados do Pedido</CardTitle>\n                </CardHeader>\n                <CardContent className=\"space-y-3 text-sm\">\n                  <div className=\"grid grid-cols-2 gap-4\">\n                    <div>\n                      <p className=\"text-gray-600\">Cliente</p>\n                      <p className=\"font-semibold\">{orderData.customerName}</p>\n                    </div>\n                    <div>\n                      <p className=\"text-gray-600\">Pedido</p>\n                      <p className=\"font-semibold\">{orderData.orderNumber}</p>\n                    </div>\n                    <div>\n                      <p className=\"text-gray-600\">Telefone</p>\n                      <p className=\"font-semibold\">{orderData.customerPhone}</p>\n                    </div>\n                    <div>\n                      <p className=\"text-gray-600\">Email</p>\n                      <p className=\"font-semibold\">{orderData.customerEmail}</p>\n                    </div>\n                    <div>\n                      <p className=\"text-gray-600\">Status</p>\n                      <p className=\"font-semibold\">{orderData.status}</p>\n                    </div>\n                    <div>\n                      <p className=\"text-gray-600\">Valor Total</p>\n                      <p className=\"font-semibold\">{(orderData.totalAmount / 100).toFixed(2)} Kz</p>\n                    </div>\n                  </div>\n                </CardContent>\n              </Card>\n            )}\n\n            {/* SMS */}\n            <Card>\n              <CardHeader>\n                <CardTitle className=\"flex items-center gap-2\">\n                  <MessageSquare className=\"w-5 h-5\" />\n                  Enviar SMS\n                </CardTitle>\n              </CardHeader>\n              <CardContent className=\"space-y-4\">\n                <div>\n                  <Label>Tipo de Notificação</Label>\n                  <Select value={notificationType} onValueChange={(value) => setNotificationType(value as keyof typeof SMS_TEMPLATES)}>\n                    <SelectTrigger>\n                      <SelectValue />\n                    </SelectTrigger>\n                    <SelectContent>\n                      <SelectItem value=\"order_status\">Estado do Pedido</SelectItem>\n                      <SelectItem value=\"payment\">Pagamento</SelectItem>\n                      <SelectItem value=\"tracking\">Rastreio</SelectItem>\n                      <SelectItem value=\"promotion\">Promoção</SelectItem>\n                      <SelectItem value=\"custom\">Personalizado</SelectItem>\n                    </SelectContent>\n                  </Select>\n                </div>\n\n                <div>\n                  <Label>Número de Telefone</Label>\n                  <Input\n                    placeholder=\"Ex: +244923456789\"\n                    value={customPhone}\n                    onChange={(e) => setCustomPhone(e.target.value)}\n                  />\n                </div>\n\n                <div>\n                  <Label>Mensagem</Label>\n                  <Textarea\n                    placeholder=\"Escreva a mensagem...\"\n                    value={smsMessage}\n                    onChange={(e) => setSmsMessage(e.target.value)}\n                    rows={4}\n                  />\n                  <p className=\"text-xs text-gray-500 mt-1\">Caracteres: {smsMessage.length}</p>\n                </div>\n\n                <div className=\"flex gap-2\">\n                  <Button\n                    onClick={handleSendSms}\n                    disabled={isSendingSms}\n                    className=\"gap-2\"\n                  >\n                    {isSendingSms ? <Loader2 className=\"w-4 h-4 animate-spin\" /> : <MessageSquare className=\"w-4 h-4\" />}\n                    Enviar SMS\n                  </Button>\n                </div>\n              </CardContent>\n            </Card>\n\n            {/* Email */}\n            <Card>\n              <CardHeader>\n                <CardTitle className=\"flex items-center gap-2\">\n                  <Mail className=\"w-5 h-5\" />\n                  Enviar Email\n                </CardTitle>\n              </CardHeader>\n              <CardContent className=\"space-y-4\">\n                <div>\n                  <Label>Email</Label>\n                  <Input\n                    placeholder=\"Ex: cliente@example.com\"\n                    type=\"email\"\n                    value={customEmail}\n                    onChange={(e) => setCustomEmail(e.target.value)}\n                  />\n                </div>\n\n                <div>\n                  <Label>Assunto</Label>\n                  <Input\n                    placeholder=\"Assunto do email\"\n                    value={emailSubject}\n                    onChange={(e) => setEmailSubject(e.target.value)}\n                  />\n                </div>\n\n                <div>\n                  <Label>Corpo da Mensagem</Label>\n                  <Textarea\n                    placeholder=\"Escreva o corpo do email em HTML...\"\n                    value={emailBody}\n                    onChange={(e) => setEmailBody(e.target.value)}\n                    rows={6}\n                  />\n                </div>\n\n                <div className=\"flex gap-2\">\n                  <Button\n                    onClick={handleSendEmail}\n                    disabled={isSendingEmail}\n                    className=\"gap-2\"\n                  >\n                    {isSendingEmail ? <Loader2 className=\"w-4 h-4 animate-spin\" /> : <Mail className=\"w-4 h-4\" />}\n                    Enviar Email\n                  </Button>\n                  <Button\n                    onClick={handleSendBoth}\n                    disabled={isSendingSms || isSendingEmail}\n                    variant=\"outline\"\n                    className=\"gap-2\"\n                  >\n                    Enviar Ambos\n                  </Button>\n                </div>\n              </CardContent>\n            </Card>\n          </TabsContent>\n\n          {/* TAB 2: CAMPANHA EM MASSA */}\n          <TabsContent value=\"bulk\" className=\"space-y-6\">\n            {/* Upload de Contactos */}\n            <Card>\n              <CardHeader>\n                <CardTitle className=\"flex items-center gap-2\">\n                  <Upload className=\"w-5 h-5\" />\n                  Carregar Contactos\n                </CardTitle>\n              </CardHeader>\n              <CardContent className=\"space-y-4\">\n                <div>\n                  <Label>Formato de Contactos</Label>\n                  <Select value={bulkContactType} onValueChange={(value) => setBulkContactType(value as \"simple\" | \"personalized\")}>\n                    <SelectTrigger>\n                      <SelectValue />\n                    </SelectTrigger>\n                    <SelectContent>\n                      <SelectItem value=\"simple\">Somente Contactos (um por linha)</SelectItem>\n                      <SelectItem value=\"personalized\">Personalizado (Nome, Contacto)</SelectItem>\n                    </SelectContent>\n                  </Select>\n                </div>\n\n                <div className=\"bg-blue-50 border border-blue-200 rounded-lg p-4\">\n                  <p className=\"text-sm font-semibold text-blue-900 mb-2\">Instruções:</p>\n                  {bulkContactType === \"simple\" ? (\n                    <p className=\"text-sm text-blue-800\">Carregue um arquivo TXT ou CSV com um número de telefone por linha. Ex: +244923456789</p>\n                  ) : (\n                    <p className=\"text-sm text-blue-800\">Carregue um arquivo TXT ou CSV com nome e telefone separados por vírgula ou ponto-e-vírgula. Ex: João Silva,+244923456789</p>\n                  )}\n                </div>\n\n                <div className=\"border-2 border-dashed border-gray-300 rounded-lg p-6 text-center\">\n                  <input\n                    type=\"file\"\n                    accept=\".txt,.csv\"\n                    onChange={handleFileUpload}\n                    className=\"hidden\"\n                    id=\"bulk-file-input\"\n                  />\n                  <label htmlFor=\"bulk-file-input\" className=\"cursor-pointer\">\n                    <Upload className=\"w-8 h-8 mx-auto mb-2 text-gray-400\" />\n                    <p className=\"text-sm font-semibold text-gray-700\">Clique para selecionar arquivo</p>\n                    <p className=\"text-xs text-gray-500\">ou arraste um arquivo TXT/CSV</p>\n                  </label>\n                </div>\n              </CardContent>\n            </Card>\n\n            {/* Preview de Contactos */}\n            {bulkContacts.length > 0 && (\n              <Card>\n                <CardHeader>\n                  <CardTitle>Contactos Carregados ({bulkContacts.length})</CardTitle>\n                </CardHeader>\n                <CardContent>\n                  <div className=\"overflow-x-auto\">\n                    <Table>\n                      <TableHeader>\n                        <TableRow>\n                          <TableHead>#</TableHead>\n                          {bulkContactType === \"personalized\" && <TableHead>Nome</TableHead>}\n                          <TableHead>Telefone</TableHead>\n                        </TableRow>\n                      </TableHeader>\n                      <TableBody>\n                        {bulkContacts.slice(0, 10).map((contact, idx) => (\n                          <TableRow key={idx}>\n                            <TableCell>{idx + 1}</TableCell>\n                            {bulkContactType === \"personalized\" && <TableCell>{contact.name || \"-\"}</TableCell>}\n                            <TableCell>{contact.phone}</TableCell>\n                          </TableRow>\n                        ))}\n                      </TableBody>\n                    </Table>\n                    {bulkContacts.length > 10 && (\n                      <p className=\"text-sm text-gray-500 mt-2\">... e mais {bulkContacts.length - 10} contactos</p>\n                    )}\n                  </div>\n                </CardContent>\n              </Card>\n            )}\n\n            {/* Mensagem em Massa */}\n            <Card>\n              <CardHeader>\n                <CardTitle>Mensagem para Campanha</CardTitle>\n                <CardDescription>Use {{nome}} para personalizar com o nome do contacto</CardDescription>\n              </CardHeader>\n              <CardContent className=\"space-y-4\">\n                <div>\n                  <Label>Mensagem</Label>\n                  <Textarea\n                    placeholder=\"Ex: Olá {{nome}}, temos uma promoção especial para você!\"\n                    value={bulkMessageTemplate}\n                    onChange={(e) => setBulkMessageTemplate(e.target.value)}\n                    rows={4}\n                  />\n                </div>\n\n                <div className=\"flex gap-2\">\n                  <Button\n                    onClick={handleSendBulkSms}\n                    disabled={isSendingBulk || bulkContacts.length === 0}\n                    className=\"gap-2\"\n                  >\n                    {isSendingBulk ? <Loader2 className=\"w-4 h-4 animate-spin\" /> : <MessageSquare className=\"w-4 h-4\" />}\n                    Enviar Campanha ({bulkContacts.length} SMS)\n                  </Button>\n                </div>\n\n                {isSendingBulk && (\n                  <div className=\"space-y-2\">\n                    <p className=\"text-sm text-gray-600\">Enviando...</p>\n                    <Progress value={bulkProgress} />\n                  </div>\n                )}\n              </CardContent>\n            </Card>\n          </TabsContent>\n\n          {/* TAB 3: CONFIGURAÇÕES */}\n          <TabsContent value=\"config\" className=\"space-y-6\">\n            <Card>\n              <CardHeader>\n                <CardTitle>Configuração TelcoSMS</CardTitle>\n                <CardDescription>Gerencie a API Key para envio de SMS</CardDescription>\n              </CardHeader>\n              <CardContent className=\"space-y-4\">\n                <div className=\"bg-yellow-50 border border-yellow-200 rounded-lg p-4 flex gap-3\">\n                  <AlertCircle className=\"w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5\" />\n                  <div className=\"text-sm text-yellow-800\">\n                    <p className=\"font-semibold mb-1\">Obtenha sua API Key em:</p>\n                    <p><a href=\"https://www.telcosms.co.ao\" target=\"_blank\" rel=\"noopener noreferrer\" className=\"underline\">https://www.telcosms.co.ao</a></p>\n                  </div>\n                </div>\n\n                <div>\n                  <Label>API Key TelcoSMS</Label>\n                  <Input\n                    type=\"password\"\n                    placeholder=\"Insira sua API Key\"\n                    value={apiKey}\n                    onChange={(e) => setApiKey(e.target.value)}\n                  />\n                </div>\n\n                <div className=\"flex gap-2\">\n                  <Button\n                    onClick={handleSaveConfig}\n                    disabled={isSavingConfig}\n                    className=\"gap-2\"\n                  >\n                    {isSavingConfig ? <Loader2 className=\"w-4 h-4 animate-spin\" /> : \"Salvar\"}\n                    Salvar Configuração\n                  </Button>\n                </div>\n              </CardContent>\n            </Card>\n\n            {/* Teste de SMS */}\n            <Card>\n              <CardHeader>\n                <CardTitle>Testar Envio de SMS</CardTitle>\n                <CardDescription>Envie um SMS de teste para verificar se a configuração está correta</CardDescription>\n              </CardHeader>\n              <CardContent className=\"space-y-4\">\n                <div>\n                  <Label>Número de Telefone para Teste</Label>\n                  <Input\n                    placeholder=\"Ex: +244923456789\"\n                    value={customPhone}\n                    onChange={(e) => setCustomPhone(e.target.value)}\n                  />\n                </div>\n\n                <Button\n                  onClick={handleTestSms}\n                  disabled={isTestingSms}\n                  className=\"gap-2\"\n                >\n                  {isTestingSms ? <Loader2 className=\"w-4 h-4 animate-spin\" /> : <MessageSquare className=\"w-4 h-4\" />}\n                  Enviar SMS de Teste\n                </Button>\n              </CardContent>\n            </Card>\n          </TabsContent>\n        </Tabs>\n      </div>\n    </AdminLayout>\n  );\n}\n
+import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
+import { Bell, Loader2, Search, Mail, MessageSquare, Upload, AlertCircle } from "lucide-react";
+
+const SMS_TEMPLATES = {
+  order_status: "Olá {{nome}}, seu pedido #{{orderNumber}} está {{status}}. Acompanhe em nosso site.",
+  payment: "Olá {{nome}}, recebemos seu pagamento para o pedido #{{orderNumber}}. Obrigado!",
+  tracking: "Olá {{nome}}, seu pedido #{{orderNumber}} está a caminho. Rastreie em nosso site.",
+  promotion: "Olá {{nome}}, temos uma promoção especial para você! Visite nosso site.",
+  custom: "",
+};
+
+interface OrderData {
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  orderNumber: string;
+  status: string;
+  totalAmount: number;
+  items: Array<{ productName: string; quantity: number; price: number }>;
+  paymentMethod: string;
+  createdAt: Date;
+  deliveryAddress: string;
+}
+
+interface Contact {
+  name?: string;
+  phone: string;
+}
+
+export default function AdminNotifications() {
+  // Tab 1: Envio Individual
+  const [orderNumber, setOrderNumber] = useState("");
+  const [orderData, setOrderData] = useState<OrderData | null>(null);
+  const [notificationType, setNotificationType] = useState<keyof typeof SMS_TEMPLATES>("order_status");
+  const [smsMessage, setSmsMessage] = useState("");
+  const [emailSubject, setEmailSubject] = useState("");
+  const [emailBody, setEmailBody] = useState("");
+  const [customPhone, setCustomPhone] = useState("");
+  const [customEmail, setCustomEmail] = useState("");
+  const [isSearching, setIsSearching] = useState(false);
+  const [isSendingSms, setIsSendingSms] = useState(false);
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
+
+  // Tab 2: Campanha em Massa
+  const [bulkContacts, setBulkContacts] = useState<Contact[]>([]);
+  const [bulkMessageTemplate, setBulkMessageTemplate] = useState("");
+  const [bulkContactType, setBulkContactType] = useState<"simple" | "personalized">("simple");
+  const [bulkProgress, setBulkProgress] = useState(0);
+  const [isSendingBulk, setIsSendingBulk] = useState(false);
+
+  // Tab 3: Configurações
+  const [apiKey, setApiKey] = useState("");
+  const [isSavingConfig, setIsSavingConfig] = useState(false);
+  const [isTestingSms, setIsTestingSms] = useState(false);
+
+  // Queries e Mutations
+  const getOrderDataMutation = trpc.admin.notifications.getOrderData.useMutation();
+  const sendSmsMutation = trpc.admin.notifications.sendSms.useMutation();
+  const sendEmailMutation = trpc.admin.notifications.sendEmail.useMutation();
+  const sendBulkSmsMutation = trpc.admin.notifications.sendBulkSms.useMutation();
+  const getSmsConfigQuery = trpc.admin.notifications.getSmsConfig.useQuery();
+  const saveSmsConfigMutation = trpc.admin.notifications.saveSmsConfig.useMutation();
+
+  useEffect(() => {
+    if (getSmsConfigQuery.data?.apiKey) {
+      setApiKey(getSmsConfigQuery.data.apiKey);
+    }
+  }, [getSmsConfigQuery.data]);
+
+  // Atualizar template de SMS ao mudar tipo
+  useEffect(() => {
+    if (notificationType === "custom") {
+      setSmsMessage("");
+    } else {
+      let template = SMS_TEMPLATES[notificationType];
+      if (orderData) {
+        template = template
+          .replace(/{{nome}}/g, orderData.customerName)
+          .replace(/{{orderNumber}}/g, orderData.orderNumber)
+          .replace(/{{status}}/g, orderData.status);
+      }
+      setSmsMessage(template);
+    }
+  }, [notificationType, orderData]);
+
+  // Buscar dados do pedido
+  const handleSearchOrder = async () => {
+    if (!orderNumber.trim()) {
+      toast.error("Por favor, insira o número do pedido");
+      return;
+    }
+
+    setIsSearching(true);
+    try {
+      const data = await getOrderDataMutation.mutateAsync({ orderNumber });
+      setOrderData(data);
+      setCustomPhone(data.customerPhone);
+      setCustomEmail(data.customerEmail);
+      toast.success("Pedido carregado com sucesso!");
+    } catch (error: any) {
+      toast.error(error.message || "Pedido não encontrado");
+      setOrderData(null);
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  // Enviar SMS individual
+  const handleSendSms = async () => {
+    const phone = customPhone || (orderData?.customerPhone);
+    if (!phone || !smsMessage.trim()) {
+      toast.error("Por favor, preencha o telefone e a mensagem");
+      return;
+    }
+
+    setIsSendingSms(true);
+    try {
+      const success = await sendSmsMutation.mutateAsync({
+        phoneNumber: phone,
+        messageBody: smsMessage,
+      });
+      if (success) {
+        toast.success("SMS enviado com sucesso!");
+      } else {
+        toast.error("Erro ao enviar SMS");
+      }
+    } catch (error: any) {
+      toast.error(error.message || "Erro ao enviar SMS");
+    } finally {
+      setIsSendingSms(false);
+    }
+  };
+
+  // Enviar Email individual
+  const handleSendEmail = async () => {
+    const email = customEmail || (orderData?.customerEmail);
+    if (!email || !emailSubject.trim() || !emailBody.trim()) {
+      toast.error("Por favor, preencha o email, assunto e corpo da mensagem");
+      return;
+    }
+
+    setIsSendingEmail(true);
+    try {
+      const success = await sendEmailMutation.mutateAsync({
+        to: email,
+        subject: emailSubject,
+        htmlBody: emailBody,
+      });
+      if (success) {
+        toast.success("Email enviado com sucesso!");
+      } else {
+        toast.error("Erro ao enviar email");
+      }
+    } catch (error: any) {
+      toast.error(error.message || "Erro ao enviar email");
+    } finally {
+      setIsSendingEmail(false);
+    }
+  };
+
+  // Enviar ambos SMS e Email
+  const handleSendBoth = async () => {
+    await handleSendSms();
+    await handleSendEmail();
+  };
+
+  // Processar upload de arquivo CSV/TXT
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      const lines = text.split("\n").filter(line => line.trim());
+      const contacts: Contact[] = [];
+
+      lines.forEach(line => {
+        if (bulkContactType === "simple") {
+          // Apenas telefone
+          const phone = line.trim();
+          if (phone) contacts.push({ phone });
+        } else {
+          // Nome e telefone separados por vírgula ou ponto-e-vírgula
+          const parts = line.split(/[,;]/).map(p => p.trim());
+          if (parts.length >= 2) {
+            contacts.push({ name: parts[0], phone: parts[1] });
+          } else if (parts[0]) {
+            contacts.push({ phone: parts[0] });
+          }
+        }
+      });
+
+      setBulkContacts(contacts);
+      toast.success(`${contacts.length} contactos carregados`);
+    } catch (error) {
+      toast.error("Erro ao processar arquivo");
+    }
+  };
+
+  // Enviar SMS em massa
+  const handleSendBulkSms = async () => {
+    if (bulkContacts.length === 0 || !bulkMessageTemplate.trim()) {
+      toast.error("Por favor, carregue contactos e preencha a mensagem");
+      return;
+    }
+
+    setIsSendingBulk(true);
+    setBulkProgress(0);
+
+    try {
+      const results = await sendBulkSmsMutation.mutateAsync({
+        contacts: bulkContacts,
+        messageTemplate: bulkMessageTemplate,
+      });
+
+      const successCount = results.filter(r => r.success).length;
+      toast.success(`${successCount}/${results.length} SMS enviados com sucesso!`);
+      setBulkProgress(100);
+    } catch (error: any) {
+      toast.error(error.message || "Erro ao enviar SMS em massa");
+    } finally {
+      setIsSendingBulk(false);
+    }
+  };
+
+  // Salvar configuração de SMS
+  const handleSaveConfig = async () => {
+    if (!apiKey.trim()) {
+      toast.error("Por favor, insira a API Key do TelcoSMS");
+      return;
+    }
+
+    setIsSavingConfig(true);
+    try {
+      const success = await saveSmsConfigMutation.mutateAsync({ apiKey });
+      if (success) {
+        toast.success("Configuração salva com sucesso!");
+      } else {
+        toast.error("Erro ao salvar configuração");
+      }
+    } catch (error: any) {
+      toast.error(error.message || "Erro ao salvar configuração");
+    } finally {
+      setIsSavingConfig(false);
+    }
+  };
+
+  // Testar envio de SMS
+  const handleTestSms = async () => {
+    if (!customPhone.trim()) {
+      toast.error("Por favor, insira um número de telefone para teste");
+      return;
+    }
+
+    setIsTestingSms(true);
+    try {
+      const success = await sendSmsMutation.mutateAsync({
+        phoneNumber: customPhone,
+        messageBody: "Teste de SMS da Morásio Digital. Se recebeu esta mensagem, a configuração está correta!",
+      });
+      if (success) {
+        toast.success("SMS de teste enviado com sucesso!");
+      } else {
+        toast.error("Erro ao enviar SMS de teste");
+      }
+    } catch (error: any) {
+      toast.error(error.message || "Erro ao enviar SMS de teste");
+    } finally {
+      setIsTestingSms(false);
+    }
+  };
+
+  return (
+    <AdminLayout>
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold flex items-center gap-2">
+            <Bell className="w-8 h-8" />
+            Notificações SMS e Email
+          </h1>
+          <p className="text-gray-500 mt-2">Gerencie notificações para clientes via SMS e Email</p>
+        </div>
+
+        <Tabs defaultValue="individual" className="w-full">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="individual">Envio Individual</TabsTrigger>
+            <TabsTrigger value="bulk">Campanha em Massa</TabsTrigger>
+            <TabsTrigger value="config">Configurações</TabsTrigger>
+          </TabsList>
+
+          {/* TAB 1: ENVIO INDIVIDUAL */}
+          <TabsContent value="individual" className="space-y-6">
+            {/* Buscar Pedido */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Buscar Pedido</CardTitle>
+                <CardDescription>Insira o número do pedido para preencher automaticamente os dados do cliente</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Ex: #ORD-2024-001"
+                    value={orderNumber}
+                    onChange={(e) => setOrderNumber(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handleSearchOrder()}
+                  />
+                  <Button
+                    onClick={handleSearchOrder}
+                    disabled={isSearching}
+                    className="gap-2"
+                  >
+                    {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+                    Buscar
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Dados do Pedido */}
+            {orderData && (
+              <Card className="border-green-200 bg-green-50">
+                <CardHeader>
+                  <CardTitle className="text-green-900">Dados do Pedido</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3 text-sm">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-gray-600">Cliente</p>
+                      <p className="font-semibold">{orderData.customerName}</p>
+                    </div>
+                    <div>
+                      <p className="text-gray-600">Pedido</p>
+                      <p className="font-semibold">{orderData.orderNumber}</p>
+                    </div>
+                    <div>
+                      <p className="text-gray-600">Telefone</p>
+                      <p className="font-semibold">{orderData.customerPhone}</p>
+                    </div>
+                    <div>
+                      <p className="text-gray-600">Email</p>
+                      <p className="font-semibold">{orderData.customerEmail}</p>
+                    </div>
+                    <div>
+                      <p className="text-gray-600">Status</p>
+                      <p className="font-semibold">{orderData.status}</p>
+                    </div>
+                    <div>
+                      <p className="text-gray-600">Valor Total</p>
+                      <p className="font-semibold">{(orderData.totalAmount / 100).toFixed(2)} Kz</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* SMS */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <MessageSquare className="w-5 h-5" />
+                  Enviar SMS
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label>Tipo de Notificação</Label>
+                  <Select value={notificationType} onValueChange={(value) => setNotificationType(value as keyof typeof SMS_TEMPLATES)}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="order_status">Estado do Pedido</SelectItem>
+                      <SelectItem value="payment">Pagamento</SelectItem>
+                      <SelectItem value="tracking">Rastreio</SelectItem>
+                      <SelectItem value="promotion">Promoção</SelectItem>
+                      <SelectItem value="custom">Personalizado</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <Label>Número de Telefone</Label>
+                  <Input
+                    placeholder="Ex: +244923456789"
+                    value={customPhone}
+                    onChange={(e) => setCustomPhone(e.target.value)}
+                  />
+                </div>
+
+                <div>
+                  <Label>Mensagem</Label>
+                  <Textarea
+                    placeholder="Escreva a mensagem..."
+                    value={smsMessage}
+                    onChange={(e) => setSmsMessage(e.target.value)}
+                    rows={4}
+                  />
+                  <p className="text-xs text-gray-500 mt-1">Caracteres: {smsMessage.length}</p>
+                </div>
+
+                <div className="flex gap-2">
+                  <Button
+                    onClick={handleSendSms}
+                    disabled={isSendingSms}
+                    className="gap-2"
+                  >
+                    {isSendingSms ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageSquare className="w-4 h-4" />}
+                    Enviar SMS
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Email */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Mail className="w-5 h-5" />
+                  Enviar Email
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label>Endereço de Email</Label>
+                  <Input
+                    placeholder="Ex: cliente@email.com"
+                    value={customEmail}
+                    onChange={(e) => setCustomEmail(e.target.value)}
+                  />
+                </div>
+
+                <div>
+                  <Label>Assunto</Label>
+                  <Input
+                    placeholder="Assunto do email"
+                    value={emailSubject}
+                    onChange={(e) => setEmailSubject(e.target.value)}
+                  />
+                </div>
+
+                <div>
+                  <Label>Corpo da Mensagem (HTML suportado)</Label>
+                  <Textarea
+                    placeholder="Escreva o conteúdo do email..."
+                    value={emailBody}
+                    onChange={(e) => setEmailBody(e.target.value)}
+                    rows={6}
+                  />
+                </div>
+
+                <div className="flex gap-2">
+                  <Button
+                    onClick={handleSendEmail}
+                    disabled={isSendingEmail}
+                    variant="outline"
+                    className="gap-2"
+                  >
+                    {isSendingEmail ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
+                    Enviar Email
+                  </Button>
+                  <Button
+                    onClick={handleSendBoth}
+                    disabled={isSendingSms || isSendingEmail}
+                    className="gap-2"
+                  >
+                    Enviar Ambos (SMS + Email)
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* TAB 2: CAMPANHA EM MASSA */}
+          <TabsContent value="bulk" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Campanha de SMS em Massa</CardTitle>
+                <CardDescription>Envie mensagens para múltiplos contactos de uma só vez</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label>Tipo de Lista</Label>
+                    <Select value={bulkContactType} onValueChange={(value) => setBulkContactType(value as "simple" | "personalized")}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="simple">Apenas Números (um por linha)</SelectItem>
+                        <SelectItem value="personalized">Nome e Número (Nome,Número)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>Carregar Ficheiro (.txt ou .csv)</Label>
+                    <div className="flex items-center gap-2">
+                      <Input type="file" accept=".txt,.csv" onChange={handleFileUpload} className="cursor-pointer" />
+                    </div>
+                  </div>
+                </div>
+
+                {bulkContacts.length > 0 && (
+                  <div className="bg-blue-50 p-4 rounded-md border border-blue-100">
+                    <p className="text-blue-800 font-medium">{bulkContacts.length} contactos carregados e prontos para envio.</p>
+                  </div>
+                )}
+
+                <div>
+                  <Label>Template da Mensagem</Label>
+                  <Textarea
+                    placeholder={bulkContactType === "personalized" ? "Olá {{nome}}, sua mensagem aqui..." : "Sua mensagem aqui..."}
+                    value={bulkMessageTemplate}
+                    onChange={(e) => setBulkMessageTemplate(e.target.value)}
+                    rows={4}
+                  />
+                  {bulkContactType === "personalized" && (
+                    <p className="text-xs text-gray-500 mt-1">Use {"{{nome}}"} para personalizar com o nome do contacto.</p>
+                  )}
+                </div>
+
+                {isSendingBulk && (
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span>Progresso do envio...</span>
+                      <span>{bulkProgress}%</span>
+                    </div>
+                    <Progress value={bulkProgress} />
+                  </div>
+                )}
+
+                <Button
+                  onClick={handleSendBulkSms}
+                  disabled={isSendingBulk || bulkContacts.length === 0}
+                  className="w-full gap-2"
+                >
+                  {isSendingBulk ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                  Iniciar Campanha em Massa
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Lista de Contactos</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="max-h-[300px] overflow-y-auto border rounded-md">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Nome</TableHead>
+                        <TableHead>Telefone</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {bulkContacts.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={2} className="text-center text-gray-500 py-8">
+                            Nenhum contacto carregado
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        bulkContacts.map((contact, index) => (
+                          <TableRow key={index}>
+                            <TableCell>{contact.name || "---"}</TableCell>
+                            <TableCell>{contact.phone}</TableCell>
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* TAB 3: CONFIGURAÇÕES */}
+          <TabsContent value="config" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Configurações do Gateway SMS</CardTitle>
+                <CardDescription>Configure as credenciais do TelcoSMS para envio de mensagens</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="p-4 bg-amber-50 border border-amber-200 rounded-md flex gap-3">
+                  <AlertCircle className="text-amber-600 w-5 h-5 shrink-0" />
+                  <div className="text-sm text-amber-800">
+                    <p className="font-bold">Importante:</p>
+                    <p>Para que o envio de SMS funcione, você precisa de uma conta ativa no TelcoSMS e saldo disponível.</p>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="api-key">TelcoSMS API Key</Label>
+                  <Input
+                    id="api-key"
+                    type="password"
+                    placeholder="Insira sua chave de API"
+                    value={apiKey}
+                    onChange={(e) => setApiKey(e.target.value)}
+                  />
+                </div>
+
+                <div className="flex gap-2">
+                  <Button onClick={handleSaveConfig} disabled={isSavingConfig}>
+                    {isSavingConfig && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
+                    Salvar Configuração
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Teste de Conectividade</CardTitle>
+                <CardDescription>Envie um SMS de teste para verificar se a API Key está correta</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Número para teste (Ex: +244...)"
+                    value={customPhone}
+                    onChange={(e) => setCustomPhone(e.target.value)}
+                  />
+                  <Button variant="outline" onClick={handleTestSms} disabled={isTestingSms || !apiKey}>
+                    {isTestingSms && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
+                    Enviar Teste
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </AdminLayout>
+  );
+}
