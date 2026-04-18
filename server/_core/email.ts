@@ -37,7 +37,7 @@ export async function sendEmail({
 
   try {
     const info = await transporter.sendMail({
-      from: `Morásio Digital <${ENV.emailUser}>`,
+      from: `MD Recargas <${ENV.emailUser}>`,
       to: Array.isArray(to) ? to.join(', ') : to,
       subject,
       text,
