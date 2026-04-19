@@ -1,13 +1,13 @@
 export { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 
-export const APP_TITLE = import.meta.env.VITE_APP_TITLE || "App";
+export const APP_TITLE = (typeof import.meta.env !== 'undefined' && import.meta.env.VITE_APP_TITLE) || "Morásio Digital";
 
 export const APP_LOGO = "https://i.postimg.cc/fWfkGcBh/1000008266-removebg-preview.png";
 
 // Generate login URL at runtime so redirect URI reflects the current origin.
 export const getLoginUrl = () => {
-  const oauthPortalUrl = import.meta.env.VITE_OAUTH_PORTAL_URL;
-  const appId = import.meta.env.VITE_APP_ID;
+  const oauthPortalUrl = (typeof import.meta.env !== 'undefined' && import.meta.env.VITE_OAUTH_PORTAL_URL) || "";
+  const appId = (typeof import.meta.env !== 'undefined' && import.meta.env.VITE_APP_ID) || "";
   const redirectUri = `${window.location.origin}/api/oauth/callback`;
   const state = btoa(redirectUri);
 

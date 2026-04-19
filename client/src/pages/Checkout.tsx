@@ -588,13 +588,13 @@ export default function Checkout() {
                                           setFfSharedId(savedId.playerId);
                                           setFfSharedNickname(savedId.playerNickname);
                                           setFfSharedVerified(true);
-                                          const updated = { ...gameDataByProduct };
+                                          const updated = { ...gameDataByCartItem };
                                           ffDigitalItems.forEach(item => {
-                                            updated[item.productId] = { playerId: savedId.playerId, playerNickname: savedId.playerNickname };
+                                            updated[item.cartItemId] = { playerId: savedId.playerId, playerNickname: savedId.playerNickname };
                                           });
-                                          setGameDataByProduct(updated);
+                                          setGameDataByCartItem(updated);
                                           const verifiedMap = { ...ffVerified };
-                                          ffDigitalItems.forEach(item => { verifiedMap[item.productId] = true; });
+                                          ffDigitalItems.forEach(item => { verifiedMap[item.cartItemId] = true; });
                                           setFfVerified(verifiedMap);
                                           toast.success("ID selecionado!");
                                         } else {
@@ -673,16 +673,16 @@ export default function Checkout() {
                               <Button
                                 type="button"
                                 variant={
-                                  (hasMultipleFFItems ? ffSharedVerified : ffVerified[ffDigitalItems[0]?.productId])
+                                  (hasMultipleFFItems ? ffSharedVerified : ffVerified[ffDigitalItems[0]?.cartItemId])
                                     ? "default" : "outline"
                                 }
                                 className={
-                                  (hasMultipleFFItems ? ffSharedVerified : ffVerified[ffDigitalItems[0]?.productId])
+                                  (hasMultipleFFItems ? ffSharedVerified : ffVerified[ffDigitalItems[0]?.cartItemId])
                                     ? "bg-green-600 hover:bg-green-700" : ""
                                 }
                                 disabled={
-                                  (hasMultipleFFItems ? ffVerifyingShared : ffVerifying[ffDigitalItems[0]?.productId]) ||
-                                  (hasMultipleFFItems ? ffSharedVerified : ffVerified[ffDigitalItems[0]?.productId])
+                                  (hasMultipleFFItems ? ffVerifyingShared : ffVerifying[ffDigitalItems[0]?.cartItemId]) ||
+                                  (hasMultipleFFItems ? ffSharedVerified : ffVerified[ffDigitalItems[0]?.cartItemId])
                                 }
                                 onClick={() => {
                                   const uid = hasMultipleFFItems 
