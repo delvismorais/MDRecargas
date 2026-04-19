@@ -4,6 +4,8 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { z } from "zod";
+import { sendEmail } from "./_core/email";
+import { generateEmailSubject, generateEmailHTML } from "./_core/emailTemplates";
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -320,7 +322,7 @@ export const appRouter = router({
         proofUrl: z.string().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
-        const { createOrder, createOrderItem, getOrderByNumber, updatePoints } = await import("./db");
+        const { createOrder, createOrderItem, getOrderByNumber, updatePoints, getOrderWithItems } = await import("./db");
         const { notifyOwner } = await import("./_core/notification");
         
         const orderNumber = `MD${Date.now()}${Math.floor(Math.random() * 1000)}`;
@@ -355,6 +357,38 @@ export const appRouter = router({
           });
 
           // 2. Lógica de Pontos: 1 ponto a cada 500 Kz
+
+          // 3. Enviar e-mail de confirmação ao cliente
+          if (order.customerEmail) {
+            const fullOrder = await getOrderWithItems(order.id);
+
+            if (fullOrder) {
+              const emailData = {
+                customerName: fullOrder.customerName,
+                orderNumber: fullOrder.orderNumber,
+                status: fullOrder.status,
+                totalAmount: fullOrder.totalAmount,
+                paymentMethod: fullOrder.paymentMethod,
+                items: fullOrder.orderItems.map(item => ({
+                  productName: item.productName,
+                  productPrice: item.productPrice,
+                  quantity: item.quantity,
+                  gameName: item.gameName,
+                  playerId: item.playerId,
+                  playerNickname: item.playerNickname,
+                })),
+              };
+
+              const subject = generateEmailSubject(emailData);
+              const html = generateEmailHTML(emailData);
+
+              sendEmail({
+                to: fullOrder.customerEmail as string,
+                subject,
+                html,
+              }).catch(error => console.error(`Erro ao enviar e-mail de confirmação para o pedido ${fullOrder.orderNumber}:`, error));
+            }
+          }
           if (ctx.user?.id && input.totalAmount > 0) {
             // Se totalAmount estiver em cêntimos (ex: 50000 = 500kz), divide por 50000. 
             // Se estiver em valor inteiro (ex: 500 = 500kz), divide por 500.
@@ -394,6 +428,38 @@ export const appRouter = router({
             }
           });
 
+          // Enviar e-mail de confirmação ao cliente
+          const order = await getOrderByNumber(orderNumber);
+          if (order && order.customerEmail) {
+            const fullOrder = await getOrderWithItems(order.id);
+
+            if (fullOrder) {
+              const emailData = {
+                customerName: fullOrder.customerName,
+                orderNumber: fullOrder.orderNumber,
+                status: fullOrder.status,
+                totalAmount: fullOrder.totalAmount,
+                paymentMethod: fullOrder.paymentMethod,
+                items: fullOrder.orderItems.map(item => ({
+                  productName: item.productName,
+                  productPrice: item.productPrice,
+                  quantity: item.quantity,
+                  gameName: item.gameName,
+                  playerId: item.playerId,
+                  playerNickname: item.playerNickname,
+                })),
+              };
+
+              const subject = generateEmailSubject(emailData);
+              const html = generateEmailHTML(emailData);
+
+              sendEmail({
+                to: fullOrder.customerEmail as string,
+                subject,
+                html,
+              }).catch(error => console.error(`Erro ao enviar e-mail de confirmação para o pedido ${fullOrder.orderNumber}:`, error));
+            }
+          }
           return { success: true, orderNumber };
         } catch (error: any) {
           console.error("Order creation error:", error);
@@ -426,7 +492,7 @@ export const appRouter = router({
         })),
       }))
       .mutation(async ({ input, ctx }) => {
-        const { getDb, createOrder, createOrderItem, getOrderByNumber, updatePoints, updateAffiliateBalance, getUserById } = await import("./db");
+        const { getDb, createOrder, createOrderItem, getOrderByNumber, updatePoints, updateAffiliateBalance, getUserById, getOrderWithItems } = await import("./db");
         const { notifyOwner } = await import("./_core/notification");
         
         const db = await getDb();
@@ -479,6 +545,38 @@ export const appRouter = router({
             }
           });
 
+          // Enviar e-mail de confirmação ao cliente
+          const order = await getOrderByNumber(orderNumber);
+          if (order && order.customerEmail) {
+            const fullOrder = await getOrderWithItems(order.id);
+
+            if (fullOrder) {
+              const emailData = {
+                customerName: fullOrder.customerName,
+                orderNumber: fullOrder.orderNumber,
+                status: fullOrder.status,
+                totalAmount: fullOrder.totalAmount,
+                paymentMethod: fullOrder.paymentMethod,
+                items: fullOrder.orderItems.map(item => ({
+                  productName: item.productName,
+                  productPrice: item.productPrice,
+                  quantity: item.quantity,
+                  gameName: item.gameName,
+                  playerId: item.playerId,
+                  playerNickname: item.playerNickname,
+                })),
+              };
+
+              const subject = generateEmailSubject(emailData);
+              const html = generateEmailHTML(emailData);
+
+              sendEmail({
+                to: fullOrder.customerEmail as string,
+                subject,
+                html,
+              }).catch(error => console.error(`Erro ao enviar e-mail de confirmação para o pedido ${fullOrder.orderNumber}:`, error));
+            }
+          }
           return { success: true, orderNumber };
         } catch (error: any) {
           throw new Error(error.message || "Erro no pedido em lote.");
@@ -836,6 +934,34 @@ export const appRouter = router({
           
           const order = await getOrderWithItems(input.orderId);
 
+          // Enviar e-mail de notificação de atualização de status ao cliente
+          if (order && order.customerEmail) {
+            const emailData = {
+              customerName: order.customerName,
+              orderNumber: order.orderNumber,
+              status: input.status, // Usar o novo status do input
+              totalAmount: order.totalAmount,
+              paymentMethod: order.paymentMethod,
+              items: order.orderItems.map(item => ({
+                productName: item.productName,
+                productPrice: item.productPrice,
+                quantity: item.quantity,
+                gameName: item.gameName,
+                playerId: item.playerId,
+                playerNickname: item.playerNickname,
+              })),
+            };
+
+            const subject = generateEmailSubject(emailData);
+            const html = generateEmailHTML(emailData);
+
+            sendEmail({
+              to: order.customerEmail as string,
+              subject,
+              html,
+            }).catch(error => console.error(`Erro ao enviar e-mail de atualização de status para o pedido ${order.orderNumber}:`, error));
+          }
+
           // Lógica de Comissão de Afiliado
           if (order && order.status === "completed" && order.affiliateCode) {
             const affiliate = await getUserByAffiliateCode(order.affiliateCode);
@@ -865,7 +991,7 @@ export const appRouter = router({
           if (order && order.customerEmail) {
             try {
               sendEmail({
-                to: order.customerEmail,
+                to: order.customerEmail as string,
                 subject: `Atualização do Pedido - ${order.orderNumber}`,
                 html: `<h1>Olá, ${order.customerName}!</h1><p>O status do seu pedido <strong>${order.orderNumber}</strong> foi atualizado para: <strong>${input.status}</strong>.</p><p>Obrigado por comprar na Morásio Digital!</p>`,
               });
