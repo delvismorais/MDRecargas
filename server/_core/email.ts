@@ -27,7 +27,7 @@ export async function sendEmail({
 }: {
   to: string | string[];
   subject: string;
-  text: string;
+  text?: string;
   html?: string;
 }) {
   if (!ENV.emailUser || !ENV.emailPass || !ENV.emailHost) {
@@ -40,7 +40,7 @@ export async function sendEmail({
       from: `MD Recargas <${ENV.emailUser}>`,
       to: Array.isArray(to) ? to.join(', ') : to,
       subject,
-      text,
+      text: text || (html ? html.replace(/<[^>]*>?/gm, '') : ''),
       html,
     });
 
@@ -64,7 +64,7 @@ export async function sendAdminEmail({
     html,
 }: {
     subject: string;
-    text: string;
+    text?: string;
     html?: string;
 }) {
     if (!ENV.adminEmail) {

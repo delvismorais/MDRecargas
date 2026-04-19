@@ -378,11 +378,13 @@ export const appRouter = router({
               };
 
               await notifyOwner({
-                type: "new_order",
-                orderNumber,
-                customerName: input.customerName,
-                totalAmount: input.totalAmount,
-                paymentMethod: paymentMethodNames[input.paymentMethod] || input.paymentMethod,
+                title: `Novo Pedido Recebido - #${orderNumber}`,
+                content: `Um novo pedido foi realizado no site.\n\n` +
+                  `Pedido: #${orderNumber}\n` +
+                  `Cliente: ${input.customerName}\n` +
+                  `Valor: ${input.totalAmount}\n` +
+                  `Método: ${paymentMethodNames[input.paymentMethod] || input.paymentMethod}\n\n` +
+                  `Acesse o painel administrativo para mais detalhes.`
               });
 
               if (input.customerEmail) {
@@ -548,7 +550,7 @@ export const appRouter = router({
                   status: fullOrder.status as any,
                   totalAmount: fullOrder.totalAmount,
                   paymentMethod: fullOrder.paymentMethod,
-                  items: fullOrder.orderItems.map((item: any) => ({
+                  items: fullOrder.items.map((item: any) => ({
                     productName: item.productName,
                     productPrice: item.productPrice,
                     quantity: item.quantity,
@@ -937,14 +939,14 @@ export const appRouter = router({
 	                status: input.status as any,
 	                totalAmount: order.totalAmount,
 	                paymentMethod: order.paymentMethod,
-	                items: order.orderItems.map((item: any) => ({
-	                  productName: item.productName,
-	                  productPrice: item.productPrice,
-	                  quantity: item.quantity,
-	                  gameName: item.gameName,
-	                  playerId: item.playerId,
-	                  playerNickname: item.playerNickname,
-	                })),
+                items: order.items.map((item: any) => ({
+                  productName: item.productName,
+                  productPrice: item.productPrice,
+                  quantity: item.quantity,
+                  gameName: item.gameName,
+                  playerId: item.playerId,
+                  playerNickname: item.playerNickname,
+                })),
 	              };
 	
 	              await sendEmail({
@@ -960,13 +962,16 @@ export const appRouter = router({
 	          // Notificar admin sobre alteração de status
 	          try {
 	            const { formatPrice } = await import("../client/src/const");
-	            await sendAdminEmail({
-	              subject: `Status Alterado - Pedido #${order.orderNumber}`,
-	              text: `O status do pedido #${order.orderNumber} foi alterado para: ${input.status}.\n\n` +
-	                `Cliente: ${order.customerName}\n` +
-	                `Valor: ${formatPrice(order.totalAmount)}\n` +
-	                `Admin: ${ctx.user.email || 'Sistema'}`
-	            });
+            await sendAdminEmail({
+              subject: `Status Alterado - Pedido #${order.orderNumber}`,
+              text: `O status do pedido #${order.orderNumber} foi alterado para: ${input.status}.\n\n` +
+                `Cliente: ${order.customerName}\n` +
+                `Valor: ${formatPrice(order.totalAmount)}\n` +
+                `Admin: ${ctx.user.email || 'Sistema'}`,
+              html: `<p>O status do pedido <strong>#${order.orderNumber}</strong> foi alterado para: <strong>${input.status}</strong>.</p>` +
+                `<p>Cliente: ${order.customerName}</p>` +
+                `<p>Valor: ${formatPrice(order.totalAmount)}</p>`
+            });
 	          } catch (adminNotifyError) {
 	            console.error("Erro ao notificar admin sobre alteração de status:", adminNotifyError);
 	          }

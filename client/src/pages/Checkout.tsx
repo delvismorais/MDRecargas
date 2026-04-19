@@ -69,8 +69,8 @@ export default function Checkout() {
   const [ffVerifyingShared, setFfVerifyingShared] = useState(false);
   
   // Per-product verification status
-  const [ffVerified, setFfVerified] = useState<Record<number, boolean>>({});
-  const [ffVerifying, setFfVerifying] = useState<Record<number, boolean>>({});
+  const [ffVerified, setFfVerified] = useState<Record<string, boolean>>({});
+  const [ffVerifying, setFfVerifying] = useState<Record<string, boolean>>({});
   
   const verifyFFMutation = trpc.freefire.verifyId.useMutation();
   const saveFFIdMutation = trpc.freefire.saveId.useMutation();
@@ -1041,8 +1041,8 @@ export default function Checkout() {
                     <CardTitle className="text-base sm:text-lg">Resumo do Pedido</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3 sm:space-y-4">
-                    {items.map((item) => (
-                      <div key={item.productId} className="flex justify-between gap-2">
+                    {items && items.length > 0 ? items.map((item) => (
+                      <div key={item.cartItemId || item.productId} className="flex justify-between gap-2">
                         <div className="min-w-0 flex-1">
                           <p className="font-medium text-sm truncate">{item.productName}</p>
                           <p className="text-xs text-muted-foreground">
@@ -1051,7 +1051,9 @@ export default function Checkout() {
                         </div>
                         <p className="font-medium text-sm whitespace-nowrap">{formatPrice(item.productPrice * item.quantity)}</p>
                       </div>
-                    ))}
+                    )) : (
+                      <p className="text-sm text-muted-foreground text-center py-2">Nenhum item no carrinho</p>
+                    )}
                     <div className="border-t pt-3 space-y-2">
                       <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">Subtotal</span>
