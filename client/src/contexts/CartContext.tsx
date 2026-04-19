@@ -29,8 +29,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(() => {
     try {
       const saved = localStorage.getItem("cart");
-      const parsed = saved ? JSON.parse(saved) : [];
-      return Array.isArray(parsed) ? parsed.filter(item => item && item.productId) : [];
+      if (!saved) return [];
+      const parsed = JSON.parse(saved);
+      if (!Array.isArray(parsed)) return [];
+      
+      // Filtra apenas itens válidos que possuem cartItemId (os novos)
+      // Isso remove itens "fantasmas" de versões antigas do site que ficaram no localStorage
+      return parsed.filter(item => item && item.productId && item.cartItemId);
     } catch (e) {
       console.error("Error parsing cart from localStorage", e);
       return [];
@@ -68,6 +73,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clearCart = () => {
     setItems([]);
+    localStorage.removeItem("cart");
   };
 
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
