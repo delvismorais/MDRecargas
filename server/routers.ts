@@ -358,37 +358,7 @@ export const appRouter = router({
 
           // 2. Lógica de Pontos: 1 ponto a cada 500 Kz
 
-          // 3. Enviar e-mail de confirmação ao cliente
-          if (order.customerEmail) {
-            const fullOrder = await getOrderWithItems(order.id);
 
-            if (fullOrder) {
-              const emailData = {
-                customerName: fullOrder.customerName,
-                orderNumber: fullOrder.orderNumber,
-                status: fullOrder.status,
-                totalAmount: fullOrder.totalAmount,
-                paymentMethod: fullOrder.paymentMethod,
-                items: fullOrder.orderItems.map(item => ({
-                  productName: item.productName,
-                  productPrice: item.productPrice,
-                  quantity: item.quantity,
-                  gameName: item.gameName,
-                  playerId: item.playerId,
-                  playerNickname: item.playerNickname,
-                })),
-              };
-
-              const subject = generateEmailSubject(emailData);
-              const html = generateEmailHTML(emailData);
-
-              sendEmail({
-                to: fullOrder.customerEmail as string,
-                subject,
-                html,
-              }).catch(error => console.error(`Erro ao enviar e-mail de confirmação para o pedido ${fullOrder.orderNumber}:`, error));
-            }
-          }
           if (ctx.user?.id && input.totalAmount > 0) {
             // Se totalAmount estiver em cêntimos (ex: 50000 = 500kz), divide por 50000. 
             // Se estiver em valor inteiro (ex: 500 = 500kz), divide por 500.
@@ -428,38 +398,39 @@ export const appRouter = router({
             }
           });
 
-          // Enviar e-mail de confirmação ao cliente
-          const order = await getOrderByNumber(orderNumber);
-          if (order && order.customerEmail) {
-            const fullOrder = await getOrderWithItems(order.id);
-
-            if (fullOrder) {
-              const emailData = {
-                customerName: fullOrder.customerName,
-                orderNumber: fullOrder.orderNumber,
-                status: fullOrder.status,
-                totalAmount: fullOrder.totalAmount,
-                paymentMethod: fullOrder.paymentMethod,
-                items: fullOrder.orderItems.map(item => ({
-                  productName: item.productName,
-                  productPrice: item.productPrice,
-                  quantity: item.quantity,
-                  gameName: item.gameName,
-                  playerId: item.playerId,
-                  playerNickname: item.playerNickname,
-                })),
-              };
-
-              const subject = generateEmailSubject(emailData);
-              const html = generateEmailHTML(emailData);
-
-              sendEmail({
-                to: fullOrder.customerEmail as string,
-                subject,
-                html,
-              }).catch(error => console.error(`Erro ao enviar e-mail de confirmação para o pedido ${fullOrder.orderNumber}:`, error));
-            }
-          }
+	          // Enviar e-mail de confirmação ao cliente
+	          if (order && order.customerEmail) {
+	            const { generateEmailSubject, generateEmailHTML } = await import("./_core/emailTemplates");
+	            const { sendEmail } = await import("./_core/email");
+	            const fullOrder = await getOrderWithItems(order.id);
+	
+	            if (fullOrder) {
+	              const emailData = {
+	                customerName: fullOrder.customerName,
+	                orderNumber: fullOrder.orderNumber,
+	                status: fullOrder.status as any,
+	                totalAmount: fullOrder.totalAmount,
+	                paymentMethod: fullOrder.paymentMethod,
+	                items: fullOrder.orderItems.map((item: any) => ({
+	                  productName: item.productName,
+	                  productPrice: item.productPrice,
+	                  quantity: item.quantity,
+	                  gameName: item.gameName,
+	                  playerId: item.playerId,
+	                  playerNickname: item.playerNickname,
+	                })),
+	              };
+	
+	              const subject = generateEmailSubject(emailData.status, emailData.orderNumber);
+	              const html = generateEmailHTML(emailData);
+	
+	              sendEmail({
+	                to: fullOrder.customerEmail as string,
+	                subject,
+	                html,
+	              }).catch(error => console.error(`Erro ao enviar e-mail de confirmação para o pedido ${fullOrder.orderNumber}:`, error));
+	            }
+	          }
           return { success: true, orderNumber };
         } catch (error: any) {
           console.error("Order creation error:", error);
