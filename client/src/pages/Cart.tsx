@@ -53,7 +53,7 @@ export default function Cart() {
             {/* Cart Items */}
             <div className="lg:col-span-2 space-y-3 sm:space-y-4">
               {items.map((item) => (
-                <Card key={item.productId}>
+                <Card key={item.cartItemId}>
                   <CardContent className="p-3 sm:p-6">
                     <div className="flex gap-3 sm:gap-4">
                       {item.productImage && (
@@ -75,7 +75,7 @@ export default function Cart() {
                               size="icon"
                               variant="outline"
                               className="h-7 w-7 sm:h-8 sm:w-8"
-                              onClick={() => updateQuantity(item.productId, item.quantity - 1)}
+                              onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)}
                             >
                               <Minus className="h-3 w-3 sm:h-4 sm:w-4" />
                             </Button>
@@ -83,14 +83,14 @@ export default function Cart() {
                               type="number"
                               min="1"
                               value={item.quantity}
-                              onChange={(e) => updateQuantity(item.productId, parseInt(e.target.value) || 1)}
+                              onChange={(e) => updateQuantity(item.cartItemId, parseInt(e.target.value) || 1)}
                               className="w-14 sm:w-16 text-center h-7 sm:h-8 text-sm"
                             />
                             <Button
                               size="icon"
                               variant="outline"
                               className="h-7 w-7 sm:h-8 sm:w-8"
-                              onClick={() => updateQuantity(item.productId, item.quantity + 1)}
+                              onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)}
                             >
                               <Plus className="h-3 w-3 sm:h-4 sm:w-4" />
                             </Button>
@@ -104,7 +104,7 @@ export default function Cart() {
                               size="icon"
                               variant="ghost"
                               className="text-destructive hover:text-destructive h-7 w-7 sm:h-8 sm:w-8"
-                              onClick={() => removeItem(item.productId)}
+                              onClick={() => removeItem(item.cartItemId)}
                             >
                               <Trash2 className="h-4 w-4 sm:h-5 sm:w-5" />
                             </Button>

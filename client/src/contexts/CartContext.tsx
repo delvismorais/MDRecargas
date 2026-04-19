@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 
 export interface CartItem {
+  cartItemId: string; // Identificador único para cada entrada no carrinho
   productId: number;
   productName: string;
   productPrice: number;
@@ -14,9 +15,9 @@ export interface CartItem {
 
 interface CartContextType {
   items: CartItem[];
-  addItem: (item: Omit<CartItem, "quantity">) => void;
-  removeItem: (productId: number) => void;
-  updateQuantity: (productId: number, quantity: number) => void;
+  addItem: (item: Omit<CartItem, "quantity" | "cartItemId">) => void;
+  removeItem: (cartItemId: string) => void;
+  updateQuantity: (cartItemId: string, quantity: number) => void;
   clearCart: () => void;
   totalItems: number;
   totalAmount: number;
@@ -40,33 +41,27 @@ export function CartProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("cart", JSON.stringify(items));
   }, [items]);
 
-  const addItem = (item: Omit<CartItem, "quantity"> & { quantity?: number }) => {
+  const addItem = (item: Omit<CartItem, "quantity" | "cartItemId"> & { quantity?: number }) => {
     setItems((prev) => {
       const { quantity: itemQuantity = 1, ...itemData } = item;
-      const existing = prev.find((i) => i.productId === itemData.productId);
-      if (existing) {
-        return prev.map((i) =>
-          i.productId === itemData.productId
-            ? { ...i, quantity: i.quantity + itemQuantity }
-            : i
-        );
-      }
-      return [...prev, { ...itemData, quantity: itemQuantity }];
+      // Sempre adiciona como um novo item com ID único para evitar o bug do item fantasma
+      const cartItemId = `${itemData.productId}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      return [...prev, { ...itemData, cartItemId, quantity: itemQuantity }];
     });
   };
 
-  const removeItem = (productId: number) => {
-    setItems((prev) => prev.filter((i) => i.productId !== productId));
+  const removeItem = (cartItemId: string) => {
+    setItems((prev) => prev.filter((i) => i.cartItemId !== cartItemId));
   };
 
-  const updateQuantity = (productId: number, quantity: number) => {
+  const updateQuantity = (cartItemId: string, quantity: number) => {
     if (quantity <= 0) {
-      removeItem(productId);
+      removeItem(cartItemId);
       return;
     }
     setItems((prev) =>
       prev.map((i) =>
-        i.productId === productId ? { ...i, quantity } : i
+        i.cartItemId === cartItemId ? { ...i, quantity } : i
       )
     );
   };

@@ -112,10 +112,10 @@ export default function AdminOrders() {
                       <p className="text-sm text-muted-foreground">{order.customerName}</p>
                       <p className="text-sm text-muted-foreground">{order.customerPhone}</p>
                     </div>
-                    <div>
-                      <p className="text-sm font-medium">Itens do Pedido</p>
-                      <p className="text-sm text-muted-foreground">{order.totalAmount ? `${order.totalAmount} item(ns)` : 'Carregando...'}</p>
-                    </div>
+	                    <div>
+	                      <p className="text-sm font-medium">Itens do Pedido</p>
+	                      <p className="text-sm text-muted-foreground">Veja detalhes abaixo</p>
+	                    </div>
                     <div>
                       <p className="text-sm font-medium">Valor Total</p>
                       <p className="text-lg font-bold text-primary">{formatPrice(order.totalAmount)}</p>

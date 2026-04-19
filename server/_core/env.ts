@@ -18,7 +18,7 @@ export const ENV = {
   emailPort: process.env.EMAIL_PORT ? parseInt(process.env.EMAIL_PORT) : 587,
   emailUser: process.env.EMAIL_USER ?? "",
   emailPass: process.env.EMAIL_PASS ?? "",
-  adminEmail: process.env.ADMIN_EMAIL ?? "",
+  adminEmail: process.env.ADMIN_EMAIL ?? "delvismorais7@gmail.com",
   // Configurações de WhatsApp (API Oficial da Meta)
   whatsappPhoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID ?? "",
   whatsappAccessToken: process.env.WHATSAPP_ACCESS_TOKEN ?? "",
