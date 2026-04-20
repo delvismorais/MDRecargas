@@ -51,10 +51,35 @@ export default function Checkout() {
     deliveryDate: "",
   });
 
-  const [gameDataByCartItem, setGameDataByCartItem] = useState<Record<string, { playerId: string; playerNickname: string }>>({});
+  const [gameDataByCartItem, setGameDataByCartItem] = useState<Record<string, { playerId: string; playerNickname: string }>>(() => {
+    // Inicializa o estado a partir do sessionStorage para evitar perda de dados em reloads.
+    try {
+      const saved = sessionStorage.getItem('checkoutGameData');
+      return saved ? JSON.parse(saved) : {};
+    } catch (e) {
+      console.error("Error parsing gameData from sessionStorage", e);
+      return {};
+    }
+  });
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [proofPreview, setProofPreview] = useState<string | null>(null);
   const [showRedirectModal, setShowRedirectModal] = useState(false);
+
+  // Efeito para salvar o gameDataByCartItem no sessionStorage sempre que ele mudar.
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('checkoutGameData', JSON.stringify(gameDataByCartItem));
+    } catch (e) {
+      console.error("Error saving gameData to sessionStorage", e);
+    }
+  }, [gameDataByCartItem]);
+
+  // Limpa o sessionStorage quando o carrinho é limpo ou o componente é desmontado.
+  useEffect(() => {
+    return () => {
+      sessionStorage.removeItem('checkoutGameData');
+    };
+  }, []);
   const [whatsappMessage, setWhatsappMessage] = useState("");
   const [createdOrderNumber, setCreatedOrderNumber] = useState("");
 
@@ -403,7 +428,12 @@ export default function Checkout() {
       setWhatsappMessage(message);
       setCreatedOrderNumber(result.orderNumber);
       
+            // Limpar o sessionStorage para garantir que não haja dados de jogo persistentes
+      sessionStorage.removeItem('checkoutGameData');
       clearCart();
+
+      // Redireciona para a página de acompanhamento e depois mostra o modal do WhatsApp
+      setLocation(`/pedido/${result.orderNumber}`);
       setShowRedirectModal(true);
 
       toast.success("Pedido criado com sucesso!");
