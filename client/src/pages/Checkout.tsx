@@ -320,6 +320,10 @@ export default function Checkout() {
         deliveryDate: hasPhysicalProduct ? formData.deliveryDate : undefined,
       });
 
+      // Limpa o carrinho IMEDIATAMENTE após o sucesso da mutação no servidor
+      // Isso evita que o estado do carrinho persista e cause itens fantasmas em pedidos futuros
+      clearCart();
+
       try {
         const paymentDetails = PAYMENT_METHODS[formData.paymentMethod];
         

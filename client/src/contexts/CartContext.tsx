@@ -49,7 +49,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const addItem = (item: Omit<CartItem, "quantity" | "cartItemId"> & { quantity?: number }) => {
     setItems((prev) => {
       const { quantity: itemQuantity = 1, ...itemData } = item;
-      // Sempre adiciona como um novo item com ID único para evitar o bug do item fantasma
+      
+      // Proteção extra: se o item já existe no carrinho (mesmo productId), 
+      // mas o usuário está adicionando de novo, podemos querer atualizar a quantidade 
+      // ou manter como itens separados. Para recargas, manter separado é melhor 
+      // para permitir IDs de jogadores diferentes, mas vamos garantir que o ID seja único.
+      
       const cartItemId = `${itemData.productId}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
       return [...prev, { ...itemData, cartItemId, quantity: itemQuantity }];
     });

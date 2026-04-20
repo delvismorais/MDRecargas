@@ -17,7 +17,7 @@ import { toast } from "sonner";
 export default function ProductDetail() {
   const { slug } = useParams();
   const [, setLocation] = useLocation();
-  const { addItem } = useCart();
+  const { addItem, clearCart } = useCart();
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -125,8 +125,15 @@ export default function ProductDetail() {
   };
 
   const handleBuyNow = () => {
-    handleAddToCart();
-    setLocation("/carrinho");
+    // Limpa o carrinho antes de adicionar o novo item para "Comprar Agora"
+    // Isso garante que apenas o item atual seja comprado, resolvendo o bug do item fantasma
+    clearCart();
+    
+    // Pequeno delay para garantir que o estado do carrinho foi limpo antes de adicionar
+    setTimeout(() => {
+      handleAddToCart();
+      setLocation("/checkout"); // Vai direto para o checkout para agilizar
+    }, 100);
   };
 
   const getYouTubeEmbedUrl = (url: string) => {
