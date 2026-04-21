@@ -52,6 +52,7 @@ import TestToast from "@/pages/TestToast";
 import AdminSalesCounter from "@/pages/AdminSalesCounter";
 import AdminAffiliates from "@/pages/admin/Affiliates";
 import AdminEmailGenerator from "@/pages/admin/AdminEmailGenerator";
+import OrderSuccess from "@/pages/OrderSuccess";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -62,6 +63,7 @@ function Router() {
       <Route path={"/produto/:slug"} component={ProductDetail} />
       <Route path={"/carrinho"} component={Cart} />
       <Route path={"/checkout"} component={Checkout} />
+      <Route path={"/sucesso"} component={OrderSuccess} />
       <Route path={"/admin"} component={Admin} />
       <Route path={"/admin/dashboard"} component={AdminDashboard} />
       <Route path={"/admin/blog-dashboard"} component={BlogDashboard} />

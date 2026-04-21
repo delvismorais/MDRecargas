@@ -366,6 +366,9 @@ export default function Checkout() {
 
       const totalWithDiscount = totalAmount + totalShippingCost - (formData.usePoints * 100) - formData.useAffiliateBalance;
       message += `\n*Método de Pagamento:* ${paymentInfo?.name || formData.paymentMethod}\n`;
+      if ((paymentInfo as any)?.number) message += `  Número: ${(paymentInfo as any).number}\n`;
+      if ((paymentInfo as any)?.holder) message += `  Titular: ${(paymentInfo as any).holder}\n`;
+      if ((paymentInfo as any)?.description) message += `  ${(paymentInfo as any).description}\n`;
       message += `*Total:* ${formatPrice(totalWithDiscount)}\n`;
       const trackingLink = `${window.location.origin}/pedido/${result.orderNumber}`;
       message += `\n🔗 *Acompanhe seu pedido:* ${trackingLink}`;
@@ -475,7 +478,18 @@ export default function Checkout() {
                               {ffVerifyingShared ? <Loader2 className="h-4 w-4 animate-spin" /> : ffSharedVerified ? "OK" : "Verificar"}
                             </Button>
                           </div>
-                          {ffSharedVerified && <p className="text-sm text-green-600 font-medium">Nick: {ffSharedNickname}</p>}
+                          {ffSharedVerified && (
+                            <div className="space-y-2">
+                              <div className="p-2 bg-green-50 border border-green-300 rounded text-sm flex items-center gap-2">
+                                <CheckCircle2 className="h-4 w-4 text-green-600 flex-shrink-0" />
+                                <span className="text-green-700">Nick: <strong>{ffSharedNickname}</strong></span>
+                              </div>
+                              <Button type="button" variant="ghost" size="sm" className="text-xs text-muted-foreground w-full" onClick={() => { setFfSharedVerified(false); setFfSharedId(""); setFfSharedNickname(""); }}>Alterar ID</Button>
+                            </div>
+                          )}
+                          {hasMultipleFFItems && ffSharedVerified && (
+                            <Button type="button" variant="ghost" size="sm" className="text-xs w-full" onClick={() => { setFfSameIdForAll(null); setFfSharedId(""); setFfSharedNickname(""); setFfSharedVerified(false); }}>Usar IDs diferentes para cada produto</Button>
+                          )}
                         </div>
                       )}
 
@@ -492,10 +506,22 @@ export default function Checkout() {
                               placeholder="ID"
                               disabled={ffVerified[item.cartItemId]}
                             />
-                            <Button type="button" onClick={() => handleVerifyFF(gameDataByCartItem[item.cartItemId]?.playerId || "", item.cartItemId)}>Verificar</Button>
+                            <Button type="button" disabled={ffVerifying[item.cartItemId] || ffVerified[item.cartItemId]} onClick={() => handleVerifyFF(gameDataByCartItem[item.cartItemId]?.playerId || "", item.cartItemId)}>{ffVerifying[item.cartItemId] ? <Loader2 className="h-4 w-4 animate-spin" /> : ffVerified[item.cartItemId] ? "OK" : "Verificar"}</Button>
                           </div>
+                          {ffVerified[item.cartItemId] && gameDataByCartItem[item.cartItemId]?.playerNickname && (
+                            <div className="p-2 bg-green-50 border border-green-300 rounded text-sm flex items-center gap-2">
+                              <CheckCircle2 className="h-4 w-4 text-green-600 flex-shrink-0" />
+                              <span className="text-green-700">Nick: <strong>{gameDataByCartItem[item.cartItemId].playerNickname}</strong></span>
+                            </div>
+                          )}
+                          {ffVerified[item.cartItemId] && (
+                            <Button type="button" variant="ghost" size="sm" className="text-xs text-muted-foreground w-full" onClick={() => { setFfVerified({ ...ffVerified, [item.cartItemId]: false }); setGameDataByCartItem({ ...gameDataByCartItem, [item.cartItemId]: { playerId: "", playerNickname: "" } }); }}>Alterar ID</Button>
+                          )}
                         </div>
                       ))}
+                      {hasMultipleFFItems && ffSameIdForAll === false && (
+                        <Button type="button" variant="ghost" size="sm" className="text-xs w-full" onClick={() => { setFfSameIdForAll(true); setFfSharedId(""); setFfSharedNickname(""); setFfSharedVerified(false); }}>Usar o mesmo ID para todos os produtos</Button>
+                      )}
                     </CardContent>
                   </Card>
                 )}
@@ -529,7 +555,9 @@ export default function Checkout() {
                           <RadioGroupItem value={key} id={key} className="mt-1" />
                           <Label htmlFor={key} className="flex-1 cursor-pointer">
                             <p className="font-medium">{method.name}</p>
-                            <p className="text-xs text-muted-foreground">{(method as any).description}</p>
+                            {(method as any).number && <p className="text-xs text-muted-foreground">Número: {(method as any).number}</p>}
+                            {(method as any).holder && <p className="text-xs text-muted-foreground">Titular: {(method as any).holder}</p>}
+                            {(method as any).description && <p className="text-xs text-muted-foreground">{(method as any).description}</p>}
                           </Label>
                         </div>
                       ))}

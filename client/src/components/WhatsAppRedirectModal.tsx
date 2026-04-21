@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { CheckCircle2, MessageCircle, ExternalLink } from "lucide-react";
-
+import { getWhatsAppLink } from "@/const";
 import { useLocation } from "wouter";
 
 interface WhatsAppRedirectModalProps {
@@ -27,8 +27,8 @@ export default function WhatsAppRedirectModal({
 
   const handleClose = () => {
     onClose();
-    // Redireciona para a página de acompanhamento do pedido
-    setLocation(`/pedido/${orderNumber}`);
+    // Redireciona para a página de sucesso
+    setLocation(`/sucesso?orderNumber=${orderNumber}`);
   };
 
   const openWhatsApp = () => {
