@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -18,6 +18,17 @@ export default function WhatsAppRedirectModal({
   const isOpen = true; // Controlled by parent rendering
   const [countdown, setCountdown] = useState(5);
   const [progress, setProgress] = useState(0);
+  // Guarda se o utilizador já abriu o WhatsApp manualmente para não abrir duas vezes
+  const hasOpenedRef = useRef(false);
+
+  const openWhatsApp = () => {
+    if (!hasOpenedRef.current) {
+      hasOpenedRef.current = true;
+      // Abre o WhatsApp numa nova aba — funciona sempre que chamado por interação direta
+      window.open(whatsappLink, "_blank", "noopener,noreferrer");
+    }
+    onClose();
+  };
 
   useEffect(() => {
     if (!isOpen) {
@@ -27,27 +38,27 @@ export default function WhatsAppRedirectModal({
     }
 
     const interval = setInterval(() => {
-      setCountdown((prev) => prev - 1);
-      
-      setProgress((prev) => {
-        const newProgress = prev + (100 / 5); // 100 / 5 por segundo
-        return newProgress >= 100 ? 100 : newProgress;
+      setCountdown((prev) => {
+        const next = prev - 1;
+        setProgress(((5 - next) / 5) * 100);
+        return next;
       });
     }, 1000);
 
+    // Após 5 segundos, fecha o modal e navega para o acompanhamento.
+    // NÃO tentamos abrir o WhatsApp aqui de forma automática porque os browsers
+    // modernos bloqueiam window.open() chamado de forma assíncrona (fora de um
+    // evento direto do utilizador). O utilizador deve clicar no botão abaixo.
     const redirectTimeout = setTimeout(() => {
       clearInterval(interval);
-      // Redireciona para o WhatsApp
-      window.open(whatsappLink, '_blank');
-      // Fecha o modal e navega para o acompanhamento
       onClose();
-    }, 5000); // 5 segundos
+    }, 5000);
 
     return () => {
       clearInterval(interval);
       clearTimeout(redirectTimeout);
     };
-  }, [isOpen, whatsappLink, onClose]);
+  }, [isOpen, onClose]);
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -72,20 +83,20 @@ export default function WhatsAppRedirectModal({
             <div className="flex items-center justify-center gap-2 mb-2">
               <MessageCircle className="h-5 w-5 text-green-600" />
               <p className="text-sm font-medium">
-                Redirecionando para WhatsApp em
+                Clique no botão abaixo para ir ao WhatsApp
               </p>
             </div>
             <div className="text-6xl font-bold text-primary tabular-nums">
               {countdown}
             </div>
-            <p className="text-sm text-muted-foreground mt-1">segundos</p>
+            <p className="text-sm text-muted-foreground mt-1">segundos para fechar</p>
           </div>
 
           {/* Progress Bar */}
           <div className="space-y-2">
             <Progress value={progress} className="h-2" />
             <p className="text-xs text-center text-muted-foreground">
-              Preparando mensagem com os detalhes do seu pedido...
+              A janela fecha automaticamente em {countdown}s — clique no botão para abrir o WhatsApp
             </p>
           </div>
 
@@ -104,15 +115,12 @@ export default function WhatsAppRedirectModal({
           {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row gap-3">
             <Button
-              onClick={() => {
-                window.open(whatsappLink, '_blank');
-                onClose();
-              }}
-              className="flex-1 gap-2"
+              onClick={openWhatsApp}
+              className="flex-1 gap-2 bg-green-600 hover:bg-green-700"
               size="lg"
             >
               <ExternalLink className="h-4 w-4" />
-              Ir Agora para WhatsApp
+              Ir para WhatsApp
             </Button>
             <Button
               onClick={onClose}

@@ -367,8 +367,23 @@ export async function getUserOrders(userId: number) {
   const ordersWithItems = await Promise.all(
     userOrders.map(async (order) => {
       const items = await db.select().from(orderItems).where(eq(orderItems.orderId, order.id));
+      
+      // Blindagem contra o "item fantasma":
+      // Removemos campos legados do objeto 'order' que podem conter dados de itens antigos.
+      // Isso garante que apenas os itens reais da tabela 'orderItems' sejam exibidos.
+      const {
+        playerId: _pId,
+        playerNickname: _pNick,
+        gameName: _gName,
+        productId: _prodId,
+        productName: _prodName,
+        productPrice: _prodPrice,
+        quantity: _qty,
+        ...cleanOrder
+      } = order as any;
+
       return {
-        ...order,
+        ...cleanOrder,
         items,
       };
     })

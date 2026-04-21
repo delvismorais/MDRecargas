@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { trpc } from "@/lib/trpc";
 import { formatPrice } from "@/const";
 import { toast } from "sonner";
-import { Eye, Loader2, Trash2 } from "lucide-react";
+import { Eye, Loader2, Trash2, AlertTriangle } from "lucide-react";
 
 const statusColors: Record<string, string> = {
   pending: "bg-yellow-500",
@@ -32,10 +32,12 @@ export default function AdminOrders() {
   const [newStatus, setNewStatus] = useState("");
   const [adminNotes, setAdminNotes] = useState("");
   const [isUpdating, setIsUpdating] = useState(false);
+  const [isDeletingAll, setIsDeletingAll] = useState(false);
 
   const { data: orders, isLoading, refetch } = trpc.admin.orders.list.useQuery();
   const updateStatusMutation = trpc.admin.orders.updateStatus.useMutation();
   const deleteOrderMutation = trpc.admin.orders.delete.useMutation();
+  const deleteAllOrdersMutation = trpc.admin.orders.deleteAll.useMutation();
 
   const handleDeleteOrder = async (orderId: number) => {
     if (!confirm("Tem certeza que deseja excluir este pedido? Esta ação não pode ser desfeita.")) {
@@ -48,6 +50,29 @@ export default function AdminOrders() {
       refetch();
     } catch (error) {
       toast.error("Erro ao excluir pedido");
+    }
+  };
+
+  const handleDeleteAllOrders = async () => {
+    const confirmed = confirm(
+      "⚠️ ATENÇÃO: Esta ação irá apagar TODOS os pedidos e itens do histórico permanentemente.\n\nEsta ação NÃO pode ser desfeita.\n\nTem certeza que deseja continuar?"
+    );
+    if (!confirmed) return;
+
+    const doubleConfirm = confirm(
+      "Confirmação final: Apagar TODO o histórico de pedidos?\n\nClique em OK para confirmar."
+    );
+    if (!doubleConfirm) return;
+
+    setIsDeletingAll(true);
+    try {
+      await deleteAllOrdersMutation.mutateAsync();
+      toast.success("Histórico de pedidos limpo com sucesso!");
+      refetch();
+    } catch (error) {
+      toast.error("Erro ao limpar histórico de pedidos");
+    } finally {
+      setIsDeletingAll(false);
     }
   };
 
@@ -76,11 +101,26 @@ export default function AdminOrders() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold mb-2">Gerenciar Pedidos</h1>
-        <p className="text-muted-foreground">
-          Visualize e gerencie todos os pedidos
-        </p>
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-3xl font-bold mb-2">Gerenciar Pedidos</h1>
+          <p className="text-muted-foreground">
+            Visualize e gerencie todos os pedidos
+          </p>
+        </div>
+        <Button
+          variant="destructive"
+          onClick={handleDeleteAllOrders}
+          disabled={isDeletingAll || isLoading || !orders || orders.length === 0}
+          className="gap-2"
+        >
+          {isDeletingAll ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <AlertTriangle className="h-4 w-4" />
+          )}
+          Limpar Todo o Histórico
+        </Button>
       </div>
 
       <Card>
@@ -112,10 +152,10 @@ export default function AdminOrders() {
                       <p className="text-sm text-muted-foreground">{order.customerName}</p>
                       <p className="text-sm text-muted-foreground">{order.customerPhone}</p>
                     </div>
-	                    <div>
-	                      <p className="text-sm font-medium">Itens do Pedido</p>
-	                      <p className="text-sm text-muted-foreground">Veja detalhes abaixo</p>
-	                    </div>
+                    <div>
+                      <p className="text-sm font-medium">Itens do Pedido</p>
+                      <p className="text-sm text-muted-foreground">Veja detalhes abaixo</p>
+                    </div>
                     <div>
                       <p className="text-sm font-medium">Valor Total</p>
                       <p className="text-lg font-bold text-primary">{formatPrice(order.totalAmount)}</p>
@@ -131,7 +171,7 @@ export default function AdminOrders() {
                           onClick={() => {
                             setSelectedOrder(order);
                             setNewStatus(order.status);
-                            setAdminNotes(order.adminNotes || "");
+                            setAdminNotes((order as any).adminNotes || "");
                           }}
                         >
                           <Eye className="h-4 w-4 mr-2" />

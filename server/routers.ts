@@ -892,6 +892,20 @@ export const appRouter = router({
           return { success: true };
         }),
 
+      deleteAll: protectedProcedure
+        .mutation(async ({ ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { getDb } = await import("./db");
+          const { orders, orderItems } = await import("../drizzle/schema");
+          const db = await getDb();
+          if (!db) throw new Error("Database not available");
+          // Apaga todos os itens de pedidos primeiro (integridade referencial)
+          await db.delete(orderItems);
+          // Depois apaga todos os pedidos
+          await db.delete(orders);
+          return { success: true };
+        }),
+
       generateInvoice: protectedProcedure
         .input(z.object({
           orderNumber: z.string(),
