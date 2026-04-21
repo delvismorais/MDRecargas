@@ -2,7 +2,7 @@ export { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 
 export const APP_TITLE = (typeof import.meta.env !== 'undefined' && import.meta.env.VITE_APP_TITLE) || "Morásio Digital";
 
-export const APP_LOGO = "https://i.postimg.cc/hPd2Dp3h/MD-Recargas.png";
+export const APP_LOGO = "https://i.postimg.cc/br7rzzVH/MD-Recargas.png";
 
 // Generate login URL at runtime so redirect URI reflects the current origin.
 export const getLoginUrl = () => {
