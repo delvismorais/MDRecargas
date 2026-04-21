@@ -364,6 +364,17 @@ export const appRouter = router({
               notes: input.notes || null,
               proofUrl: input.proofUrl || null,
               status: "pending" as const,
+              // LIMPEZA NA FONTE: Garantimos que campos legados sejam gravados como NULL
+              // para evitar que qualquer dado residual apareça como item fantasma.
+              ...({
+                playerId: null,
+                playerNickname: null,
+                gameName: null,
+                productId: null,
+                productName: null,
+                productPrice: null,
+                quantity: null,
+              } as any),
             }, tx);
 
             const order = await getOrderByNumber(orderNumber, tx);

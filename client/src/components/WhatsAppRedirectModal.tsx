@@ -4,61 +4,58 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { CheckCircle2, MessageCircle, ExternalLink } from "lucide-react";
 
+import { useLocation } from "wouter";
+
 interface WhatsAppRedirectModalProps {
   orderNumber: string;
-  whatsappLink: string;
+  whatsappMessage: string;
   onClose: () => void;
 }
 
 export default function WhatsAppRedirectModal({
   orderNumber,
-  whatsappLink,
+  whatsappMessage,
   onClose,
 }: WhatsAppRedirectModalProps) {
-  const isOpen = true; // Controlled by parent rendering
-  const [countdown, setCountdown] = useState(5);
+  const [, setLocation] = useLocation();
+  const isOpen = true;
+  const [countdown, setCountdown] = useState(10);
   const [progress, setProgress] = useState(0);
-  // Guarda se o utilizador já abriu o WhatsApp manualmente para não abrir duas vezes
   const hasOpenedRef = useRef(false);
+  
+  const whatsappLink = getWhatsAppLink(whatsappMessage);
+
+  const handleClose = () => {
+    onClose();
+    // Redireciona para a página de acompanhamento do pedido
+    setLocation(`/pedido/${orderNumber}`);
+  };
 
   const openWhatsApp = () => {
-    if (!hasOpenedRef.current) {
-      hasOpenedRef.current = true;
-      // Abre o WhatsApp numa nova aba — funciona sempre que chamado por interação direta
-      window.open(whatsappLink, "_blank", "noopener,noreferrer");
-    }
-    onClose();
+    hasOpenedRef.current = true;
+    window.open(whatsappLink, "_blank", "noopener,noreferrer");
+    handleClose();
   };
 
   useEffect(() => {
-    if (!isOpen) {
-      setCountdown(5);
-      setProgress(0);
-      return;
-    }
-
     const interval = setInterval(() => {
       setCountdown((prev) => {
         const next = prev - 1;
-        setProgress(((5 - next) / 5) * 100);
+        setProgress(((10 - next) / 10) * 100);
         return next;
       });
     }, 1000);
 
-    // Após 5 segundos, fecha o modal e navega para o acompanhamento.
-    // NÃO tentamos abrir o WhatsApp aqui de forma automática porque os browsers
-    // modernos bloqueiam window.open() chamado de forma assíncrona (fora de um
-    // evento direto do utilizador). O utilizador deve clicar no botão abaixo.
     const redirectTimeout = setTimeout(() => {
       clearInterval(interval);
-      onClose();
-    }, 5000);
+      handleClose();
+    }, 10000);
 
     return () => {
       clearInterval(interval);
       clearTimeout(redirectTimeout);
     };
-  }, [isOpen, onClose]);
+  }, []);
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>

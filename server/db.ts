@@ -190,19 +190,32 @@ export async function getOrderWithItems(orderId: number) {
   
   const items = await db.select().from(orderItems).where(eq(orderItems.orderId, orderId));
   
-  // Blindagem contra o "item fantasma":
-  // Removemos campos legados do objeto 'order' que podem conter dados de itens antigos (como playerId, productName, etc.)
-  // Isso garante que apenas os itens reais da tabela 'orderItems' sejam exibidos.
-  const { 
-    playerId: _pId, 
-    playerNickname: _pNick, 
-    gameName: _gName, 
-    productId: _prodId, 
-    productName: _prodName, 
-    productPrice: _prodPrice, 
-    quantity: _qty,
-    ...cleanOrder 
-  } = order[0] as any;
+  // SOLUÇÃO DEFINITIVA CONTRA ITEM FANTASMA:
+  // Em vez de apenas remover campos, criamos um objeto novo contendo APENAS os campos 
+  // oficiais da tabela orders. Qualquer campo extra/legado que venha do banco de dados
+  // (como playerId, productName, etc) será TOTALMENTE IGNORADO.
+  const rawOrder = order[0] as any;
+  const cleanOrder = {
+    id: rawOrder.id,
+    orderNumber: rawOrder.orderNumber,
+    userId: rawOrder.userId,
+    customerName: rawOrder.customerName,
+    customerEmail: rawOrder.customerEmail,
+    customerPhone: rawOrder.customerPhone,
+    totalAmount: rawOrder.totalAmount,
+    paymentMethod: rawOrder.paymentMethod,
+    status: rawOrder.status,
+    proofUrl: rawOrder.proofUrl,
+    proofFileKey: rawOrder.proofFileKey,
+    notes: rawOrder.notes,
+    adminNotes: rawOrder.adminNotes,
+    affiliateCode: rawOrder.affiliateCode,
+    deliveryAddress: rawOrder.deliveryAddress,
+    shippingCost: rawOrder.shippingCost,
+    deliveryDate: rawOrder.deliveryDate,
+    createdAt: rawOrder.createdAt,
+    updatedAt: rawOrder.updatedAt,
+  };
 
   return {
     ...cleanOrder,
@@ -235,19 +248,30 @@ export async function getOrderByNumberWithItems(orderNumber: string) {
   .leftJoin(products, eq(orderItems.productId, products.id))
   .where(eq(orderItems.orderId, order[0].id));
   
-  // Blindagem contra o "item fantasma":
-  // Removemos campos legados do objeto 'order' que podem conter dados de itens antigos (como playerId, productName, etc.)
-  // Isso garante que apenas os itens reais da tabela 'orderItems' sejam exibidos.
-  const { 
-    playerId: _pId, 
-    playerNickname: _pNick, 
-    gameName: _gName, 
-    productId: _prodId, 
-    productName: _prodName, 
-    productPrice: _prodPrice, 
-    quantity: _qty,
-    ...cleanOrder 
-  } = order[0] as any;
+  // SOLUÇÃO DEFINITIVA CONTRA ITEM FANTASMA:
+  // Mapeamento explícito de campos permitidos da tabela orders.
+  const rawOrder = order[0] as any;
+  const cleanOrder = {
+    id: rawOrder.id,
+    orderNumber: rawOrder.orderNumber,
+    userId: rawOrder.userId,
+    customerName: rawOrder.customerName,
+    customerEmail: rawOrder.customerEmail,
+    customerPhone: rawOrder.customerPhone,
+    totalAmount: rawOrder.totalAmount,
+    paymentMethod: rawOrder.paymentMethod,
+    status: rawOrder.status,
+    proofUrl: rawOrder.proofUrl,
+    proofFileKey: rawOrder.proofFileKey,
+    notes: rawOrder.notes,
+    adminNotes: rawOrder.adminNotes,
+    affiliateCode: rawOrder.affiliateCode,
+    deliveryAddress: rawOrder.deliveryAddress,
+    shippingCost: rawOrder.shippingCost,
+    deliveryDate: rawOrder.deliveryDate,
+    createdAt: rawOrder.createdAt,
+    updatedAt: rawOrder.updatedAt,
+  };
 
   return {
     ...cleanOrder,
@@ -368,19 +392,30 @@ export async function getUserOrders(userId: number) {
     userOrders.map(async (order) => {
       const items = await db.select().from(orderItems).where(eq(orderItems.orderId, order.id));
       
-      // Blindagem contra o "item fantasma":
-      // Removemos campos legados do objeto 'order' que podem conter dados de itens antigos.
-      // Isso garante que apenas os itens reais da tabela 'orderItems' sejam exibidos.
-      const {
-        playerId: _pId,
-        playerNickname: _pNick,
-        gameName: _gName,
-        productId: _prodId,
-        productName: _prodName,
-        productPrice: _prodPrice,
-        quantity: _qty,
-        ...cleanOrder
-      } = order as any;
+      // SOLUÇÃO DEFINITIVA CONTRA ITEM FANTASMA:
+      // Mapeamento explícito de campos permitidos da tabela orders.
+      const rawOrder = order as any;
+      const cleanOrder = {
+        id: rawOrder.id,
+        orderNumber: rawOrder.orderNumber,
+        userId: rawOrder.userId,
+        customerName: rawOrder.customerName,
+        customerEmail: rawOrder.customerEmail,
+        customerPhone: rawOrder.customerPhone,
+        totalAmount: rawOrder.totalAmount,
+        paymentMethod: rawOrder.paymentMethod,
+        status: rawOrder.status,
+        proofUrl: rawOrder.proofUrl,
+        proofFileKey: rawOrder.proofFileKey,
+        notes: rawOrder.notes,
+        adminNotes: rawOrder.adminNotes,
+        affiliateCode: rawOrder.affiliateCode,
+        deliveryAddress: rawOrder.deliveryAddress,
+        shippingCost: rawOrder.shippingCost,
+        deliveryDate: rawOrder.deliveryDate,
+        createdAt: rawOrder.createdAt,
+        updatedAt: rawOrder.updatedAt,
+      };
 
       return {
         ...cleanOrder,
