@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { useSearchParams } from "react-router-dom";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -9,7 +8,8 @@ import { CheckCircle2, ArrowRight, Home } from "lucide-react";
 
 export default function OrderSuccess() {
   const [, setLocation] = useLocation();
-  const [searchParams] = useSearchParams();
+  // Extrair orderNumber da URL usando a API nativa do browser
+  const searchParams = new URLSearchParams(window.location.search);
   const orderNumber = searchParams.get("orderNumber");
   const [countdown, setCountdown] = useState(10);
 
