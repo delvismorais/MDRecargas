@@ -123,7 +123,8 @@ export async function getAllCategories() {
   const db = await getDb();
   if (!db) return [];
   const { categories } = await import("../drizzle/schema");
-  return db.select().from(categories);
+  const { eq } = await import("drizzle-orm");
+  return db.select().from(categories).where(eq(categories.isActive, 1));
 }
 
 export async function getAllProducts(filters?: { categoryId?: number; isFeatured?: number; isActive?: number }) {

@@ -11,26 +11,11 @@ export default function OrderSuccess() {
   // Extrair orderNumber da URL usando a API nativa do browser
   const searchParams = new URLSearchParams(window.location.search);
   const orderNumber = searchParams.get("orderNumber");
-  const [countdown, setCountdown] = useState(10);
 
   useEffect(() => {
     if (!orderNumber) {
       setLocation("/");
-      return;
     }
-
-    const timer = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          setLocation(`/pedido/${orderNumber}`);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => clearInterval(timer);
   }, [orderNumber, setLocation]);
 
   if (!orderNumber) return null;
@@ -140,12 +125,7 @@ export default function OrderSuccess() {
               </Button>
             </div>
 
-            {/* Auto-redirect Message */}
-            <div className="text-center text-sm text-muted-foreground bg-muted/50 rounded-lg p-4">
-              <p>
-                Redirecionando para o acompanhamento do pedido em <span className="font-bold text-foreground">{countdown}s</span>...
-              </p>
-            </div>
+
           </div>
         </div>
       </main>

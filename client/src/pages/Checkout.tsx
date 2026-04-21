@@ -14,7 +14,7 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
 import { Loader2, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
-import WhatsAppRedirectModal from "@/components/WhatsAppRedirectModal";
+
 
 type PaymentMethod = keyof typeof PAYMENT_METHODS;
 
@@ -63,7 +63,7 @@ export default function Checkout() {
   });
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [proofPreview, setProofPreview] = useState<string | null>(null);
-  const [showRedirectModal, setShowRedirectModal] = useState(false);
+
 
   // Efeito para salvar o gameDataByCartItem no sessionStorage sempre que ele mudar.
   useEffect(() => {
@@ -379,9 +379,14 @@ export default function Checkout() {
       sessionStorage.removeItem('checkoutGameData');
       clearCart();
 
+      // Abrir WhatsApp imediatamente
       const whatsappUrl = getWhatsAppLink(message);
       window.open(whatsappUrl, "_blank", "noopener,noreferrer");
-      setShowRedirectModal(true);
+      
+      // Redirecionar para a página de sucesso
+      setTimeout(() => {
+        setLocation(`/sucesso?orderNumber=${result.orderNumber}`);
+      }, 500);
 
       toast.success("Pedido criado com sucesso!");
     } catch (error: any) {
@@ -597,13 +602,7 @@ export default function Checkout() {
         </div>
       </main>
       <Footer />
-      {showRedirectModal && (
-        <WhatsAppRedirectModal
-          orderNumber={createdOrderNumber}
-          whatsappMessage={whatsappMessage}
-          onClose={() => setShowRedirectModal(false)}
-        />
-      )}
+
     </div>
   );
 }

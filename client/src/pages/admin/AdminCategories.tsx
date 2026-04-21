@@ -18,6 +18,7 @@ export default function AdminCategories() {
     slug: "",
     description: "",
     imageUrl: "",
+    isActive: 1,
   });
   const [uploading, setUploading] = useState(false);
 
@@ -93,6 +94,7 @@ export default function AdminCategories() {
       slug: category.slug,
       description: category.description || "",
       imageUrl: category.imageUrl || "",
+      isActive: category.isActive,
     });
     setIsDialogOpen(true);
   };
@@ -128,6 +130,7 @@ export default function AdminCategories() {
       slug: "",
       description: "",
       imageUrl: "",
+      isActive: 1,
     });
     setEditingCategory(null);
   };
@@ -198,8 +201,20 @@ export default function AdminCategories() {
                     id="description"
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    rows={3}
                   />
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id="isActive"
+                    checked={formData.isActive === 1}
+                    onChange={(e) => setFormData({ ...formData, isActive: e.target.checked ? 1 : 0 })}
+                    className="rounded"
+                  />
+                  <Label htmlFor="isActive" className="cursor-pointer">
+                    Exibir no site
+                  </Label>
                 </div>
 
                 <div className="flex gap-2 justify-end">
@@ -213,7 +228,7 @@ export default function AdminCategories() {
                   >
                     Cancelar
                   </Button>
-                  <Button type="submit" disabled={uploading || !formData.imageUrl}>
+                  <Button type="submit" disabled={uploading || (!editingCategory && !formData.imageUrl)}>
                     {uploading ? "Enviando..." : "Salvar"}
                   </Button>
                 </div>
