@@ -27,7 +27,7 @@ export interface EmailTemplateData {
 }
 
 const STORE_NAME = "MD Recargas";
-const STORE_LOGO = "https://i.postimg.cc/fWfkGcBh/1000008266-removebg-preview.png";
+const STORE_LOGO = "https://i.postimg.cc/br7rzzVH/MD-Recargas.png";
 const STORE_EMAIL = "morasiodigital@gmail.com";
 const STORE_WHATSAPP = "244973929712";
 
