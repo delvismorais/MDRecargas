@@ -190,8 +190,22 @@ export async function getOrderWithItems(orderId: number) {
   
   const items = await db.select().from(orderItems).where(eq(orderItems.orderId, orderId));
   
+  // Blindagem contra o "item fantasma":
+  // Removemos campos legados do objeto 'order' que podem conter dados de itens antigos (como playerId, productName, etc.)
+  // Isso garante que apenas os itens reais da tabela 'orderItems' sejam exibidos.
+  const { 
+    playerId: _pId, 
+    playerNickname: _pNick, 
+    gameName: _gName, 
+    productId: _prodId, 
+    productName: _prodName, 
+    productPrice: _prodPrice, 
+    quantity: _qty,
+    ...cleanOrder 
+  } = order[0] as any;
+
   return {
-    ...order[0],
+    ...cleanOrder,
     items,
   };
 }
@@ -221,8 +235,22 @@ export async function getOrderByNumberWithItems(orderNumber: string) {
   .leftJoin(products, eq(orderItems.productId, products.id))
   .where(eq(orderItems.orderId, order[0].id));
   
+  // Blindagem contra o "item fantasma":
+  // Removemos campos legados do objeto 'order' que podem conter dados de itens antigos (como playerId, productName, etc.)
+  // Isso garante que apenas os itens reais da tabela 'orderItems' sejam exibidos.
+  const { 
+    playerId: _pId, 
+    playerNickname: _pNick, 
+    gameName: _gName, 
+    productId: _prodId, 
+    productName: _prodName, 
+    productPrice: _prodPrice, 
+    quantity: _qty,
+    ...cleanOrder 
+  } = order[0] as any;
+
   return {
-    ...order[0],
+    ...cleanOrder,
     items,
   };
 }

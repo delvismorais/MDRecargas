@@ -432,8 +432,8 @@ export default function Checkout() {
       sessionStorage.removeItem('checkoutGameData');
       clearCart();
 
-      // Redireciona para a página de acompanhamento e depois mostra o modal do WhatsApp
-      setLocation(`/pedido/${result.orderNumber}`);
+      // Mostra o modal do WhatsApp primeiro. O redirecionamento para o acompanhamento
+      // acontecerá quando o usuário fechar o modal ou após o redirecionamento automático.
       setShowRedirectModal(true);
 
       toast.success("Pedido criado com sucesso!");
