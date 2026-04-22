@@ -600,10 +600,3 @@ export async function getAllNewsletterSubscribers() {
   const { newsletterSubscribers } = await import("../drizzle/schema");
   return db.select().from(newsletterSubscribers).orderBy(desc(newsletterSubscribers.createdAt));
 }
-
-export async function getAllOrders() {
-  const db = await getDb();
-  if (!db) return [];
-  const { orders } = await import("../drizzle/schema");
-  return db.select().from(orders).orderBy(desc(orders.createdAt));
-}
