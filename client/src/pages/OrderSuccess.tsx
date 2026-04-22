@@ -4,19 +4,33 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { CheckCircle2, ArrowRight, Home } from "lucide-react";
+import { CheckCircle2, ArrowRight, Home, MessageCircle } from "lucide-react";
+import { getWhatsAppLink } from "@/const";
 
 export default function OrderSuccess() {
   const [, setLocation] = useLocation();
-  // Extrair orderNumber da URL usando a API nativa do browser
+  // Extrair parâmetros da URL
   const searchParams = new URLSearchParams(window.location.search);
   const orderNumber = searchParams.get("orderNumber");
+  const openWhatsApp = searchParams.get("openWhatsApp") === "true";
+  const msg = searchParams.get("msg");
 
   useEffect(() => {
     if (!orderNumber) {
       setLocation("/");
+      return;
     }
-  }, [orderNumber, setLocation]);
+
+    // Se solicitado, redirecionar para o WhatsApp
+    if (openWhatsApp && msg) {
+      const whatsappUrl = getWhatsAppLink(decodeURIComponent(msg));
+      // Usar um pequeno delay para garantir que a página carregou
+      const timer = setTimeout(() => {
+        window.location.href = whatsappUrl;
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [orderNumber, openWhatsApp, msg, setLocation]);
 
   if (!orderNumber) return null;
 
@@ -105,24 +119,38 @@ export default function OrderSuccess() {
             </Card>
 
             {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row gap-3">
-              <Button
-                onClick={() => setLocation(`/pedido/${orderNumber}`)}
-                className="flex-1 gap-2 bg-green-600 hover:bg-green-700"
-                size="lg"
-              >
-                <ArrowRight className="h-4 w-4" />
-                Acompanhar Pedido
-              </Button>
-              <Button
-                onClick={() => setLocation("/")}
-                variant="outline"
-                className="flex-1 gap-2"
-                size="lg"
-              >
-                <Home className="h-4 w-4" />
-                Voltar ao Início
-              </Button>
+            <div className="flex flex-col gap-3">
+              {msg && (
+                <Button
+                  onClick={() => {
+                    window.location.href = getWhatsAppLink(decodeURIComponent(msg));
+                  }}
+                  className="w-full gap-2 bg-green-500 hover:bg-green-600 text-white"
+                  size="lg"
+                >
+                  <MessageCircle className="h-5 w-5" />
+                  Enviar Pedido no WhatsApp
+                </Button>
+              )}
+              <div className="flex flex-col sm:flex-row gap-3">
+                <Button
+                  onClick={() => setLocation(`/pedido/${orderNumber}`)}
+                  className="flex-1 gap-2 bg-blue-600 hover:bg-blue-700"
+                  size="lg"
+                >
+                  <ArrowRight className="h-4 w-4" />
+                  Acompanhar Pedido
+                </Button>
+                <Button
+                  onClick={() => setLocation("/")}
+                  variant="outline"
+                  className="flex-1 gap-2"
+                  size="lg"
+                >
+                  <Home className="h-4 w-4" />
+                  Voltar ao Início
+                </Button>
+              </div>
             </div>
 
 

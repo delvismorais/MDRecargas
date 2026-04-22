@@ -52,6 +52,7 @@ import TestToast from "@/pages/TestToast";
 import AdminSalesCounter from "@/pages/AdminSalesCounter";
 import AdminAffiliates from "@/pages/admin/Affiliates";
 import AdminEmailGenerator from "@/pages/admin/AdminEmailGenerator";
+import AdminMarketing from "@/pages/admin/Marketing";
 import OrderSuccess from "@/pages/OrderSuccess";
 
 function Router() {
@@ -86,6 +87,7 @@ function Router() {
       <Route path={"/admin/redes-sociais"} component={AdminSocialLinks} />
       <Route path={"/admin/contador-vendas"} component={AdminSalesCounter} />
       <Route path={"/admin/afiliados"} component={AdminAffiliates} />
+      <Route path={"/admin/marketing"} component={AdminMarketing} />
       <Route path={"/pedido/:orderNumber"} component={OrderTracking} />
       <Route path={"/acompanhar-pedido"} component={OrderTracking} />
       <Route path={"/acompanhar"} component={OrderTracking} />

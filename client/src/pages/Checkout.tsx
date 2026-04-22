@@ -82,6 +82,7 @@ export default function Checkout() {
   }, []);
   const [whatsappMessage, setWhatsappMessage] = useState("");
   const [createdOrderNumber, setCreatedOrderNumber] = useState("");
+  const [showRedirectModal, setShowRedirectModal] = useState(false);
 
   // ========== FREE FIRE ID VERIFICATION STATE ==========
   const ffDigitalItems = items.filter(item => item.productSubtype === 'digital_game' && isFreeFire(item.gameName));
@@ -379,14 +380,9 @@ export default function Checkout() {
       sessionStorage.removeItem('checkoutGameData');
       clearCart();
 
-      // Abrir WhatsApp imediatamente
-      const whatsappUrl = getWhatsAppLink(message);
-      window.open(whatsappUrl, "_blank", "noopener,noreferrer");
-      
-      // Redirecionar para a página de sucesso
-      setTimeout(() => {
-        setLocation(`/sucesso?orderNumber=${result.orderNumber}`);
-      }, 500);
+      // Redirecionar para a página de sucesso com o número do pedido e flag para abrir WhatsApp
+      // Usamos window.location.href para garantir um redirecionamento limpo e evitar bloqueios
+      window.location.href = `/sucesso?orderNumber=${result.orderNumber}&openWhatsApp=true&msg=${encodeURIComponent(message)}`;
 
       toast.success("Pedido criado com sucesso!");
     } catch (error: any) {

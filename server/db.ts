@@ -586,3 +586,24 @@ export async function deleteFreeFireId(id: number, userId: number) {
   // Ensure the record belongs to the user for security
   return db.delete(freeFireIds).where(and(eq(freeFireIds.id, id), eq(freeFireIds.userId, userId)));
 }
+
+export async function getAllBlogComments() {
+  const db = await getDb();
+  if (!db) return [];
+  const { blogComments } = await import("../drizzle/schema");
+  return db.select().from(blogComments).orderBy(desc(blogComments.createdAt));
+}
+
+export async function getAllNewsletterSubscribers() {
+  const db = await getDb();
+  if (!db) return [];
+  const { newsletterSubscribers } = await import("../drizzle/schema");
+  return db.select().from(newsletterSubscribers).orderBy(desc(newsletterSubscribers.createdAt));
+}
+
+export async function getAllOrders() {
+  const db = await getDb();
+  if (!db) return [];
+  const { orders } = await import("../drizzle/schema");
+  return db.select().from(orders).orderBy(desc(orders.createdAt));
+}
