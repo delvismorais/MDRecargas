@@ -600,3 +600,25 @@ export async function getAllNewsletterSubscribers() {
   const { newsletterSubscribers } = await import("../drizzle/schema");
   return db.select().from(newsletterSubscribers).orderBy(desc(newsletterSubscribers.createdAt));
 }
+
+export async function getAllMarketingContacts() {
+  const db = await getDb();
+  if (!db) return [];
+  const { marketingContacts } = await import("../drizzle/schema");
+  return db.select().from(marketingContacts).orderBy(desc(marketingContacts.createdAt));
+}
+
+export async function createMarketingContact(contact: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const { marketingContacts } = await import("../drizzle/schema");
+  return db.insert(marketingContacts).values(contact);
+}
+
+export async function bulkCreateMarketingContacts(contacts: any[]) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const { marketingContacts } = await import("../drizzle/schema");
+  if (contacts.length === 0) return;
+  return db.insert(marketingContacts).values(contacts);
+}

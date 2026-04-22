@@ -403,3 +403,19 @@ export const settings = mysqlTable("settings", {
 
 export type Setting = typeof settings.$inferSelect;
 export type InsertSetting = typeof settings.$inferInsert;
+
+/**
+ * Marketing contacts table for manual imports and centralized management
+ */
+export const marketingContacts = mysqlTable("marketingContacts", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 200 }),
+  email: varchar("email", { length: 320 }),
+  phone: varchar("phone", { length: 50 }),
+  source: varchar("source", { length: 100 }).default("Importado").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type MarketingContact = typeof marketingContacts.$inferSelect;
+export type InsertMarketingContact = typeof marketingContacts.$inferInsert;
