@@ -403,3 +403,17 @@ export const settings = mysqlTable("settings", {
 
 export type Setting = typeof settings.$inferSelect;
 export type InsertSetting = typeof settings.$inferInsert;
+
+/**
+ * Manual Leads table for marketing data collected from CSV/TXT imports or manual entry
+ */
+export const manualLeads = mysqlTable("manualLeads", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 200 }).notNull(),
+  email: varchar("email", { length: 320 }).notNull(),
+  phone: varchar("phone", { length: 50 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type ManualLead = typeof manualLeads.$inferSelect;
+export type InsertManualLead = typeof manualLeads.$inferInsert;

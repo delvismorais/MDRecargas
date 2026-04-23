@@ -172,7 +172,7 @@ export default function Checkout() {
     }
   }, [ffSameIdForAll, ffSharedVerified, ffSharedId, ffSharedNickname]);
 
-  if (items.length === 0 && !showRedirectModal) {
+  if (items.length === 0) {
     setLocation("/carrinho");
     return null;
   }
