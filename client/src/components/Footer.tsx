@@ -1,119 +1,183 @@
-import { trpc } from "@/lib/trpc";
-import { APP_TITLE } from "@/const";
+import { APP_TITLE, CONTACT_EMAIL, CONTACT_PHONE, CONTACT_WHATSAPP } from "@/const";
+import { Mail, Phone, MessageCircle, Facebook, Instagram, Twitter, Youtube } from "lucide-react";
 import { Link } from "wouter";
-
-import {
-  FaFacebookF,
-  FaInstagram,
-  FaTwitter,
-  FaYoutube,
-  FaTiktok,
-  FaDiscord,
-  FaWhatsapp,
-} from "react-icons/fa";
+import { trpc } from "@/lib/trpc";
 
 export default function Footer() {
-  const { data } = trpc.socialLinks.getAll.useQuery();
+  const socialLinksQuery = trpc.settings.getSocialLinks.useQuery();
+  const socialLinks = (socialLinksQuery.data || {}) as Record<string, string | undefined>;
 
-  const links = (data || []).reduce((acc: any, item: any) => {
-    acc[item.platform.toLowerCase()] = item.url;
-    return acc;
-  }, {});
-
-  const icons: Record<string, { icon: any; color: string }> = {
-    facebook: { icon: <FaFacebookF />, color: "#1877F2" },
-    instagram: { icon: <FaInstagram />, color: "#E4405F" },
-    twitter: { icon: <FaTwitter />, color: "#1DA1F2" },
-    youtube: { icon: <FaYoutube />, color: "#FF0000" },
-    tiktok: { icon: <FaTiktok />, color: "#000000" },
-    discord: { icon: <FaDiscord />, color: "#5865F2" },
-    whatsapp: { icon: <FaWhatsapp />, color: "#25D366" },
+  const socialIcons: Record<string, React.ReactNode> = {
+    facebook: <Facebook className="h-5 w-5" />,
+    instagram: <Instagram className="h-5 w-5" />,
+    twitter: <Twitter className="h-5 w-5" />,
+    youtube: <Youtube className="h-5 w-5" />,
   };
 
   return (
     <footer className="border-t bg-muted/50">
       <div className="container py-12">
-
-        {/* LOGO */}
-        <div className="mb-6">
-          <img
-            src="https://i.postimg.cc/br7rzzVH/MD-Recargas.png"
-            className="h-12"
-          />
-        </div>
-
-        {/* SOCIAL ICONS */}
-        <div className="flex gap-4 flex-wrap justify-center mb-8">
-
-          {Object.entries(icons).map(([key, value]) => {
-            const url = links[key];
-            if (!url) return null;
-
-            return (
-              <a
-                key={key}
-                href={url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="p-3 rounded-xl bg-white/70 backdrop-blur
-                           shadow hover:scale-110 transition"
-                style={{
-                  color: value.color,
-                }}
-              >
-                <span className="text-2xl">
-                  {value.icon}
-                </span>
-              </a>
-            );
-          })}
-
-        </div>
-
-        {/* LINKS */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 text-sm">
-
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+          {/* About */}
           <div>
-            <h3 className="font-bold mb-2">Links</h3>
-            <div className="space-y-2">
-              <Link href="/">Início</Link>
-              <Link href="/produtos">Produtos</Link>
-              <Link href="/acompanhar">Acompanhar Pedido</Link>
-              <Link href="/sobre">Sobre Nós</Link>
-              <Link href="/blog">Nosso Blogue</Link>
-            </div>
-          </div>
-
-          <div>
-            <h3 className="font-bold mb-2">Legal</h3>
-            <div className="space-y-2">
-              <Link href="/privacidade">Políticas de Privacidade</Link>
-              <Link href="/termos">Termos de Serviço</Link>
-              <Link href="/suporte">Suporte</Link>
-            </div>
-          </div>
-
-          <div>
-            <h3 className="font-bold mb-2">Contato</h3>
-            <div className="space-y-2">
-              <p>Suporte 24/7</p>
-            </div>
-          </div>
-
-          <div>
-            <h3 className="font-bold mb-2">Redes</h3>
-            <p className="text-muted-foreground">
-              Conecte-se connosco nas redes sociais.
+            <div className="mb-4 flex items-center">
+  <img
+    src="https://i.postimg.cc/br7rzzVH/MD-Recargas.png"
+    alt="MD Recargas Logo"
+    className="h-10 sm:h-12 md:h-14 w-auto object-contain"
+    loading="lazy"
+  />
+</div>
+            <p className="text-sm text-muted-foreground">
+              A melhor plataforma de recarga de jogos em Angola. Rápido, seguro e confiável.
             </p>
           </div>
 
+          {/* Links */}
+          <div>
+            <h3 className="font-bold text-sm mb-4">Links Rápidos</h3>
+            <ul className="space-y-2 text-sm">
+              <li>
+                <Link href="/" className="text-muted-foreground hover:text-foreground transition-colors">
+                  Início
+                </Link>
+              </li>
+              <li>
+                <Link href="/produtos" className="text-muted-foreground hover:text-foreground transition-colors">
+                  Produtos
+                </Link>
+              </li>
+              <li>
+                <Link href="/acompanhar" className="text-muted-foreground hover:text-foreground transition-colors">
+                  Acompanhar Pedido
+                </Link>
+              </li>
+              <li>
+                <Link href="/sobre" className="text-muted-foreground hover:text-foreground transition-colors">
+                  Sobre Nós
+                </Link>
+              </li>
+              <li>
+                <Link href="/blog" className="text-muted-foreground hover:text-foreground transition-colors">
+                  Blog
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Legal */}
+          <div>
+            <h3 className="font-bold text-sm mb-4">Legal</h3>
+            <ul className="space-y-2 text-sm">
+              <li>
+                <Link href="/privacidade" className="text-muted-foreground hover:text-foreground transition-colors">
+                  Política de Privacidade
+                </Link>
+              </li>
+              <li>
+                <Link href="/termos" className="text-muted-foreground hover:text-foreground transition-colors">
+                  Termos de Serviço
+                </Link>
+              </li>
+              <li>
+                <Link href="/suporte" className="text-muted-foreground hover:text-foreground transition-colors">
+                  Suporte
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Contact */}
+          <div>
+            <h3 className="font-bold text-sm mb-4">Contato</h3>
+            <ul className="space-y-3 text-sm">
+              <li className="flex items-center gap-2 text-muted-foreground">
+                <Phone className="h-4 w-4" />
+                <a href={`tel:${CONTACT_PHONE}`} className="hover:text-foreground transition-colors">
+                  {CONTACT_PHONE}
+                </a>
+              </li>
+              <li className="flex items-center gap-2 text-muted-foreground">
+                <Mail className="h-4 w-4" />
+                <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-foreground transition-colors">
+                  {CONTACT_EMAIL}
+                </a>
+              </li>
+              <li className="flex items-center gap-2 text-muted-foreground">
+                <MessageCircle className="h-4 w-4" />
+                <a
+                  href={`https://wa.me/${CONTACT_WHATSAPP}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-foreground transition-colors"
+                >
+                  WhatsApp
+                </a>
+              </li>
+            </ul>
+          </div>
         </div>
 
-        {/* BOTTOM */}
-        <div className="mt-10 pt-6 border-t text-center text-sm text-muted-foreground">
-          © {new Date().getFullYear()} {APP_TITLE}
+        {/* Social Media */}
+        <div className="mt-8 pt-8 border-t">
+          <div className="flex flex-wrap justify-center gap-4 md:gap-6 mb-8">
+            {socialLinks.facebook && (
+              <a
+               href={socialLinks.facebook}
+               target="_blank"
+               rel="noopener noreferrer"
+               className="p-3 rounded-xl bg-background/50 backdrop-blur-md border border-border 
+               text-muted-foreground hover:text-primary hover:scale-110 
+               transition-all duration-300 shadow-md hover:shadow-primary/30"
+               title="Facebook"
+            >
+               {socialIcons.facebook}
+              </a>
+            )}
+            {socialLinks.instagram && (
+              <a
+  href={socialLinks.instagram}
+  target="_blank"
+  rel="noopener noreferrer"
+  className="p-3 rounded-xl bg-background/50 backdrop-blur-md border border-border 
+             text-muted-foreground hover:text-primary hover:scale-110 
+             transition-all duration-300 shadow-md hover:shadow-primary/30"
+  title="Instagram"
+>
+  {socialIcons.instagram}
+</a>
+            )}
+            {socialLinks["twitter"] && (
+              <a
+  href={socialLinks.twitter}
+  target="_blank"
+  rel="noopener noreferrer"
+  className="p-3 rounded-xl bg-background/50 backdrop-blur-md border border-border 
+             text-muted-foreground hover:text-primary hover:scale-110 
+             transition-all duration-300 shadow-md hover:shadow-primary/30"
+  title="Twitter"
+>
+  {socialIcons.twitter}
+</a>
+            )}
+            {socialLinks["youtube"] && (
+              <a
+  href={socialLinks.youtube}
+  target="_blank"
+  rel="noopener noreferrer"
+  className="p-3 rounded-xl bg-background/50 backdrop-blur-md border border-border 
+             text-muted-foreground hover:text-primary hover:scale-110 
+             transition-all duration-300 shadow-md hover:shadow-primary/30"
+  title="YouTube"
+>
+  {socialIcons.youtube}
+</a>
+            )}
+          </div>
+          <div className="text-center text-sm text-muted-foreground">
+            <p>&copy; {new Date().getFullYear()} {APP_TITLE}. Todos os direitos reservados.</p>
+          </div>
         </div>
-
       </div>
     </footer>
   );
