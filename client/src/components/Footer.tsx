@@ -56,8 +56,8 @@ export default function Footer() {
           <div>
             <h3 className="font-bold text-sm mb-4">Legal</h3>
             <ul className="space-y-2 text-sm">
-              <li><Link href="/privacidade">Privacidade</Link></li>
-              <li><Link href="/termos">Termos</Link></li>
+              <li><Link href="/privacidade">Políticas de Privacidade</Link></li>
+              <li><Link href="/termos">Termos de Serviços</Link></li>
               <li><Link href="/suporte">Suporte</Link></li>
             </ul>
           </div>
