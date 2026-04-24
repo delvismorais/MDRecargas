@@ -8,8 +8,8 @@ import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 export default function About() {
   useEffect(() => {
     setSEOTags({
-      title: 'Sobre Nós | Morásio Digital',
-      description: 'Conheça a Morásio Digital, a melhor plataforma de recarga de jogos em Angola. Entrega instantânea, segura e com ótimo atendimento.',
+      title: 'Sobre Nós | MD Recargas',
+      description: 'Conheça a MD Recargas, a melhor plataforma de recarga de jogos em Angola. Entrega instantânea, segura e com ótimo atendimento.',
       image: DEFAULT_SEO_CONFIG.image,
       url: window.location.href,
       type: 'website',
@@ -49,7 +49,7 @@ export default function About() {
         <section className="bg-primary text-primary-foreground py-20">
           <div className="container text-center">
             <h1 className="text-4xl md:text-5xl font-bold mb-6">
-              Sobre a Morásio Digital
+              Sobre a MD Recargas
             </h1>
             <p className="text-lg md:text-xl max-w-3xl mx-auto opacity-90">
               A melhor plataforma de recarga de jogos em Angola. Rápido, seguro e confiável.
@@ -71,7 +71,7 @@ export default function About() {
             <Card>
               <CardContent className="p-8">
                 <p className="text-muted-foreground leading-relaxed mb-4">
-                  A <strong>Morásio Digital</strong> nasceu da paixão por jogos e da necessidade 
+                  A <strong>MD Recargas</strong> nasceu da paixão por jogos e da necessidade 
                   de oferecer um serviço de recarga confiável e eficiente em Angola. Sabemos o 
                   quanto é importante ter acesso rápido aos recursos do seu jogo favorito, e é 
                   por isso que trabalhamos incansavelmente para garantir que cada transação seja 
@@ -96,7 +96,7 @@ export default function About() {
         <section className="py-16 bg-muted/30">
           <div className="container">
             <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold mb-4">Por Que Escolher a Morásio Digital?</h2>
+              <h2 className="text-3xl font-bold mb-4">Por Que Escolher a MD Recargas?</h2>
               <p className="text-lg text-muted-foreground">
                 Oferecemos o melhor serviço de recarga de jogos em Angola
               </p>
@@ -123,11 +123,11 @@ export default function About() {
           <div className="container">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
               <div>
-                <p className="text-4xl font-bold text-primary mb-2">1000+</p>
+                <p className="text-4xl font-bold text-primary mb-2">3624+</p>
                 <p className="text-muted-foreground">Clientes Satisfeitos</p>
               </div>
               <div>
-                <p className="text-4xl font-bold text-primary mb-2">10+</p>
+                <p className="text-4xl font-bold text-primary mb-2">15+</p>
                 <p className="text-muted-foreground">Jogos Suportados</p>
               </div>
               <div>
