@@ -159,7 +159,7 @@ export const orderItems = mysqlTable("orderItems", {
   gameName: varchar("gameName", { length: 100 }).notNull(),
   playerId: varchar("playerId", { length: 100 }).notNull(),
   playerNickname: varchar("playerNickname", { length: 100 }),
-  status: mysqlEnum("itemStatus", ["pending", "processing", "completed", "cancelled"]).default("pending").notNull(),
+  status: mysqlEnum("status", ["pending", "processing", "completed", "cancelled"]).default("pending").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
