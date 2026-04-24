@@ -94,6 +94,7 @@ function Router() {
       <Route path={"/oauth/callback"} component={OAuthCallback} />
       <Route path={"/perfil"} component={Profile} />
       <Route path={"/afiliados"} component={AffiliateDashboard} />
+      <Route path={"/pedido"} component={OrderTracking} />
       <Route path={"/pedido/:orderNumber"} component={OrderTracking} />
       <Route path={"/contato"} component={Contact} />
       <Route path={"/sobre"} component={About} />
