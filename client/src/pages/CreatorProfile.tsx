@@ -58,7 +58,7 @@ export default function CreatorProfile() {
 
   useEffect(() => {
     setSEOTags({
-      title: `${decodedCreatorName} | Blog Morásio Digital`,
+      title: `${decodedCreatorName} | Blog MD Recargas`,
       description: `Conheça os posts do criador ${decodedCreatorName}. ${creatorPosts.length} posts publicados com ${totalViews} visualizações.`,
       image: avatarUrl || DEFAULT_SEO_CONFIG.image,
       url: window.location.href,
