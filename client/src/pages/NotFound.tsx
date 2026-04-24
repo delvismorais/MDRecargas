@@ -21,16 +21,18 @@ export default function NotFound() {
             </div>
           </div>
 
-          <h1 className="text-4xl font-bold text-slate-900 mb-2">404</h1>
+          <h1 className="text-4xl font-bold text-slate-900 mb-2">Erro</h1>
 
           <h2 className="text-xl font-semibold text-slate-700 mb-4">
-            Page Not Found
+            Página não Encontrada
           </h2>
 
           <p className="text-slate-600 mb-8 leading-relaxed">
-            Sorry, the page you are looking for doesn't exist.
+            Foi mal Guerreiro, a página que você está procurando não existe.
             <br />
-            It may have been moved or deleted.
+            Pode ter sido movido ou excluído.
+            <br />
+            Que tal voltares para o início?.
           </p>
 
           <div
@@ -42,7 +44,7 @@ export default function NotFound() {
               className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-lg transition-all duration-200 shadow-md hover:shadow-lg"
             >
               <Home className="w-4 h-4 mr-2" />
-              Go Home
+              Página Inicial
             </Button>
           </div>
         </CardContent>

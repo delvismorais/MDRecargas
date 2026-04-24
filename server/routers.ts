@@ -548,6 +548,63 @@ export const appRouter = router({
           const { saveTelcoSmsApiKey } = await import("./_core/sms");
           return saveTelcoSmsApiKey(input.apiKey);
         }),
+
+      getMarketingData: protectedProcedure.query(async ({ ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+        const { getAllUsers, getAllBlogComments, getAllNewsletterSubscribers, getAllOrders, getAllMarketingContacts } = await import("./db");
+        
+        const [users, comments, subscribers, orders, manualContacts] = await Promise.all([
+          getAllUsers(),
+          getAllBlogComments(),
+          getAllNewsletterSubscribers(),
+          getAllOrders(),
+          getAllMarketingContacts(),
+        ]);
+
+        const marketingData = new Map<string, { name: string; email: string; phone: string; source: string[] }>();
+
+        const addData = (email: string | null, phone: string | null, name: string | null, source: string) => {
+          if (!email && !phone) return;
+          // Usar email como chave primária se disponível, senão telefone
+          const key = (email || phone || "").toLowerCase();
+          const existing = marketingData.get(key);
+          if (existing) {
+            if (!existing.name && name) existing.name = name;
+            if (!existing.email && email) existing.email = email;
+            if (!existing.phone && phone) existing.phone = phone;
+            if (!existing.source.includes(source)) existing.source.push(source);
+          } else {
+            marketingData.set(key, {
+              name: name || "",
+              email: email || "",
+              phone: phone || "",
+              source: [source],
+            });
+          }
+        };
+
+        users.forEach(u => addData(u.email, u.phone, `${u.firstName || ""} ${u.lastName || ""}`.trim() || u.name, "Usuário"));
+        comments.forEach(c => addData(c.authorEmail, null, c.authorName, "Comentário"));
+        subscribers.forEach(s => addData(s.email, null, s.name, "Newsletter"));
+        orders.forEach(o => addData(o.customerEmail, o.customerPhone, o.customerName, "Pedido"));
+        manualContacts.forEach(m => addData(m.email, m.phone, m.name, m.source || "Importado"));
+
+        return Array.from(marketingData.values());
+      }),
+
+      importMarketingContacts: protectedProcedure
+        .input(z.array(z.object({
+          name: z.string().optional(),
+          email: z.string().optional(),
+          phone: z.string().optional(),
+          source: z.string().optional(),
+        })))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { bulkCreateMarketingContacts } = await import("./db");
+          await bulkCreateMarketingContacts(input);
+          return { success: true };
+        }),
     }),
     // Products management
     products: router({

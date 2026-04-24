@@ -1,4 +1,3 @@
-import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
@@ -52,7 +51,7 @@ import TestToast from "@/pages/TestToast";
 import AdminSalesCounter from "@/pages/AdminSalesCounter";
 import AdminAffiliates from "@/pages/admin/Affiliates";
 import AdminEmailGenerator from "@/pages/admin/AdminEmailGenerator";
-import AdminMarketing from "@/pages/admin/AdminMarketing";
+import AdminMarketing from "@/pages/admin/Marketing";
 import OrderSuccess from "@/pages/OrderSuccess";
 
 function Router() {
@@ -88,55 +87,42 @@ function Router() {
       <Route path={"/admin/redes-sociais"} component={AdminSocialLinks} />
       <Route path={"/admin/contador-vendas"} component={AdminSalesCounter} />
       <Route path={"/admin/afiliados"} component={AdminAffiliates} />
-      <Route path={"/pedido/:orderNumber"} component={OrderTracking} />
-      <Route path={"/acompanhar-pedido"} component={OrderTracking} />
-      <Route path={"/acompanhar"} component={OrderTracking} />
-      <Route path={"/contato"} component={Contact} />
-      <Route path={"/sobre"} component={About} />
       <Route path={"/login"} component={Login} />
-      <Route path={"/register"} component={Register} />
-      <Route path={"/auth/callback"} component={OAuthCallback} />
+      <Route path={"/registro"} component={Register} />
+      <Route path={"/oauth/callback"} component={OAuthCallback} />
       <Route path={"/perfil"} component={Profile} />
       <Route path={"/afiliados"} component={AffiliateDashboard} />
+      <Route path={"/pedido/:orderNumber"} component={OrderTracking} />
+      <Route path={"/contato"} component={Contact} />
+      <Route path={"/sobre"} component={About} />
+      <Route path={"/blog"} component={Blog} />
+      <Route path={"/blog/post/:slug"} component={BlogPost} />
+      <Route path={"/blog/categoria/:slug"} component={CategoryBlog} />
+      <Route path={"/blog/autor/:id"} component={CreatorProfile} />
+      <Route path={"/blog/busca"} component={BlogSearch} />
+      <Route path={"/blog/trending"} component={Trending} />
+      <Route path={"/blog/enviar"} component={SubmitPost} />
       <Route path={"/privacidade"} component={Privacy} />
       <Route path={"/termos"} component={Terms} />
       <Route path={"/suporte"} component={Support} />
       <Route path={"/test-toast"} component={TestToast} />
-      <Route path={"/blog/enviar"} component={SubmitPost} />
-      <Route path={"/blog"} component={Blog} />
-      <Route path={"/blog/:slug"} component={BlogPost} />
-      <Route path={"/blog/buscar"} component={BlogSearch} />
-      <Route path={"/blog/trending"} component={Trending} />
-      <Route path={"/categoria/:category"} component={CategoryBlog} />
-      <Route path={"/creator/:creatorName"} component={CreatorProfile} />
-      <Route path={"/404"} component={NotFound} />
-      {/* Final fallback route */}
       <Route component={NotFound} />
     </Switch>
   );
 }
 
-// NOTE: About Theme
-// - First choose a default theme according to your design style (dark or light bg), than change color palette in index.css
-//   to keep consistent foreground/background color across components
-// - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
-
 function App() {
   return (
-    <ErrorBoundary>
-      <ThemeProvider
-        defaultTheme="light"
-        switchable
-      >
-        <CartProvider>
-          <TooltipProvider>
-            <Toaster />
+    <ThemeProvider>
+      <CartProvider>
+        <TooltipProvider>
+          <ErrorBoundary>
             <Router />
             <AIChatAssistant />
-          </TooltipProvider>
-        </CartProvider>
-      </ThemeProvider>
-    </ErrorBoundary>
+          </ErrorBoundary>
+        </TooltipProvider>
+      </CartProvider>
+    </ThemeProvider>
   );
 }
 
