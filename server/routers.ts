@@ -730,15 +730,16 @@ export const appRouter = router({
         return db.select().from(categories);
       }),
       
-      create: protectedProcedure
-        .input(z.object({
-          name: z.string(),
-          slug: z.string(),
-          description: z.string().optional(),
-          imageUrl: z.string().optional(),
-          isActive: z.number().default(1),
-        }))
-        .mutation(async ({ input, ctx }) => {
+	      create: protectedProcedure
+	        .input(z.object({
+	          name: z.string(),
+	          slug: z.string(),
+	          description: z.string().optional(),
+	          imageUrl: z.string().optional(),
+	          isActive: z.number().default(1),
+	          showOnHome: z.number().default(1),
+	        }))
+	        .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
           const { getDb } = await import("./db");
           const { categories } = await import("../drizzle/schema");
@@ -747,18 +748,19 @@ export const appRouter = router({
           return db.insert(categories).values(input);
         }),
       
-      update: protectedProcedure
-        .input(z.object({
-          id: z.number(),
-          data: z.object({
-            name: z.string().optional(),
-            slug: z.string().optional(),
-            description: z.string().optional(),
-            imageUrl: z.string().optional(),
-            isActive: z.number().optional(),
-          }),
-        }))
-        .mutation(async ({ input, ctx }) => {
+	      update: protectedProcedure
+	        .input(z.object({
+	          id: z.number(),
+	          data: z.object({
+	            name: z.string().optional(),
+	            slug: z.string().optional(),
+	            description: z.string().optional(),
+	            imageUrl: z.string().optional(),
+	            isActive: z.number().optional(),
+	            showOnHome: z.number().optional(),
+	          }),
+	        }))
+	        .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
           const { getDb } = await import("./db");
           const { categories } = await import("../drizzle/schema");

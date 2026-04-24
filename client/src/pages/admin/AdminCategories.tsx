@@ -62,23 +62,26 @@ export default function AdminCategories() {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    try {
-      if (editingCategory) {
-        await updateMutation.mutateAsync({
-          id: editingCategory.id,
-          data: formData,
-        });
-        toast.success("Categoria atualizada!");
-      } else {
-        await createMutation.mutateAsync({
-          ...formData,
-          isActive: 1,
-        });
-        toast.success("Categoria criada!");
-      }
+	  const handleSubmit = async (e: React.FormEvent) => {
+	    e.preventDefault();
+	
+	    try {
+	      const submissionData = {
+	        ...formData,
+	        isActive: Number(formData.isActive),
+	        showOnHome: Number(formData.showOnHome ?? 1),
+	      };
+	
+	      if (editingCategory) {
+	        await updateMutation.mutateAsync({
+	          id: editingCategory.id,
+	          data: submissionData,
+	        });
+	        toast.success("Categoria atualizada!");
+	      } else {
+	        await createMutation.mutateAsync(submissionData);
+	        toast.success("Categoria criada!");
+	      }
       
       refetch();
       setIsDialogOpen(false);
