@@ -3,117 +3,116 @@ import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Loader2, Eye, EyeOff, Save } from "lucide-react";
+import { Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
-import AdminLayout from "@/pages/admin/AdminLayout";
 
-export default function AdminSocialLinks() {
-  const [socialLinks, setSocialLinks] = useState({
-    facebook: { url: "", visible: true },
-    instagram: { url: "", visible: true },
-    twitter: { url: "", visible: true },
-    youtube: { url: "", visible: true },
+export default function SocialLinks() {
+  const utils = trpc.useUtils();
+
+  const socialLinksQuery = trpc.socialLinks.getAll.useQuery();
+
+  const create = trpc.socialLinks.create.useMutation({
+    onSuccess: () => {
+      utils.socialLinks.getAll.invalidate();
+      toast.success("Criado com sucesso!");
+    },
   });
 
-  const [isLoading, setIsLoading] = useState(false);
+  const update = trpc.socialLinks.update.useMutation({
+    onSuccess: () => {
+      utils.socialLinks.getAll.invalidate();
+      toast.success("Atualizado!");
+    },
+  });
 
-  const handleUrlChange = (platform: string, url: string) => {
-    setSocialLinks((prev) => ({
-      ...prev,
-      [platform]: { ...prev[platform as keyof typeof prev], url },
-    }));
-  };
-
-  const handleVisibilityToggle = (platform: string) => {
-    setSocialLinks((prev) => ({
-      ...prev,
-      [platform]: {
-        ...prev[platform as keyof typeof prev],
-        visible: !prev[platform as keyof typeof prev].visible,
-      },
-    }));
-  };
+  const [form, setForm] = useState({
+    platform: "",
+    url: "",
+  });
 
   const handleSave = async () => {
-    setIsLoading(true);
-    try {
-      // Aqui você pode chamar uma API para salvar os links
-      // await trpc.settings.updateSocialLinks.useMutation();
-      toast.success("Redes sociais atualizadas com sucesso!");
-    } catch (error) {
-      toast.error("Erro ao atualizar redes sociais");
-    } finally {
-      setIsLoading(false);
+    if (!form.platform || !form.url) {
+      toast.error("Preencha todos os campos");
+      return;
     }
+
+    const exists = socialLinksQuery.data?.find(
+      (i: any) => i.platform === form.platform.toLowerCase()
+    );
+
+    if (exists) {
+      await update.mutateAsync({
+        id: exists.id,
+        ...form,
+        platform: form.platform.toLowerCase(),
+      });
+    } else {
+      await create.mutateAsync({
+        ...form,
+        platform: form.platform.toLowerCase(),
+      });
+    }
+
+    setForm({ platform: "", url: "" });
   };
 
   return (
-    <AdminLayout>
-      <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Gerenciar Redes Sociais</h1>
-        <p className="text-gray-600 mt-2">Configure os links das suas redes sociais</p>
-      </div>
+    <div className="space-y-6">
+
+      <h1 className="text-2xl font-bold">Redes Sociais</h1>
 
       <Card>
         <CardHeader>
-          <CardTitle>Redes Sociais</CardTitle>
+          <CardTitle>Adicionar / Atualizar</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-6">
-          {Object.entries(socialLinks).map(([platform, data]) => (
-            <div key={platform} className="flex items-end gap-4 pb-4 border-b last:border-b-0">
-              <div className="flex-1">
-                <label className="block text-sm font-medium mb-2 capitalize">
-                  {platform}
-                </label>
-                <Input
-                  type="url"
-                  placeholder={`https://${platform}.com/seu-usuario`}
-                  value={data.url}
-                  onChange={(e) => handleUrlChange(platform, e.target.value)}
-                />
-              </div>
 
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => handleVisibilityToggle(platform)}
-                title={data.visible ? "Ocultar" : "Exibir"}
-              >
-                {data.visible ? (
-                  <Eye className="h-4 w-4" />
-                ) : (
-                  <EyeOff className="h-4 w-4" />
-                )}
-              </Button>
+        <CardContent className="space-y-4">
 
-              {data.visible && (
-                <Badge variant="outline" className="bg-green-50">
-                  Visível
-                </Badge>
-              )}
-              {!data.visible && (
-                <Badge variant="outline" className="bg-gray-50">
-                  Oculto
-                </Badge>
-              )}
+          <Input
+            placeholder="Ex: facebook"
+            value={form.platform}
+            onChange={(e) =>
+              setForm({ ...form, platform: e.target.value })
+            }
+          />
+
+          <Input
+            placeholder="https://..."
+            value={form.url}
+            onChange={(e) =>
+              setForm({ ...form, url: e.target.value })
+            }
+          />
+
+          <Button onClick={handleSave} className="gap-2">
+            <Save className="h-4 w-4" />
+            Guardar
+          </Button>
+
+        </CardContent>
+      </Card>
+
+      {/* LISTA */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Atuais</CardTitle>
+        </CardHeader>
+
+        <CardContent className="space-y-2">
+
+          {socialLinksQuery.data?.map((item: any) => (
+            <div
+              key={item.id}
+              className="flex justify-between border p-3 rounded"
+            >
+              <span>{item.platform}</span>
+              <span className="text-sm text-gray-400">{item.url}</span>
             </div>
           ))}
 
-          <div className="flex justify-end gap-2 pt-4">
-            <Button
-              onClick={handleSave}
-              disabled={isLoading}
-              className="gap-2"
-            >
-              {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-              {isLoading ? "Salvando..." : "Salvar Alterações"}
-            </Button>
-          </div>
         </CardContent>
       </Card>
-      </div>
-    </AdminLayout>
+
+    </div>
   );
 }
