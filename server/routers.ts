@@ -551,14 +551,14 @@ export const appRouter = router({
 
       getMarketingData: protectedProcedure.query(async ({ ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-        const { getAllUsers, getAllBlogComments, getAllNewsletterSubscribers, getAllOrders, getAllMarketingContacts } = await import("./db");
+        const { getAllUsers, getAllBlogComments, getAllNewsletterSubscribers, getAllOrders, getAllManualLeads } = await import("./db");
         
         const [users, comments, subscribers, orders, manualContacts] = await Promise.all([
           getAllUsers(),
           getAllBlogComments(),
           getAllNewsletterSubscribers(),
           getAllOrders(),
-          getAllMarketingContacts(),
+          getAllManualLeads(),
         ]);
 
         const marketingData = new Map<string, { name: string; email: string; phone: string; source: string[] }>();
@@ -601,8 +601,8 @@ export const appRouter = router({
         })))
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-          const { bulkCreateMarketingContacts } = await import("./db");
-          await bulkCreateMarketingContacts(input);
+          const { bulkCreateManualLeads } = await import("./db");
+          await bulkCreateManualLeads(input);
           return { success: true };
         }),
     }),

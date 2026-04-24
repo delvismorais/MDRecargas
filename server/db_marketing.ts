@@ -17,7 +17,7 @@ export async function getAllLeads(): Promise<Lead[]> {
   const db = await (await import("./db")).getDb();
   if (!db) return [];
 
-  const { users, orders, blogComments, blogCommentReplies, newsletterSubscribers } = await import("../drizzle/schema");
+  const { users, orders, blogComments, blogCommentReplies, newsletterSubscribers, manualLeads } = await import("../drizzle/schema");
   const { union, select } = await import("drizzle-orm");
 
   const leads: Lead[] = [];
@@ -113,6 +113,25 @@ export async function getAllLeads(): Promise<Lead[]> {
       source: 'newsletter' as const,
       sourceId: n.id,
       createdAt: n.createdAt,
+    })));
+
+    // 6. Extract leads from manualLeads table
+    const manualLeadsData = await db.select({
+      id: manualLeads.id,
+      name: manualLeads.name,
+      email: manualLeads.email,
+      phone: manualLeads.phone,
+      createdAt: manualLeads.createdAt,
+    }).from(manualLeads).where((col: any) => col.email !== null);
+
+    leads.push(...manualLeadsData.map((m: any) => ({
+      id: `manual_${m.id}`,
+      name: m.name || 'N/A',
+      email: m.email || '',
+      phone: m.phone || null,
+      source: 'manual' as any,
+      sourceId: m.id,
+      createdAt: m.createdAt,
     })));
 
     // Remove duplicates by email (keep the most recent entry)

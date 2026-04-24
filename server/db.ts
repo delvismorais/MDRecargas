@@ -601,24 +601,24 @@ export async function getAllNewsletterSubscribers() {
   return db.select().from(newsletterSubscribers).orderBy(desc(newsletterSubscribers.createdAt));
 }
 
-export async function getAllMarketingContacts() {
+export async function getAllManualLeads() {
   const db = await getDb();
   if (!db) return [];
-  const { marketingContacts } = await import("../drizzle/schema");
-  return db.select().from(marketingContacts).orderBy(desc(marketingContacts.createdAt));
+  const { manualLeads } = await import("../drizzle/schema");
+  return db.select().from(manualLeads).orderBy(desc(manualLeads.createdAt));
 }
 
-export async function createMarketingContact(contact: any) {
+export async function createManualLead(lead: any) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  const { marketingContacts } = await import("../drizzle/schema");
-  return db.insert(marketingContacts).values(contact);
+  const { manualLeads } = await import("../drizzle/schema");
+  return db.insert(manualLeads).values(lead);
 }
 
-export async function bulkCreateMarketingContacts(contacts: any[]) {
+export async function bulkCreateManualLeads(leads: any[]) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  const { marketingContacts } = await import("../drizzle/schema");
-  if (contacts.length === 0) return;
-  return db.insert(marketingContacts).values(contacts);
+  const { manualLeads } = await import("../drizzle/schema");
+  if (leads.length === 0) return;
+  return db.insert(manualLeads).values(leads);
 }
