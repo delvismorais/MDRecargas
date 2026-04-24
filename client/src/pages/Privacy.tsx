@@ -2,178 +2,130 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { useEffect } from "react";
 import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
-import { motion } from "framer-motion";
 
 export default function Privacy() {
   useEffect(() => {
     setSEOTags({
       title: 'Política de Privacidade | Morásio Digital',
-      description: 'Protegemos seus dados com segurança máxima.',
+      description: 'Leia nossa política de privacidade para entender como protegemos seus dados pessoais e informações de pagamento.',
       image: DEFAULT_SEO_CONFIG.image,
       url: window.location.href,
       type: 'website',
-      keywords: [...(DEFAULT_SEO_CONFIG.keywords || []), 'privacidade'],
+      keywords: [...(DEFAULT_SEO_CONFIG.keywords || []), 'privacidade', 'política', 'dados'],
     });
   }, []);
-
-  const container = {
-    hidden: {},
-    show: {
-      transition: {
-        staggerChildren: 0.12,
-      },
-    },
-  };
-
-  const item = {
-    hidden: { opacity: 0, y: 40 },
-    show: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.5, ease: "easeOut" },
-    },
-  };
-
   return (
-    <div className="min-h-screen flex flex-col bg-[#0a0a0f] text-white overflow-hidden">
+    <div className="min-h-screen flex flex-col">
       <Header />
+      <main className="flex-1 bg-background">
+        <div className="w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+          <div className="max-w-4xl mx-auto">
+            <h1 className="text-3xl sm:text-4xl font-bold mb-6 sm:mb-8">Política de Privacidade</h1>
+            
+            <div className="space-y-6 sm:space-y-8 text-foreground text-sm sm:text-base">
+              <section>
+                <h2 className="text-xl sm:text-2xl font-semibold mb-3 sm:mb-4">1. Introdução</h2>
+                <p className="leading-relaxed">
+                  A MD Recargas opera com o site https://.recargas.morasio.shop . 
+                  Esta página informa você sobre nossas políticas de coleta, uso e divulgação de dados pessoais 
+                  quando você usa nosso Site e as escolhas que você tem associadas a esses dados.
+                </p>
+              </section>
 
-      {/* BACKGROUND EFFECT */}
-      <div className="absolute inset-0 -z-10">
-        <div className="w-full h-full bg-[radial-gradient(circle_at_top,rgba(0,255,255,0.1),transparent_70%)]" />
-      </div>
+              <section>
+                <h2 className="text-xl sm:text-2xl font-semibold mb-3 sm:mb-4">2. Informações que Coletamos</h2>
+                <p className="mb-3 leading-relaxed">Coletamos vários tipos de informações em conexão com os serviços que oferecemos, incluindo:</p>
+                <ul className="space-y-2 ml-4 sm:ml-6">
+                  <li><strong>Informações de Conta:</strong> Nome, email, telefone, endereço de entrega</li>
+                  <li><strong>Informações de Jogo:</strong> ID do jogo, nickname, tipo de jogo</li>
+                  <li><strong>Informações de Pedido:</strong> Histórico de compras, métodos de pagamento, comprovantes</li>
+                  <li><strong>Informações Técnicas:</strong> Endereço IP, tipo de navegador, páginas visitadas</li>
+                  <li><strong>Cookies:</strong> Usamos cookies para manter sua sessão e preferências</li>
+                </ul>
+              </section>
 
-      <main className="flex-1 py-14 px-4">
-        <div className="max-w-5xl mx-auto">
+              <section>
+                <h2 className="text-xl sm:text-2xl font-semibold mb-3 sm:mb-4">3. Como Usamos Suas Informações</h2>
+                <p className="mb-3 leading-relaxed">Usamos as informações coletadas para:</p>
+                <ul className="space-y-2 ml-4 sm:ml-6">
+                  <li>Processar e entregar seus pedidos</li>
+                  <li>Enviar notificações sobre o status de seus pedidos</li>
+                  <li>Melhorar nossos serviços e experiência do usuário</li>
+                  <li>Comunicar-nos com você sobre promoções e atualizações</li>
+                  <li>Prevenir fraude e garantir a segurança do Site</li>
+                  <li>Cumprir obrigações legais</li>
+                </ul>
+              </section>
 
-          {/* HEADER */}
-          <motion.div
-            initial={{ opacity: 0, y: -40 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="mb-12 text-center"
-          >
-            <h1 className="text-4xl sm:text-6xl font-extrabold mb-4 bg-gradient-to-r from-cyan-400 via-purple-500 to-pink-500 bg-clip-text text-transparent drop-shadow-[0_0_20px_rgba(0,255,255,0.5)]">
-              🔒 Política de Privacidade
-            </h1>
-            <p className="text-gray-400 max-w-2xl mx-auto text-lg">
-              Seus dados estão protegidos com tecnologia de alto nível.
-            </p>
-          </motion.div>
+              <section>
+                <h2 className="text-xl sm:text-2xl font-semibold mb-3 sm:mb-4">4. Compartilhamento de Informações</h2>
+                <p className="mb-3 leading-relaxed">
+                  Não vendemos, alugamos ou compartilhamos suas informações pessoais com terceiros, exceto:
+                </p>
+                <ul className="space-y-2 ml-4 sm:ml-6">
+                  <li>Com prestadores de serviço que nos ajudam a operar o Site</li>
+                  <li>Quando exigido por lei ou para proteger nossos direitos</li>
+                  <li>Com seu consentimento explícito</li>
+                </ul>
+              </section>
 
-          {/* CARD */}
-          <motion.div
-            variants={container}
-            initial="hidden"
-            animate="show"
-            className="relative bg-white/5 backdrop-blur-xl border border-cyan-500/10 shadow-[0_0_40px_rgba(0,255,255,0.08)] rounded-2xl p-6 sm:p-10 space-y-8"
-          >
-            {[
-              {
-                title: "1. Introdução",
-                content: "Operamos através do site recargas.morasio.shop. Garantimos transparência total no uso dos seus dados."
-              },
-              {
-                title: "2. Dados Coletados",
-                list: [
-                  "Nome, email e telefone",
-                  "ID do jogo e nickname",
-                  "Histórico de pedidos",
-                  "Dados técnicos (IP, navegador)",
-                  "Cookies"
-                ]
-              },
-              {
-                title: "3. Uso dos Dados",
-                list: [
-                  "Processamento de pedidos",
-                  "Atualização de status",
-                  "Melhoria da experiência",
-                  "Promoções",
-                  "Segurança e antifraude"
-                ]
-              },
-              {
-                title: "4. Compartilhamento",
-                list: [
-                  "Serviços parceiros",
-                  "Obrigação legal",
-                  "Consentimento do usuário"
-                ]
-              },
-              {
-                title: "5. Segurança",
-                content: "Utilizamos práticas avançadas de proteção de dados, embora nenhum sistema seja 100% invulnerável."
-              },
-              {
-                title: "6. Seus Direitos",
-                list: [
-                  "Acesso aos dados",
-                  "Correção",
-                  "Exclusão",
-                  "Opt-out de marketing"
-                ]
-              },
-              {
-                title: "7. Retenção",
-                content: "Mantemos dados apenas pelo tempo necessário."
-              },
-              {
-                title: "8. Contato",
-                list: [
-                  "morasiodigital@gmail.com",
-                  "mdrecargas@morasio.shop",
-                  "+244 973 929 712"
-                ]
-              },
-              {
-                title: "9. Alterações",
-                content: "A política pode ser atualizada a qualquer momento."
-              }
-            ].map((itemData, index) => (
-              <motion.section
-                key={index}
-                variants={item}
-                whileHover={{ scale: 1.02 }}
-                className="relative border border-white/5 hover:border-cyan-400/40 transition rounded-xl p-5 bg-white/5 hover:bg-white/10"
-              >
-                {/* GLOW EFFECT */}
-                <div className="absolute inset-0 rounded-xl opacity-0 hover:opacity-100 transition bg-gradient-to-r from-cyan-500/10 to-purple-500/10 blur-xl" />
+              <section>
+                <h2 className="text-xl sm:text-2xl font-semibold mb-3 sm:mb-4">5. Segurança de Dados</h2>
+                <p className="leading-relaxed">
+                  Implementamos medidas de segurança apropriadas para proteger suas informações pessoais contra 
+                  acesso não autorizado, alteração, divulgação ou destruição. No entanto, nenhum método de transmissão 
+                  pela Internet é 100% seguro.
+                </p>
+              </section>
 
-                <h2 className="text-xl sm:text-2xl font-bold mb-3 text-cyan-400">
-                  {itemData.title}
-                </h2>
+              <section>
+                <h2 className="text-xl sm:text-2xl font-semibold mb-3 sm:mb-4">6. Seus Direitos</h2>
+                <p className="mb-3 leading-relaxed">Você tem o direito de:</p>
+                <ul className="space-y-2 ml-4 sm:ml-6">
+                  <li>Acessar suas informações pessoais</li>
+                  <li>Corrigir informações imprecisas</li>
+                  <li>Solicitar a exclusão de suas informações</li>
+                  <li>Optar por não receber comunicações de marketing</li>
+                </ul>
+              </section>
 
-                {itemData.content && (
-                  <p className="text-gray-300 leading-relaxed">
-                    {itemData.content}
-                  </p>
-                )}
+              <section>
+                <h2 className="text-xl sm:text-2xl font-semibold mb-3 sm:mb-4">7. Retenção de Dados</h2>
+                <p className="leading-relaxed">
+                  Retemos suas informações pessoais pelo tempo necessário para fornecer nossos serviços e cumprir 
+                  nossas obrigações legais. Você pode solicitar a exclusão de seus dados a qualquer momento.
+                </p>
+              </section>
 
-                {itemData.list && (
-                  <ul className="space-y-2 text-gray-300">
-                    {itemData.list.map((li, i) => (
-                      <li key={i} className="flex items-center gap-2">
-                        <span className="text-cyan-400">▶</span>
-                        {li}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </motion.section>
-            ))}
+              <section>
+                <h2 className="text-xl sm:text-2xl font-semibold mb-3 sm:mb-4">8. Contato</h2>
+                <p className="mb-3 leading-relaxed">
+                  Se você tiver dúvidas sobre esta Política de Privacidade, entre em contato conosco em:
+                </p>
+                <ul className="space-y-2 ml-4 sm:ml-6">
+                  <li>Email: morasiodigital@gmail.com</li>
+                  <li>Email: mdrecargas@morasio.shop</li>
+                  <li>WhatsApp: +244 973 929 712</li>
+                </ul>
+              </section>
 
-            {/* FOOTER */}
-            <motion.div
-              variants={item}
-              className="pt-6 border-t border-white/10 text-center text-sm text-gray-500"
-            >
-              Última atualização: {new Date().toLocaleDateString('pt-BR')}
-            </motion.div>
-          </motion.div>
+              <section>
+                <h2 className="text-xl sm:text-2xl font-semibold mb-3 sm:mb-4">9. Alterações a Esta Política</h2>
+                <p className="leading-relaxed">
+                  Podemos atualizar esta Política de Privacidade de tempos em tempos. Notificaremos você sobre 
+                  alterações significativas publicando a nova política em nosso Site.
+                </p>
+              </section>
+
+              <section className="border-t pt-6 sm:pt-8">
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Última atualização: {new Date().toLocaleDateString('pt-BR')}
+                </p>
+              </section>
+            </div>
+          </div>
         </div>
       </main>
-
       <Footer />
     </div>
   );
