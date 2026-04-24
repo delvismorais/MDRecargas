@@ -46,7 +46,7 @@ export default function OrderSuccess() {
                 Seu pedido foi criado com sucesso!
               </p>
               <p className="text-muted-foreground">
-                Obrigado por escolher a Morásio Digital
+                Obrigado por escolher a MD Recargas
               </p>
             </div>
 
