@@ -26,7 +26,7 @@ export default function Privacy() {
               <section>
                 <h2 className="text-xl sm:text-2xl font-semibold mb-3 sm:mb-4">1. Introdução</h2>
                 <p className="leading-relaxed">
-                  A MD Recargas opera com o site https://.recargas.morasio.shop . 
+                  A MD Recargas opera com o site https://recargas.morasio.shop . 
                   Esta página informa você sobre nossas políticas de coleta, uso e divulgação de dados pessoais 
                   quando você usa nosso Site e as escolhas que você tem associadas a esses dados.
                 </p>
