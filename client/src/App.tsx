@@ -65,6 +65,7 @@ function Router() {
       <Route path={"/carrinho"} component={Cart} />
       <Route path={"/checkout"} component={Checkout} />
       <Route path={"/sucesso"} component={OrderSuccess} />
+      <Route path={"/acompanhar-pedido"} component={OrderTracking} />
       <Route path={"/admin"} component={Admin} />
       <Route path={"/admin/dashboard"} component={AdminDashboard} />
       <Route path={"/admin/blog-dashboard"} component={BlogDashboard} />
