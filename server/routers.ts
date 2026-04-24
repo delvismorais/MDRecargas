@@ -334,6 +334,7 @@ export const appRouter = router({
       .mutation(async ({ input, ctx }) => {
         const { getDb, createOrder, createOrderItem, getOrderByNumber, updatePoints, updateAffiliateBalance, getUserById, getOrderWithItems } = await import("./db");
         const { notifyOwner } = await import("./_core/notification");
+        const { orders } = await import("../drizzle/schema");
         
         const db = await getDb();
         if (!db) throw new Error("Database not available");
