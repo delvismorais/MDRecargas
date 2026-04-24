@@ -30,9 +30,9 @@ export default function AdminMarketing() {
 
   const filteredData = marketingQuery.data?.filter(
     (item) =>
-      item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.phone.toLowerCase().includes(searchTerm.toLowerCase())
+      (item.name || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (item.email || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (item.phone || "").toLowerCase().includes(searchTerm.toLowerCase())
   ) || [];
 
   const exportToCSV = () => {
@@ -43,10 +43,10 @@ export default function AdminMarketing() {
       headers.join(","),
       ...filteredData.map((item) =>
         [
-          `"${item.name}"`,
-          `"${item.email}"`,
-          `"${item.phone}"`,
-          `"${item.source.join(" | ")}"`
+          `"${item.name || ""}"`,
+          `"${item.email || ""}"`,
+          `"${item.phone || ""}"`,
+          `"${Array.isArray(item.source) ? item.source.join(" | ") : item.source}"`
         ].join(",")
       ),
     ].join("\n");
@@ -307,11 +307,21 @@ export default function AdminMarketing() {
                         <TableCell>{item.phone || "N/A"}</TableCell>
                         <TableCell>
                           <div className="flex flex-wrap gap-1">
-                            {item.source.map((s, i) => (
-                              <span key={i} className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
-                                {s}
+                            {Array.isArray(item.source) ? (
+                              item.source.map((s, i) => (
+                                <span key={i} className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                                  {s}
+                                </span>
+                              ))
+                            ) : (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                                {item.source === 'user' ? 'Usuário' : 
+                                 item.source === 'order' ? 'Pedido' : 
+                                 item.source === 'comment' ? 'Comentário' : 
+                                 item.source === 'newsletter' ? 'Newsletter' : 
+                                 item.source === 'manual' ? 'Manual' : item.source}
                               </span>
-                            ))}
+                            )}
                           </div>
                         </TableCell>
                       </TableRow>

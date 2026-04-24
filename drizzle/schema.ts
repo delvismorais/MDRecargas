@@ -49,6 +49,7 @@ export const categories = mysqlTable("categories", {
   description: text("description"),
   imageUrl: text("imageUrl"),
   isActive: int("isActive", { unsigned: true }).default(1).notNull(),
+  showOnHome: int("showOnHome", { unsigned: true }).default(1).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });

@@ -273,7 +273,8 @@ export const appRouter = router({
   categories: router({
     list: publicProcedure.query(async () => {
       const { getAllCategories } = await import("./db");
-      return getAllCategories();
+      const categories = await getAllCategories();
+      return categories.filter(c => (c as any).showOnHome !== 0);
     }),
   }),
 
@@ -337,7 +338,19 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new Error("Database not available");
 
-        const orderNumber = `MD${Date.now()}${Math.floor(Math.random() * 1000)}`;
+        const generateOrderNumber = () => {
+          const digits = Math.floor(10000 + Math.random() * 90000);
+          return `MD${digits}`;
+        };
+        let orderNumber = generateOrderNumber();
+        const { eq } = await import("drizzle-orm");
+        let existing = await db.select().from(orders).where(eq(orders.orderNumber, orderNumber)).limit(1);
+        let attempts = 0;
+        while (existing.length > 0 && attempts < 5) {
+          orderNumber = generateOrderNumber();
+          existing = await db.select().from(orders).where(eq(orders.orderNumber, orderNumber)).limit(1);
+          attempts++;
+        }
         // Use totalAmount provided by frontend (which includes shipping and discounts)
         let finalTotal = input.totalAmount ?? input.items.reduce((acc, item) => acc + item.productPrice * item.quantity, 0);
         
@@ -553,17 +566,7 @@ export const appRouter = router({
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
         const { getAllLeads } = await import("./db_marketing");
         const leads = await getAllLeads();
-        
-        // Mapear para o formato que o frontend atual espera
-        return leads.map(lead => ({
-          name: lead.name,
-          email: lead.email,
-          phone: lead.phone || "",
-          source: [lead.source === 'user' ? 'Usuário' : 
-                   lead.source === 'order' ? 'Pedido' : 
-                   lead.source === 'comment' ? 'Comentário' : 
-                   lead.source === 'newsletter' ? 'Newsletter' : 'Importado']
-        }));
+        return leads;
       }),
 
       importMarketingContacts: protectedProcedure
@@ -584,7 +587,7 @@ export const appRouter = router({
             name: item.name || "N/A",
             email: item.email || "",
             phone: item.phone || null,
-          })).filter(item => item.email);
+          })).filter(item => item.email || item.phone);
 
           if (leadsToInsert.length === 0) return { success: true, count: 0 };
 

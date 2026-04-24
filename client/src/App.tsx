@@ -4,6 +4,7 @@ import { Route, Switch } from "wouter";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { CartProvider } from "@/contexts/CartContext";
+import { Toaster } from "@/components/ui/sonner";
 import Home from "@/pages/Home";
 import Products from "@/pages/Products";
 import ProductDetail from "@/pages/ProductDetail";
@@ -119,6 +120,7 @@ function App() {
           <ErrorBoundary>
             <Router />
             <AIChatAssistant />
+            <Toaster position="top-right" richColors />
           </ErrorBoundary>
         </TooltipProvider>
       </CartProvider>

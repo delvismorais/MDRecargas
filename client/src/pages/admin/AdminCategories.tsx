@@ -19,6 +19,7 @@ export default function AdminCategories() {
     description: "",
     imageUrl: "",
     isActive: 1,
+    showOnHome: 1,
   });
   const [uploading, setUploading] = useState(false);
 
@@ -95,6 +96,7 @@ export default function AdminCategories() {
       description: category.description || "",
       imageUrl: category.imageUrl || "",
       isActive: category.isActive,
+      showOnHome: category.showOnHome ?? 1,
     });
     setIsDialogOpen(true);
   };
@@ -131,6 +133,7 @@ export default function AdminCategories() {
       description: "",
       imageUrl: "",
       isActive: 1,
+      showOnHome: 1,
     });
     setEditingCategory(null);
   };
@@ -204,17 +207,35 @@ export default function AdminCategories() {
                   />
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id="isActive"
-                    checked={formData.isActive === 1}
-                    onChange={(e) => setFormData({ ...formData, isActive: e.target.checked ? 1 : 0 })}
-                    className="rounded"
-                  />
-                  <Label htmlFor="isActive" className="cursor-pointer">
-                    Exibir no site
-                  </Label>
+                <div className="flex flex-col gap-4 p-3 border rounded-lg bg-muted/30">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="isActive"
+                      checked={formData.isActive === 1}
+                      onChange={(e) => setFormData({ ...formData, isActive: e.target.checked ? 1 : 0 })}
+                      className="rounded"
+                    />
+                    <Label htmlFor="isActive" className="cursor-pointer font-medium">
+                      Ativar Categoria (Exibir no site)
+                    </Label>
+                  </div>
+                  
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="showOnHome"
+                      checked={formData.showOnHome === 1}
+                      onChange={(e) => setFormData({ ...formData, showOnHome: e.target.checked ? 1 : 0 })}
+                      className="rounded"
+                    />
+                    <Label htmlFor="showOnHome" className="cursor-pointer font-medium">
+                      Exibir na Página Inicial
+                    </Label>
+                  </div>
+                  <p className="text-xs text-muted-foreground ml-6">
+                    Se desmarcado, a categoria ainda funcionará nos produtos, mas não aparecerá na lista da home.
+                  </p>
                 </div>
 
                 <div className="flex gap-2 justify-end">
@@ -250,13 +271,22 @@ export default function AdminCategories() {
                 <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{category.description}</p>
               )}
               <p className="text-sm text-muted-foreground mt-2">Slug: {category.slug}</p>
-              <p className="text-sm mt-2">
-                Status: {category.isActive ? (
-                  <span className="text-green-600">Ativa</span>
-                ) : (
-                  <span className="text-red-600">Inativa</span>
-                )}
-              </p>
+              <div className="space-y-1 mt-2">
+                <p className="text-sm">
+                  Status: {category.isActive ? (
+                    <span className="text-green-600 font-medium">Ativa</span>
+                  ) : (
+                    <span className="text-red-600 font-medium">Inativa</span>
+                  )}
+                </p>
+                <p className="text-sm">
+                  Página Inicial: {category.showOnHome !== 0 ? (
+                    <span className="text-blue-600 font-medium">Visível</span>
+                  ) : (
+                    <span className="text-orange-600 font-medium">Oculta</span>
+                  )}
+                </p>
+              </div>
               <div className="flex flex-col gap-2 mt-4">
                 <Button
                   size="sm"
