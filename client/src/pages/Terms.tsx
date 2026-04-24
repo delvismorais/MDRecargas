@@ -26,7 +26,7 @@ export default function Terms() {
               <section>
                 <h2 className="text-xl sm:text-2xl font-semibold mb-3 sm:mb-4">1. Aceitação dos Termos</h2>
                 <p className="leading-relaxed">
-                  Ao acessar e usar o site da Morásio Digital (www.morasiodigital.com), você concorda em estar 
+                  Ao acessar e usar o site da MD Recargas ( https://.recargas.morasio.shop ), você concorda em estar 
                   vinculado por estes Termos de Serviço. Se você não concorda com qualquer parte destes termos, 
                   não use nosso Site.
                 </p>
@@ -35,7 +35,7 @@ export default function Terms() {
               <section>
                 <h2 className="text-xl sm:text-2xl font-semibold mb-3 sm:mb-4">2. Descrição do Serviço</h2>
                 <p className="leading-relaxed">
-                  A Morásio Digital fornece uma plataforma para compra e recarga de saldo em jogos eletrônicos. 
+                  A MD Recargas fornece uma plataforma para compra e recarga de saldo em jogos eletrônicos. 
                   Nossos serviços incluem a venda de diamantes, moedas e outros itens de jogos populares como 
                   Free Fire, Delta Force, Black Clover e outros.
                 </p>
@@ -75,7 +75,7 @@ export default function Terms() {
                 <ul className="space-y-2 ml-4 sm:ml-6">
                   <li>Não garantimos entrega instantânea</li>
                   <li>Atrasos podem ocorrer devido a fatores fora de nosso controle</li>
-                  <li>Você será notificado sobre o status de seu pedido via email e WhatsApp</li>
+                  <li>Você será notificado sobre o status de seu pedido via email, sms e WhatsApp</li>
                 </ul>
               </section>
 
@@ -105,7 +105,7 @@ export default function Terms() {
                 <h2 className="text-xl sm:text-2xl font-semibold mb-3 sm:mb-4">8. Propriedade Intelectual</h2>
                 <p className="leading-relaxed">
                   Todo o conteúdo do Site, incluindo textos, gráficos, logos e imagens, é propriedade da 
-                  Morásio Digital ou de seus fornecedores de conteúdo e é protegido por leis de direitos autorais.
+                  MD Recargas ou de seus fornecedores de conteúdo e é protegido por leis de direitos autorais.
                 </p>
               </section>
 
@@ -141,7 +141,7 @@ export default function Terms() {
                 </p>
                 <ul className="space-y-2 ml-4 sm:ml-6">
                   <li>Email: morasiodigital@gmail.com</li>
-                  <li>Email: suporte@recargajogoangola.shop</li>
+                  <li>Email: mdrecargas@morasio.shop</li>
                   <li>WhatsApp: +244 973 929 712</li>
                 </ul>
               </section>
