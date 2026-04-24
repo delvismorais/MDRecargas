@@ -120,50 +120,58 @@ export default function Footer() {
 
         {/* Social Media */}
         <div className="mt-8 pt-8 border-t">
-          <div className="flex justify-center gap-6 mb-8">
+          <div className="flex flex-wrap justify-center gap-4 md:gap-6 mb-8">
             {socialLinks.facebook && (
               <a
-                href={socialLinks.facebook}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-primary transition-colors"
-                title="Facebook"
-              >
-                {socialIcons.facebook}
+               href={socialLinks.facebook}
+               target="_blank"
+               rel="noopener noreferrer"
+               className="p-3 rounded-xl bg-background/50 backdrop-blur-md border border-border 
+               text-muted-foreground hover:text-primary hover:scale-110 
+               transition-all duration-300 shadow-md hover:shadow-primary/30"
+               title="Facebook"
+            >
+               {socialIcons.facebook}
               </a>
             )}
             {socialLinks.instagram && (
               <a
-                href={socialLinks.instagram}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-primary transition-colors"
-                title="Instagram"
-              >
-                {socialIcons.instagram}
-              </a>
+  href={socialLinks.instagram}
+  target="_blank"
+  rel="noopener noreferrer"
+  className="p-3 rounded-xl bg-background/50 backdrop-blur-md border border-border 
+             text-muted-foreground hover:text-primary hover:scale-110 
+             transition-all duration-300 shadow-md hover:shadow-primary/30"
+  title="Instagram"
+>
+  {socialIcons.instagram}
+</a>
             )}
             {socialLinks["twitter"] && (
               <a
-                href={socialLinks["twitter"]}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-primary transition-colors"
-                title="Twitter"
-              >
-                {socialIcons.twitter}
-              </a>
+  href={socialLinks.twitter}
+  target="_blank"
+  rel="noopener noreferrer"
+  className="p-3 rounded-xl bg-background/50 backdrop-blur-md border border-border 
+             text-muted-foreground hover:text-primary hover:scale-110 
+             transition-all duration-300 shadow-md hover:shadow-primary/30"
+  title="Twitter"
+>
+  {socialIcons.twitter}
+</a>
             )}
             {socialLinks["youtube"] && (
               <a
-                href={socialLinks["youtube"]}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-primary transition-colors"
-                title="YouTube"
-              >
-                {socialIcons.youtube}
-              </a>
+  href={socialLinks.youtube}
+  target="_blank"
+  rel="noopener noreferrer"
+  className="p-3 rounded-xl bg-background/50 backdrop-blur-md border border-border 
+             text-muted-foreground hover:text-primary hover:scale-110 
+             transition-all duration-300 shadow-md hover:shadow-primary/30"
+  title="YouTube"
+>
+  {socialIcons.youtube}
+</a>
             )}
           </div>
           <div className="text-center text-sm text-muted-foreground">
