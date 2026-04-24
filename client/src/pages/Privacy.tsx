@@ -2,12 +2,13 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { useEffect } from "react";
 import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
+import { motion } from "framer-motion";
 
 export default function Privacy() {
   useEffect(() => {
     setSEOTags({
       title: 'Política de Privacidade | Morásio Digital',
-      description: 'Leia nossa política de privacidade para entender como protegemos seus dados pessoais.',
+      description: 'Protegemos seus dados com segurança máxima.',
       image: DEFAULT_SEO_CONFIG.image,
       url: window.location.href,
       type: 'website',
@@ -15,78 +16,107 @@ export default function Privacy() {
     });
   }, []);
 
+  const container = {
+    hidden: {},
+    show: {
+      transition: {
+        staggerChildren: 0.12,
+      },
+    },
+  };
+
+  const item = {
+    hidden: { opacity: 0, y: 40 },
+    show: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: 0.5, ease: "easeOut" },
+    },
+  };
+
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-b from-background to-muted/40">
+    <div className="min-h-screen flex flex-col bg-[#0a0a0f] text-white overflow-hidden">
       <Header />
 
-      <main className="flex-1 py-12 px-4">
+      {/* BACKGROUND EFFECT */}
+      <div className="absolute inset-0 -z-10">
+        <div className="w-full h-full bg-[radial-gradient(circle_at_top,rgba(0,255,255,0.1),transparent_70%)]" />
+      </div>
+
+      <main className="flex-1 py-14 px-4">
         <div className="max-w-5xl mx-auto">
 
           {/* HEADER */}
-          <div className="mb-10 text-center">
-            <h1 className="text-4xl sm:text-5xl font-extrabold mb-3 bg-gradient-to-r from-primary to-purple-500 bg-clip-text text-transparent">
-              Política de Privacidade
+          <motion.div
+            initial={{ opacity: 0, y: -40 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="mb-12 text-center"
+          >
+            <h1 className="text-4xl sm:text-6xl font-extrabold mb-4 bg-gradient-to-r from-cyan-400 via-purple-500 to-pink-500 bg-clip-text text-transparent drop-shadow-[0_0_20px_rgba(0,255,255,0.5)]">
+              🔒 Política de Privacidade
             </h1>
-            <p className="text-muted-foreground max-w-2xl mx-auto">
-              Transparência total sobre como protegemos seus dados e garantimos sua segurança.
+            <p className="text-gray-400 max-w-2xl mx-auto text-lg">
+              Seus dados estão protegidos com tecnologia de alto nível.
             </p>
-          </div>
+          </motion.div>
 
-          {/* CARD PRINCIPAL */}
-          <div className="bg-white/70 dark:bg-white/5 backdrop-blur-xl border border-white/10 shadow-2xl rounded-2xl p-6 sm:p-10 space-y-8">
-
-            {/* BLOCO */}
+          {/* CARD */}
+          <motion.div
+            variants={container}
+            initial="hidden"
+            animate="show"
+            className="relative bg-white/5 backdrop-blur-xl border border-cyan-500/10 shadow-[0_0_40px_rgba(0,255,255,0.08)] rounded-2xl p-6 sm:p-10 space-y-8"
+          >
             {[
               {
                 title: "1. Introdução",
-                content: `A MD Recargas opera através do site https://recargas.morasio.shop. 
-                Esta página explica como coletamos, usamos e protegemos seus dados.`
+                content: "Operamos através do site recargas.morasio.shop. Garantimos transparência total no uso dos seus dados."
               },
               {
-                title: "2. Informações que Coletamos",
+                title: "2. Dados Coletados",
                 list: [
                   "Nome, email e telefone",
                   "ID do jogo e nickname",
-                  "Histórico de pedidos e pagamentos",
+                  "Histórico de pedidos",
                   "Dados técnicos (IP, navegador)",
-                  "Cookies e preferências"
+                  "Cookies"
                 ]
               },
               {
-                title: "3. Como Usamos Seus Dados",
+                title: "3. Uso dos Dados",
                 list: [
-                  "Processar pedidos",
-                  "Atualizar status",
-                  "Melhorar experiência",
-                  "Enviar promoções",
-                  "Prevenir fraudes"
+                  "Processamento de pedidos",
+                  "Atualização de status",
+                  "Melhoria da experiência",
+                  "Promoções",
+                  "Segurança e antifraude"
                 ]
               },
               {
                 title: "4. Compartilhamento",
                 list: [
-                  "Prestadores de serviço",
-                  "Exigência legal",
-                  "Com consentimento"
+                  "Serviços parceiros",
+                  "Obrigação legal",
+                  "Consentimento do usuário"
                 ]
               },
               {
                 title: "5. Segurança",
-                content: `Aplicamos medidas de segurança modernas para proteger seus dados.
-                Porém, nenhum sistema é 100% inviolável.`
+                content: "Utilizamos práticas avançadas de proteção de dados, embora nenhum sistema seja 100% invulnerável."
               },
               {
                 title: "6. Seus Direitos",
                 list: [
-                  "Acessar dados",
-                  "Corrigir informações",
-                  "Solicitar exclusão",
-                  "Cancelar marketing"
+                  "Acesso aos dados",
+                  "Correção",
+                  "Exclusão",
+                  "Opt-out de marketing"
                 ]
               },
               {
                 title: "7. Retenção",
-                content: `Mantemos seus dados apenas pelo tempo necessário para operar nossos serviços.`
+                content: "Mantemos dados apenas pelo tempo necessário."
               },
               {
                 title: "8. Contato",
@@ -98,39 +128,49 @@ export default function Privacy() {
               },
               {
                 title: "9. Alterações",
-                content: `Podemos atualizar esta política periodicamente.`
+                content: "A política pode ser atualizada a qualquer momento."
               }
-            ].map((item, index) => (
-              <section key={index} className="border-b last:border-none pb-6">
-                <h2 className="text-xl sm:text-2xl font-semibold mb-3 text-primary">
-                  {item.title}
+            ].map((itemData, index) => (
+              <motion.section
+                key={index}
+                variants={item}
+                whileHover={{ scale: 1.02 }}
+                className="relative border border-white/5 hover:border-cyan-400/40 transition rounded-xl p-5 bg-white/5 hover:bg-white/10"
+              >
+                {/* GLOW EFFECT */}
+                <div className="absolute inset-0 rounded-xl opacity-0 hover:opacity-100 transition bg-gradient-to-r from-cyan-500/10 to-purple-500/10 blur-xl" />
+
+                <h2 className="text-xl sm:text-2xl font-bold mb-3 text-cyan-400">
+                  {itemData.title}
                 </h2>
 
-                {item.content && (
-                  <p className="text-muted-foreground leading-relaxed">
-                    {item.content}
+                {itemData.content && (
+                  <p className="text-gray-300 leading-relaxed">
+                    {itemData.content}
                   </p>
                 )}
 
-                {item.list && (
-                  <ul className="space-y-2 text-muted-foreground">
-                    {item.list.map((li, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <span className="text-primary">✔</span>
+                {itemData.list && (
+                  <ul className="space-y-2 text-gray-300">
+                    {itemData.list.map((li, i) => (
+                      <li key={i} className="flex items-center gap-2">
+                        <span className="text-cyan-400">▶</span>
                         {li}
                       </li>
                     ))}
                   </ul>
                 )}
-              </section>
+              </motion.section>
             ))}
 
             {/* FOOTER */}
-            <div className="pt-6 border-t text-center text-sm text-muted-foreground">
+            <motion.div
+              variants={item}
+              className="pt-6 border-t border-white/10 text-center text-sm text-gray-500"
+            >
               Última atualização: {new Date().toLocaleDateString('pt-BR')}
-            </div>
-
-          </div>
+            </motion.div>
+          </motion.div>
         </div>
       </main>
 
