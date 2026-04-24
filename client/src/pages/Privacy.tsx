@@ -26,7 +26,7 @@ export default function Privacy() {
               <section>
                 <h2 className="text-xl sm:text-2xl font-semibold mb-3 sm:mb-4">1. Introdução</h2>
                 <p className="leading-relaxed">
-                  A Morásio Digital ("nós", "nosso" ou "nos") opera o site www.morasiodigital.com (o "Site"). 
+                  A MD Recargas opera com o site https://.recargas.morasio.shop . 
                   Esta página informa você sobre nossas políticas de coleta, uso e divulgação de dados pessoais 
                   quando você usa nosso Site e as escolhas que você tem associadas a esses dados.
                 </p>
@@ -104,7 +104,7 @@ export default function Privacy() {
                 </p>
                 <ul className="space-y-2 ml-4 sm:ml-6">
                   <li>Email: morasiodigital@gmail.com</li>
-                  <li>Email: suporte@recargajogoangola.shop</li>
+                  <li>Email: mdrecargas@morasio.shop</li>
                   <li>WhatsApp: +244 973 929 712</li>
                 </ul>
               </section>
