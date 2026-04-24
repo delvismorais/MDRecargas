@@ -20,7 +20,14 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* About */}
           <div>
-            <h3 className="font-bold text-lg mb-4">{APP_TITLE}</h3>
+            <div className="mb-4 flex items-center">
+  <img
+    src="https://i.postimg.cc/br7rzzVH/MD-Recargas.png"
+    alt="MD Recargas Logo"
+    className="h-10 sm:h-12 md:h-14 w-auto object-contain"
+    loading="lazy"
+  />
+</div>
             <p className="text-sm text-muted-foreground">
               A melhor plataforma de recarga de jogos em Angola. Rápido, seguro e confiável.
             </p>
