@@ -199,7 +199,7 @@ export default function Header() {
                 Produtos
               </Link>
               <Link href="/acompanhar-pedido" className="text-sm font-medium hover:text-primary transition-colors">
-                Acompanhar Pedido
+                Acompanhar
               </Link>
               <Link href="/contato" className="text-sm font-medium hover:text-primary transition-colors">
                 Contato
