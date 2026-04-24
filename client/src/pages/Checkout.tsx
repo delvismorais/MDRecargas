@@ -185,6 +185,32 @@ export default function Checkout() {
       return;
     }
 
+    // NOVA LÓGICA: Se o ID já estiver nos salvos, não precisa verificar na API
+    const savedId = savedFFIdsQuery.data?.find(s => s.playerId === uid.trim());
+    if (savedId) {
+      toast.success(`ID encontrado no histórico! Nickname: ${savedId.playerNickname}`);
+      
+      if (cartItemId !== undefined) {
+        setGameDataByCartItem(prev => ({
+          ...prev,
+          [cartItemId]: { playerId: uid.trim(), playerNickname: savedId.playerNickname }
+        }));
+        setFfVerified(prev => ({ ...prev, [cartItemId]: true }));
+      } else {
+        setFfSharedNickname(savedId.playerNickname);
+        setFfSharedVerified(true);
+        const updated = { ...gameDataByCartItem };
+        ffDigitalItems.forEach(item => {
+          updated[item.cartItemId] = { playerId: uid.trim(), playerNickname: savedId.playerNickname };
+        });
+        setGameDataByCartItem(updated);
+        const verifiedMap = { ...ffVerified };
+        ffDigitalItems.forEach(item => { verifiedMap[item.cartItemId] = true; });
+        setFfVerified(verifiedMap);
+      }
+      return;
+    }
+
     if (cartItemId !== undefined) {
       setFfVerifying(prev => ({ ...prev, [cartItemId]: true }));
     } else {
@@ -380,9 +406,9 @@ export default function Checkout() {
       sessionStorage.removeItem('checkoutGameData');
       clearCart();
 
-      // Redirecionar para a página de sucesso com o número do pedido e flag para abrir WhatsApp
-      // Usamos window.location.href para garantir um redirecionamento limpo e evitar bloqueios
-      window.location.href = `/sucesso?orderNumber=${result.orderNumber}&openWhatsApp=true&msg=${encodeURIComponent(message)}`;
+      // Redirecionar para a página de sucesso com o número do pedido e nome do cliente
+      // Não abre mais o WhatsApp automaticamente, deixa o usuário clicar no botão na página de sucesso
+      window.location.href = `/sucesso?orderNumber=${result.orderNumber}&customerName=${encodeURIComponent(formData.customerName)}&msg=${encodeURIComponent(message)}`;
 
       toast.success("Pedido criado com sucesso!");
     } catch (error: any) {

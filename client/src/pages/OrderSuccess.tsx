@@ -12,7 +12,7 @@ export default function OrderSuccess() {
   // Extrair parâmetros da URL
   const searchParams = new URLSearchParams(window.location.search);
   const orderNumber = searchParams.get("orderNumber");
-  const openWhatsApp = searchParams.get("openWhatsApp") === "true";
+  const customerName = searchParams.get("customerName");
   const msg = searchParams.get("msg");
 
   useEffect(() => {
@@ -20,17 +20,7 @@ export default function OrderSuccess() {
       setLocation("/");
       return;
     }
-
-    // Se solicitado, redirecionar para o WhatsApp
-    if (openWhatsApp && msg) {
-      const whatsappUrl = getWhatsAppLink(decodeURIComponent(msg));
-      // Usar um pequeno delay para garantir que a página carregou
-      const timer = setTimeout(() => {
-        window.location.href = whatsappUrl;
-      }, 1000);
-      return () => clearTimeout(timer);
-    }
-  }, [orderNumber, openWhatsApp, msg, setLocation]);
+  }, [orderNumber, setLocation]);
 
   if (!orderNumber) return null;
 
@@ -50,7 +40,7 @@ export default function OrderSuccess() {
             {/* Main Message */}
             <div className="text-center space-y-3">
               <h1 className="text-4xl sm:text-5xl font-bold text-green-600 dark:text-green-400">
-                Parabéns! 🎉
+                Parabéns{customerName ? `, ${customerName}` : ""}! 🎉
               </h1>
               <p className="text-xl sm:text-2xl text-foreground font-semibold">
                 Seu pedido foi criado com sucesso!
@@ -129,7 +119,7 @@ export default function OrderSuccess() {
                   size="lg"
                 >
                   <MessageCircle className="h-5 w-5" />
-                  Enviar Pedido no WhatsApp
+                  Continuar no WhatsApp
                 </Button>
               )}
               <div className="flex flex-col sm:flex-row gap-3">

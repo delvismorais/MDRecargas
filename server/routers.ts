@@ -551,45 +551,19 @@ export const appRouter = router({
 
       getMarketingData: protectedProcedure.query(async ({ ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-        const { getAllUsers, getAllBlogComments, getAllNewsletterSubscribers, getAllOrders, getAllManualLeads } = await import("./db");
+        const { getAllLeads } = await import("./db_marketing");
+        const leads = await getAllLeads();
         
-        const [users, comments, subscribers, orders, manualContacts] = await Promise.all([
-          getAllUsers(),
-          getAllBlogComments(),
-          getAllNewsletterSubscribers(),
-          getAllOrders(),
-          getAllManualLeads(),
-        ]);
-
-        const marketingData = new Map<string, { name: string; email: string; phone: string; source: string[] }>();
-
-        const addData = (email: string | null, phone: string | null, name: string | null, source: string) => {
-          if (!email && !phone) return;
-          // Usar email como chave primária se disponível, senão telefone
-          const key = (email || phone || "").toLowerCase();
-          const existing = marketingData.get(key);
-          if (existing) {
-            if (!existing.name && name) existing.name = name;
-            if (!existing.email && email) existing.email = email;
-            if (!existing.phone && phone) existing.phone = phone;
-            if (!existing.source.includes(source)) existing.source.push(source);
-          } else {
-            marketingData.set(key, {
-              name: name || "",
-              email: email || "",
-              phone: phone || "",
-              source: [source],
-            });
-          }
-        };
-
-        users.forEach(u => addData(u.email, u.phone, `${u.firstName || ""} ${u.lastName || ""}`.trim() || u.name, "Usuário"));
-        comments.forEach(c => addData(c.authorEmail, null, c.authorName, "Comentário"));
-        subscribers.forEach(s => addData(s.email, null, s.name, "Newsletter"));
-        orders.forEach(o => addData(o.customerEmail, o.customerPhone, o.customerName, "Pedido"));
-        manualContacts.forEach(m => addData(m.email, m.phone, m.name, m.source || "Importado"));
-
-        return Array.from(marketingData.values());
+        // Mapear para o formato que o frontend atual espera
+        return leads.map(lead => ({
+          name: lead.name,
+          email: lead.email,
+          phone: lead.phone || "",
+          source: [lead.source === 'user' ? 'Usuário' : 
+                   lead.source === 'order' ? 'Pedido' : 
+                   lead.source === 'comment' ? 'Comentário' : 
+                   lead.source === 'newsletter' ? 'Newsletter' : 'Importado']
+        }));
       }),
 
       importMarketingContacts: protectedProcedure
@@ -601,9 +575,21 @@ export const appRouter = router({
         })))
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-          const { bulkCreateManualLeads } = await import("./db");
-          await bulkCreateManualLeads(input);
-          return { success: true };
+          const { getDb } = await import("./db");
+          const { manualLeads } = await import("../drizzle/schema");
+          const db = await getDb();
+          if (!db) throw new Error("Database not available");
+          
+          const leadsToInsert = input.map(item => ({
+            name: item.name || "N/A",
+            email: item.email || "",
+            phone: item.phone || null,
+          })).filter(item => item.email);
+
+          if (leadsToInsert.length === 0) return { success: true, count: 0 };
+
+          await db.insert(manualLeads).values(leadsToInsert);
+          return { success: true, count: leadsToInsert.length };
         }),
     }),
     // Products management
