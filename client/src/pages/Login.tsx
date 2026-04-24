@@ -62,7 +62,7 @@ export default function Login() {
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-2">
           <CardTitle className="text-2xl">Entrar</CardTitle>
-          <CardDescription>Faça login com seu email e senha ou use uma rede social</CardDescription>
+          <CardDescription>Faça login com seu email e senha ou use sua conta da Google</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
