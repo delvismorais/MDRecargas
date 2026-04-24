@@ -15,7 +15,7 @@ export default function Trending() {
 
   useEffect(() => {
     setSEOTags({
-      title: 'Em Alta | Blog Morásio Digital',
+      title: 'Em Alta | Blog MD Recargas',
       description: 'Confira os posts mais populares do blog da Morásio Digital. Descubra o que está em alta entre os gamers.',
       image: DEFAULT_SEO_CONFIG.image,
       url: window.location.href,
