@@ -1,15 +1,25 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, Save } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import AdminLayout from "@/pages/admin/AdminLayout";
 
-export default function SocialLinks() {
+import {
+  Loader2,
+  Eye,
+  EyeOff,
+  Save,
+  Plus,
+  Trash2,
+} from "lucide-react";
+
+export default function AdminSocialLinks() {
   const utils = trpc.useUtils();
 
-  const socialLinksQuery = trpc.socialLinks.getAll.useQuery();
+  const { data = [], isLoading } = trpc.socialLinks.getAll.useQuery();
 
   const create = trpc.socialLinks.create.useMutation({
     onSuccess: () => {
@@ -25,51 +35,77 @@ export default function SocialLinks() {
     },
   });
 
+  const remove = trpc.socialLinks.delete.useMutation({
+    onSuccess: () => {
+      utils.socialLinks.getAll.invalidate();
+      toast.success("Removido!");
+    },
+  });
+
   const [form, setForm] = useState({
     platform: "",
     url: "",
   });
 
+  const [editingId, setEditingId] = useState<number | null>(null);
+
+  /* ===================== SAVE ===================== */
   const handleSave = async () => {
     if (!form.platform || !form.url) {
-      toast.error("Preencha todos os campos");
+      toast.error("Preenche todos os campos");
       return;
     }
 
-    const exists = socialLinksQuery.data?.find(
+    const exists = data.find(
       (i: any) => i.platform === form.platform.toLowerCase()
     );
 
     if (exists) {
       await update.mutateAsync({
         id: exists.id,
-        ...form,
         platform: form.platform.toLowerCase(),
+        url: form.url,
+        order: exists.order,
       });
     } else {
       await create.mutateAsync({
-        ...form,
         platform: form.platform.toLowerCase(),
+        url: form.url,
+        order: data.length,
       });
     }
 
     setForm({ platform: "", url: "" });
+    setEditingId(null);
+  };
+
+  /* ===================== EDIT ===================== */
+  const handleEdit = (item: any) => {
+    setForm({
+      platform: item.platform,
+      url: item.url,
+    });
+    setEditingId(item.id);
   };
 
   return (
-    <div className="space-y-6">
+    <AdminLayout>
 
-      <h1 className="text-2xl font-bold">Redes Sociais</h1>
+      <div className="space-y-6">
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Adicionar / Atualizar</CardTitle>
-        </CardHeader>
+        {/* HEADER */}
+        <div>
+          <h1 className="text-3xl font-bold">Redes Sociais</h1>
+          <p className="text-gray-400">
+            Gerencia os links que aparecem no footer do site
+          </p>
+        </div>
 
-        <CardContent className="space-y-4">
+        {/* FORM */}
+        <Card className="p-5 space-y-3">
 
           <Input
-            placeholder="Ex: facebook"
+            placeholder="plataforma (facebook, instagram, tiktok...)"
             value={form.platform}
             onChange={(e) =>
               setForm({ ...form, platform: e.target.value })
@@ -84,35 +120,88 @@ export default function SocialLinks() {
             }
           />
 
-          <Button onClick={handleSave} className="gap-2">
-            <Save className="h-4 w-4" />
-            Guardar
-          </Button>
+          <div className="flex gap-2">
+            <Button onClick={handleSave} className="gap-2">
+              <Save className="h-4 w-4" />
+              Guardar
+            </Button>
 
-        </CardContent>
-      </Card>
+            {editingId && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setForm({ platform: "", url: "" });
+                  setEditingId(null);
+                }}
+              >
+                Cancelar
+              </Button>
+            )}
+          </div>
 
-      {/* LISTA */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Atuais</CardTitle>
-        </CardHeader>
+        </Card>
 
-        <CardContent className="space-y-2">
+        {/* LISTA */}
+        <Card className="p-5">
 
-          {socialLinksQuery.data?.map((item: any) => (
-            <div
-              key={item.id}
-              className="flex justify-between border p-3 rounded"
-            >
-              <span>{item.platform}</span>
-              <span className="text-sm text-gray-400">{item.url}</span>
+          <h2 className="font-bold mb-4">Redes Cadastradas</h2>
+
+          {isLoading ? (
+            <Loader2 className="animate-spin" />
+          ) : data.length === 0 ? (
+            <p className="text-gray-400">
+              Nenhuma rede social cadastrada
+            </p>
+          ) : (
+            <div className="space-y-2">
+
+              {data
+                .sort((a: any, b: any) => a.order - b.order)
+                .map((item: any) => (
+                  <div
+                    key={item.id}
+                    className="flex justify-between items-center border p-3 rounded"
+                  >
+
+                    <div>
+                      <p className="font-semibold capitalize">
+                        {item.platform}
+                      </p>
+                      <p className="text-xs text-gray-400">
+                        {item.url}
+                      </p>
+                    </div>
+
+                    <div className="flex gap-2">
+
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleEdit(item)}
+                      >
+                        Editar
+                      </Button>
+
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => remove.mutate(item.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+
+                    </div>
+
+                  </div>
+                ))}
+
             </div>
-          ))}
+          )}
 
-        </CardContent>
-      </Card>
+        </Card>
 
-    </div>
+      </div>
+
+    </AdminLayout>
   );
 }
