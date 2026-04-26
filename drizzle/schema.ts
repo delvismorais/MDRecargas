@@ -410,11 +410,26 @@ export type InsertSetting = typeof settings.$inferInsert;
  */
 export const manualLeads = mysqlTable("manualLeads", {
   id: int("id").autoincrement().primaryKey(),
-  name: varchar("name", { length: 200 }).notNull(),
-  email: varchar("email", { length: 320 }).notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  email: varchar("email", { length: 255 }),
   phone: varchar("phone", { length: 50 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
+
 export type ManualLead = typeof manualLeads.$inferSelect;
 export type InsertManualLead = typeof manualLeads.$inferInsert;
+
+/**
+ * Social Links table for footer configuration
+ */
+export const socialLinks = mysqlTable("socialLinks", {
+  id: int("id").autoincrement().primaryKey(),
+  platform: varchar("platform", { length: 50 }).notNull().unique(),
+  url: text("url").notNull(),
+  order: int("order").default(0).notNull(),
+  isActive: int("isActive").default(1).notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type SocialLink = typeof socialLinks.$inferSelect;
+export type InsertSocialLink = typeof socialLinks.$inferInsert;

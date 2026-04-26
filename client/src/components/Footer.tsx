@@ -4,14 +4,15 @@ import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 
 export default function Footer() {
-  const socialLinksQuery = trpc.settings.getSocialLinks.useQuery();
-  const socialLinks = (socialLinksQuery.data || {}) as Record<string, string | undefined>;
+  const socialLinksQuery = trpc.socialLinks.getAll.useQuery();
+  const socialLinksData = socialLinksQuery.data || [];
 
   const socialIcons: Record<string, React.ReactNode> = {
     facebook: <Facebook className="h-5 w-5" />,
     instagram: <Instagram className="h-5 w-5" />,
     twitter: <Twitter className="h-5 w-5" />,
     youtube: <Youtube className="h-5 w-5" />,
+    tiktok: <MessageCircle className="h-5 w-5" />, // Fallback icon for tiktok
   };
 
   return (
@@ -121,58 +122,20 @@ export default function Footer() {
         {/* Social Media */}
         <div className="mt-8 pt-8 border-t">
           <div className="flex flex-wrap justify-center gap-4 md:gap-6 mb-8">
-            {socialLinks.facebook && (
+            {socialLinksData.map((link: any) => (
               <a
-               href={socialLinks.facebook}
-               target="_blank"
-               rel="noopener noreferrer"
-               className="p-3 rounded-xl bg-background/50 backdrop-blur-md border border-border 
-               text-muted-foreground hover:text-primary hover:scale-110 
-               transition-all duration-300 shadow-md hover:shadow-primary/30"
-               title="Facebook"
-            >
-               {socialIcons.facebook}
+                key={link.id}
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-3 rounded-xl bg-background/50 backdrop-blur-md border border-border 
+                text-muted-foreground hover:text-primary hover:scale-110 
+                transition-all duration-300 shadow-md hover:shadow-primary/30"
+                title={link.platform.charAt(0).toUpperCase() + link.platform.slice(1)}
+              >
+                {socialIcons[link.platform.toLowerCase()] || <MessageCircle className="h-5 w-5" />}
               </a>
-            )}
-            {socialLinks.instagram && (
-              <a
-  href={socialLinks.instagram}
-  target="_blank"
-  rel="noopener noreferrer"
-  className="p-3 rounded-xl bg-background/50 backdrop-blur-md border border-border 
-             text-muted-foreground hover:text-primary hover:scale-110 
-             transition-all duration-300 shadow-md hover:shadow-primary/30"
-  title="Instagram"
->
-  {socialIcons.instagram}
-</a>
-            )}
-            {socialLinks["twitter"] && (
-              <a
-  href={socialLinks.twitter}
-  target="_blank"
-  rel="noopener noreferrer"
-  className="p-3 rounded-xl bg-background/50 backdrop-blur-md border border-border 
-             text-muted-foreground hover:text-primary hover:scale-110 
-             transition-all duration-300 shadow-md hover:shadow-primary/30"
-  title="Twitter"
->
-  {socialIcons.twitter}
-</a>
-            )}
-            {socialLinks["youtube"] && (
-              <a
-  href={socialLinks.youtube}
-  target="_blank"
-  rel="noopener noreferrer"
-  className="p-3 rounded-xl bg-background/50 backdrop-blur-md border border-border 
-             text-muted-foreground hover:text-primary hover:scale-110 
-             transition-all duration-300 shadow-md hover:shadow-primary/30"
-  title="YouTube"
->
-  {socialIcons.youtube}
-</a>
-            )}
+            ))}
           </div>
           <div className="text-center text-sm text-muted-foreground">
             <p>&copy; {new Date().getFullYear()} {APP_TITLE}. Todos os direitos reservados.</p>

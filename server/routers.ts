@@ -1430,6 +1430,64 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
       }),
    }),
 
+  // Social Links management
+  socialLinks: router({
+    getAll: publicProcedure.query(async () => {
+      const { getDb } = await import("./db");
+      const { socialLinks } = await import("../drizzle/schema");
+      const { asc } = await import("drizzle-orm");
+      const db = await getDb();
+      if (!db) return [];
+      return db.select().from(socialLinks).orderBy(asc(socialLinks.order));
+    }),
+
+    create: protectedProcedure
+      .input(z.object({
+        platform: z.string(),
+        url: z.string().url(),
+        order: z.number().default(0),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+        const { getDb } = await import("./db");
+        const { socialLinks } = await import("../drizzle/schema");
+        const db = await getDb();
+        if (!db) throw new Error("Database not available");
+        return db.insert(socialLinks).values(input);
+      }),
+
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        platform: z.string().optional(),
+        url: z.string().url().optional(),
+        order: z.number().optional(),
+        isActive: z.number().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+        const { getDb } = await import("./db");
+        const { socialLinks } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
+        const db = await getDb();
+        if (!db) throw new Error("Database not available");
+        const { id, ...data } = input;
+        return db.update(socialLinks).set(data).where(eq(socialLinks.id, id));
+      }),
+
+    delete: protectedProcedure
+      .input(z.number())
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+        const { getDb } = await import("./db");
+        const { socialLinks } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
+        const db = await getDb();
+        if (!db) throw new Error("Database not available");
+        return db.delete(socialLinks).where(eq(socialLinks.id, input));
+      }),
+  }),
+
   // Public banners and popups
   banners: router({
     list: publicProcedure.query(async () => {
