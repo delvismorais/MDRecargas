@@ -1453,13 +1453,26 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
         const { socialLinks } = await import("../drizzle/schema");
         const db = await getDb();
         if (!db) throw new Error("Database not available");
-    try {
-      return await db.insert(socialLinks).values(input);
-    } catch (error: any) {
-      console.error("[SocialLinks] Create error:", error);
-      throw new Error(error.message || "Erro ao criar rede social");
-    }
-  }),
+        
+        try {
+          // Usando onDuplicateKeyUpdate para agir como um Upsert baseado na plataforma (que é UNIQUE)
+          return await db.insert(socialLinks)
+            .values({
+              platform: input.platform.toLowerCase(),
+              url: input.url,
+              order: input.order,
+            })
+            .onDuplicateKeyUpdate({
+              set: {
+                url: input.url,
+                order: input.order,
+              }
+            });
+        } catch (error: any) {
+          console.error("[SocialLinks] Upsert error:", error);
+          throw new Error("Erro ao salvar rede social no banco de dados. Verifique se a tabela existe.");
+        }
+      }),
 
     update: protectedProcedure
       .input(z.object({
