@@ -1453,8 +1453,13 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
         const { socialLinks } = await import("../drizzle/schema");
         const db = await getDb();
         if (!db) throw new Error("Database not available");
-        return db.insert(socialLinks).values(input);
-      }),
+    try {
+      return await db.insert(socialLinks).values(input);
+    } catch (error: any) {
+      console.error("[SocialLinks] Create error:", error);
+      throw new Error(error.message || "Erro ao criar rede social");
+    }
+  }),
 
     update: protectedProcedure
       .input(z.object({
@@ -1472,8 +1477,13 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
         const db = await getDb();
         if (!db) throw new Error("Database not available");
         const { id, ...data } = input;
-        return db.update(socialLinks).set(data).where(eq(socialLinks.id, id));
-      }),
+    try {
+      return await db.update(socialLinks).set(data).where(eq(socialLinks.id, id));
+    } catch (error: any) {
+      console.error("[SocialLinks] Update error:", error);
+      throw new Error(error.message || "Erro ao atualizar rede social");
+    }
+  }),
 
     delete: protectedProcedure
       .input(z.number())

@@ -56,27 +56,37 @@ export default function AdminSocialLinks() {
       return;
     }
 
-    const exists = data.find(
-      (i: any) => i.platform === form.platform.toLowerCase()
-    );
+    try {
+      if (editingId) {
+        await update.mutateAsync({
+          id: editingId,
+          platform: form.platform.toLowerCase(),
+          url: form.url,
+        });
+      } else {
+        // Verificar se já existe uma plataforma com esse nome antes de criar
+        const exists = data.find(
+          (i: any) => i.platform.toLowerCase() === form.platform.toLowerCase()
+        );
 
-    if (exists) {
-      await update.mutateAsync({
-        id: exists.id,
-        platform: form.platform.toLowerCase(),
-        url: form.url,
-        order: exists.order,
-      });
-    } else {
-      await create.mutateAsync({
-        platform: form.platform.toLowerCase(),
-        url: form.url,
-        order: data.length,
-      });
+        if (exists) {
+          toast.error("Esta plataforma já está cadastrada. Edite-a na lista abaixo.");
+          return;
+        }
+
+        await create.mutateAsync({
+          platform: form.platform.toLowerCase(),
+          url: form.url,
+          order: data.length,
+        });
+      }
+
+      setForm({ platform: "", url: "" });
+      setEditingId(null);
+    } catch (error) {
+      console.error("Erro ao salvar:", error);
+      toast.error("Erro ao salvar rede social");
     }
-
-    setForm({ platform: "", url: "" });
-    setEditingId(null);
   };
 
   /* ===================== EDIT ===================== */
@@ -86,6 +96,8 @@ export default function AdminSocialLinks() {
       url: item.url,
     });
     setEditingId(item.id);
+    // Scroll para o topo para facilitar a edição
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
