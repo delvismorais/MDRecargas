@@ -56,3 +56,27 @@ export async function sendSms(phoneNumber: string, messageBody: string): Promise
     return false;
   }
 }
+
+/**
+ * Envia notificação de SMS para o cliente sobre o status do pedido.
+ * A mensagem é otimizada para ter no máximo 70 caracteres.
+ */
+export async function notifyOrderStatusSms(phoneNumber: string, orderNumber: string, status: "created" | "completed"): Promise<boolean> {
+  let message = "";
+  
+  if (status === "created") {
+    // Ex: Olá, Seu pedido MD12345 foi criado, aguardando pagamento. (61 chars)
+    message = `Ola, Seu pedido ${orderNumber} foi criado, aguardando pagamento.`;
+  } else if (status === "completed") {
+    // Ex: Ola, Seu pedido MD12345 foi concluido com sucesso. Obrigado! (60 chars)
+    message = `Ola, Seu pedido ${orderNumber} foi concluido com sucesso. Obrigado!`;
+  }
+
+  if (!message) return false;
+
+  // Garantir que não exceda 70 caracteres (segurança extra)
+  const finalMessage = message.substring(0, 70);
+  
+  console.log(`[SMS] Sending auto notification for order ${orderNumber} to ${phoneNumber}`);
+  return sendSms(phoneNumber, finalMessage);
+}

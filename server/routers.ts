@@ -409,10 +409,20 @@ export const appRouter = router({
             }
           });
 
-          // Enviar e-mail de confirmação ao cliente
-          const order = await getOrderByNumber(orderNumber);
-          if (order) {
-            const { getOrderWithItems } = await import("./db");
+	          // Enviar e-mail e SMS de confirmação ao cliente
+	          const order = await getOrderByNumber(orderNumber);
+	          if (order) {
+	            const { getOrderWithItems } = await import("./db");
+	            const { notifyOrderStatusSms } = await import("./_core/sms");
+
+	            // Notificação SMS Automática (Criação)
+	            if (order.customerPhone) {
+	              try {
+	                await notifyOrderStatusSms(order.customerPhone, order.orderNumber, "created");
+	              } catch (smsError) {
+	                console.error("Erro ao enviar SMS de criação de pedido:", smsError);
+	              }
+	            }
             const { generateEmailSubject, generateEmailHTML } = await import("./_core/emailTemplates");
             const { sendEmail } = await import("./_core/email");
             const { formatPrice } = await import("../client/src/const");
@@ -852,11 +862,21 @@ export const appRouter = router({
 	          const db = await getDb();
 	          if (!db) throw new Error("Database not available");
 	
-	          await updateOrderStatus(input.orderId, input.status, input.adminNotes);
-	          
-	          const order = await getOrderWithItems(input.orderId);
-	
-	          // Enviar e-mail de notificação de atualização de status ao cliente
+		          await updateOrderStatus(input.orderId, input.status, input.adminNotes);
+		          
+		          const order = await getOrderWithItems(input.orderId);
+
+		          // Notificação SMS Automática (Conclusão)
+		          if (order && input.status === "completed" && order.customerPhone) {
+		            try {
+		              const { notifyOrderStatusSms } = await import("./_core/sms");
+		              await notifyOrderStatusSms(order.customerPhone, order.orderNumber, "completed");
+		            } catch (smsError) {
+		              console.error("Erro ao enviar SMS de conclusão de pedido:", smsError);
+		            }
+		          }
+		
+		          // Enviar e-mail de notificação de atualização de status ao cliente
 	          if (order && order.customerEmail) {
 	            try {
 	              const emailData = {
