@@ -415,14 +415,15 @@ export const appRouter = router({
 	            const { getOrderWithItems } = await import("./db");
 	            const { notifyOrderStatusSms } = await import("./_core/sms");
 
-	            // Notificação SMS Automática (Criação)
-	            if (order.customerPhone) {
-	              try {
-	                await notifyOrderStatusSms(order.customerPhone, order.orderNumber, "created");
-	              } catch (smsError) {
-	                console.error("Erro ao enviar SMS de criação de pedido:", smsError);
-	              }
-	            }
+            // Notificação SMS Automática (Criação)
+            // Usar o número do checkout (input.customerPhone) que foi passado na requisição
+            if (input.customerPhone) {
+              try {
+                await notifyOrderStatusSms(input.customerPhone, order.orderNumber, "created");
+              } catch (smsError) {
+                console.error("Erro ao enviar SMS de criação de pedido:", smsError);
+              }
+            }
             const { generateEmailSubject, generateEmailHTML } = await import("./_core/emailTemplates");
             const { sendEmail } = await import("./_core/email");
             const { formatPrice } = await import("../client/src/const");
