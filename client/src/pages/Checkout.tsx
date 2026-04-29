@@ -120,6 +120,12 @@ export default function Checkout() {
     enabled: !!user,
     retry: false,
   });
+
+  // Query para dados de jogo do perfil
+  const profileGameDataQuery = trpc.user.gameData.useQuery(undefined, {
+    enabled: !!user,
+    retry: false,
+  });
   
   const [showSavedIds, setShowSavedIds] = useState(false);
   // ========== END FF STATE ==========
@@ -535,6 +541,35 @@ export default function Checkout() {
                                     </Button>
                                   </DropdownMenuTrigger>
                                   <DropdownMenuContent align="end" className="w-[200px]">
+                                    {profileGameDataQuery.data && profileGameDataQuery.data.filter(g => g.gameType === "Free Fire").length > 0 && (
+                                      <>
+                                        <p className="text-[10px] font-bold px-2 py-1.5 text-muted-foreground uppercase">Do Perfil</p>
+                                        {profileGameDataQuery.data.filter(g => g.gameType === "Free Fire").map((profile) => (
+                                          <DropdownMenuItem 
+                                            key={`profile-${profile.id}`} 
+                                            onClick={() => {
+                                              setFfSharedId(profile.gameId);
+                                              setFfSharedNickname(profile.gameNickname || "");
+                                              setFfSharedVerified(true);
+                                              const updated = { ...gameDataByCartItem };
+                                              ffDigitalItems.forEach(item => {
+                                                updated[item.cartItemId] = { playerId: profile.gameId, playerNickname: profile.gameNickname || "" };
+                                              });
+                                              setGameDataByCartItem(updated);
+                                              const verifiedMap = { ...ffVerified };
+                                              ffDigitalItems.forEach(item => { verifiedMap[item.cartItemId] = true; });
+                                              setFfVerified(verifiedMap);
+                                            }}
+                                          >
+                                            <div className="flex flex-col">
+                                              <span className="font-medium">{profile.gameId}</span>
+                                              {profile.gameNickname && <span className="text-xs text-muted-foreground">{profile.gameNickname} (Perfil)</span>}
+                                            </div>
+                                          </DropdownMenuItem>
+                                        ))}
+                                        {savedFFIdsQuery.data && savedFFIdsQuery.data.length > 0 && <div className="my-1 border-t" />}
+                                      </>
+                                    )}
                                     <p className="text-[10px] font-bold px-2 py-1.5 text-muted-foreground uppercase">IDs Recentes</p>
                                     {savedFFIdsQuery.data.map((saved) => (
                                       <DropdownMenuItem 
@@ -642,7 +677,32 @@ export default function Checkout() {
                                     <History className="h-4 w-4 text-muted-foreground" />
                                   </Button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="w-[200px]">
+                                  <DropdownMenuContent align="end" className="w-[200px]">
+                                  {profileGameDataQuery.data && profileGameDataQuery.data.filter(g => g.gameType === item.gameName).length > 0 && (
+                                    <>
+                                      <p className="text-[10px] font-bold px-2 py-1.5 text-muted-foreground uppercase">Do Perfil</p>
+                                      {profileGameDataQuery.data.filter(g => g.gameType === item.gameName).map((profile) => (
+                                        <DropdownMenuItem 
+                                          key={`profile-${profile.id}`} 
+                                          onClick={() => {
+                                            setGameDataByCartItem({ 
+                                              ...gameDataByCartItem, 
+                                              [item.cartItemId]: { 
+                                                playerId: profile.gameId, 
+                                                playerNickname: profile.gameNickname || "" 
+                                              } 
+                                            });
+                                          }}
+                                        >
+                                          <div className="flex flex-col">
+                                            <span className="font-medium">{profile.gameId}</span>
+                                            {profile.gameNickname && <span className="text-xs text-muted-foreground">{profile.gameNickname} (Perfil)</span>}
+                                          </div>
+                                        </DropdownMenuItem>
+                                      ))}
+                                      {savedGameIdsQuery.data && savedGameIdsQuery.data.filter(g => g.gameType === item.gameName).length > 0 && <div className="my-1 border-t" />}
+                                    </>
+                                  )}
                                   <p className="text-[10px] font-bold px-2 py-1.5 text-muted-foreground uppercase">IDs Recentes ({item.gameName})</p>
                                   {savedGameIdsQuery.data.filter(g => g.gameType === item.gameName).map((saved) => (
                                     <DropdownMenuItem 
