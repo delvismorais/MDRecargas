@@ -13,7 +13,13 @@ import { formatPrice, PAYMENT_METHODS, getWhatsAppLink } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
-import { Loader2, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
+import { Loader2, CheckCircle2, XCircle, AlertCircle, History } from "lucide-react";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu";
 
 
 type PaymentMethod = keyof typeof PAYMENT_METHODS;
@@ -101,9 +107,16 @@ export default function Checkout() {
   const verifyFFMutation = trpc.freefire.verifyId.useMutation();
   const saveFFIdMutation = trpc.freefire.saveId.useMutation();
   const removeFFIdMutation = trpc.freefire.removeId.useMutation();
+  const saveGameIdMutation = trpc.user.saveGameId.useMutation();
   
-  // Query para listar IDs salvos
+  // Query para listar IDs salvos (Free Fire)
   const savedFFIdsQuery = trpc.freefire.listSavedIds.useQuery(undefined, {
+    enabled: !!user,
+    retry: false,
+  });
+
+  // Query para listar IDs salvos (Geral)
+  const savedGameIdsQuery = trpc.user.listGameIds.useQuery({}, {
     enabled: !!user,
     retry: false,
   });
@@ -352,6 +365,21 @@ export default function Checkout() {
         deliveryDate: hasPhysicalProduct ? formData.deliveryDate : undefined,
       });
 
+      // Salvar IDs no histórico automaticamente após compra bem-sucedida
+      if (user) {
+        try {
+          for (const item of orderItems) {
+            await saveGameIdMutation.mutateAsync({
+              gameType: item.gameName,
+              gameId: item.playerId,
+              gameNickname: item.playerNickname,
+            });
+          }
+        } catch (saveHistoryError) {
+          console.warn("Erro ao salvar histórico de IDs:", saveHistoryError);
+        }
+      }
+
       // Notificações e Webhooks
       try {
         const paymentDetails = PAYMENT_METHODS[formData.paymentMethod];
@@ -491,12 +519,50 @@ export default function Checkout() {
                         <div className="space-y-3">
                           <Label className="text-sm">ID do Free Fire *</Label>
                           <div className="flex gap-2">
-                            <Input 
-                              value={ffSharedId} 
-                              onChange={(e) => { setFfSharedId(e.target.value); setFfSharedVerified(false); }} 
-                              placeholder="Ex: 10228493840" 
-                              disabled={ffSharedVerified}
-                            />
+                            <div className="relative flex-1 flex gap-2">
+                              <Input 
+                                value={ffSharedId} 
+                                onChange={(e) => { setFfSharedId(e.target.value); setFfSharedVerified(false); }} 
+                                placeholder="Ex: 10228493840" 
+                                disabled={ffSharedVerified}
+                                className="pr-10"
+                              />
+                              {user && savedFFIdsQuery.data && savedFFIdsQuery.data.length > 0 && !ffSharedVerified && (
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0 h-full px-3 hover:bg-transparent">
+                                      <History className="h-4 w-4 text-muted-foreground" />
+                                    </Button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="end" className="w-[200px]">
+                                    <p className="text-[10px] font-bold px-2 py-1.5 text-muted-foreground uppercase">IDs Recentes</p>
+                                    {savedFFIdsQuery.data.map((saved) => (
+                                      <DropdownMenuItem 
+                                        key={saved.id} 
+                                        onClick={() => {
+                                          setFfSharedId(saved.playerId);
+                                          setFfSharedNickname(saved.playerNickname);
+                                          setFfSharedVerified(true);
+                                          const updated = { ...gameDataByCartItem };
+                                          ffDigitalItems.forEach(item => {
+                                            updated[item.cartItemId] = { playerId: saved.playerId, playerNickname: saved.playerNickname };
+                                          });
+                                          setGameDataByCartItem(updated);
+                                          const verifiedMap = { ...ffVerified };
+                                          ffDigitalItems.forEach(item => { verifiedMap[item.cartItemId] = true; });
+                                          setFfVerified(verifiedMap);
+                                        }}
+                                      >
+                                        <div className="flex flex-col">
+                                          <span className="font-medium">{saved.playerId}</span>
+                                          <span className="text-xs text-muted-foreground">{saved.playerNickname}</span>
+                                        </div>
+                                      </DropdownMenuItem>
+                                    ))}
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
+                              )}
+                            </div>
                             <Button 
                               type="button" 
                               disabled={ffVerifyingShared || ffSharedVerified} 
@@ -559,10 +625,49 @@ export default function Checkout() {
                       <CardTitle className="text-base sm:text-lg">Dados do Jogo - {item.gameName}</CardTitle>
                     </CardHeader>
                     <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                      <div>
-                        <Label className="text-sm">ID do Jogador *</Label>
-                        <Input required value={gameDataByCartItem[item.cartItemId]?.playerId || ""} onChange={(e) => setGameDataByCartItem({ ...gameDataByCartItem, [item.cartItemId]: { ...gameDataByCartItem[item.cartItemId], playerId: e.target.value } })} placeholder="Digite o ID" />
-                      </div>
+	                      <div>
+	                        <Label className="text-sm">ID do Jogador *</Label>
+                          <div className="relative mt-1">
+	                          <Input 
+                              required 
+                              value={gameDataByCartItem[item.cartItemId]?.playerId || ""} 
+                              onChange={(e) => setGameDataByCartItem({ ...gameDataByCartItem, [item.cartItemId]: { ...gameDataByCartItem[item.cartItemId], playerId: e.target.value } })} 
+                              placeholder="Digite o ID" 
+                              className="pr-10"
+                            />
+                            {user && savedGameIdsQuery.data && savedGameIdsQuery.data.filter(g => g.gameType === item.gameName).length > 0 && (
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0 h-full px-3 hover:bg-transparent">
+                                    <History className="h-4 w-4 text-muted-foreground" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-[200px]">
+                                  <p className="text-[10px] font-bold px-2 py-1.5 text-muted-foreground uppercase">IDs Recentes ({item.gameName})</p>
+                                  {savedGameIdsQuery.data.filter(g => g.gameType === item.gameName).map((saved) => (
+                                    <DropdownMenuItem 
+                                      key={saved.id} 
+                                      onClick={() => {
+                                        setGameDataByCartItem({ 
+                                          ...gameDataByCartItem, 
+                                          [item.cartItemId]: { 
+                                            playerId: saved.gameId, 
+                                            playerNickname: saved.gameNickname || "" 
+                                          } 
+                                        });
+                                      }}
+                                    >
+                                      <div className="flex flex-col">
+                                        <span className="font-medium">{saved.gameId}</span>
+                                        {saved.gameNickname && <span className="text-xs text-muted-foreground">{saved.gameNickname}</span>}
+                                      </div>
+                                    </DropdownMenuItem>
+                                  ))}
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            )}
+                          </div>
+	                      </div>
                       <div>
                         <Label className="text-sm">Nickname (Opcional)</Label>
                         <Input value={gameDataByCartItem[item.cartItemId]?.playerNickname || ""} onChange={(e) => setGameDataByCartItem({ ...gameDataByCartItem, [item.cartItemId]: { ...gameDataByCartItem[item.cartItemId], playerNickname: e.target.value } })} placeholder="Digite o Nick" />

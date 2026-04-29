@@ -172,9 +172,28 @@ export const appRouter = router({
       }),
     
     gameData: protectedProcedure.query(async ({ ctx }) => {
-      const { getUserGameData } = await import("./db");
-      return getUserGameData(ctx.user.id);
+      const { getUserGameIds } = await import("./db");
+      return getUserGameIds(ctx.user.id);
     }),
+
+    listGameIds: protectedProcedure
+      .input(z.object({ gameType: z.string().optional() }))
+      .query(async ({ input, ctx }) => {
+        const { getUserGameIds } = await import("./db");
+        return getUserGameIds(ctx.user.id, input.gameType);
+      }),
+
+    saveGameId: protectedProcedure
+      .input(z.object({
+        gameType: z.string(),
+        gameId: z.string(),
+        gameNickname: z.string().optional(),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        const { saveGameId } = await import("./db");
+        await saveGameId(ctx.user.id, input.gameType, input.gameId, input.gameNickname);
+        return { success: true };
+      }),
     
     addGameData: protectedProcedure
       .input(z.object({

@@ -545,46 +545,66 @@ export async function findOrCreateSocialUser(socialData: {
   return getUserByOpenId(openId);
 }
 
-// Free Fire IDs
-export async function getUserFreeFireIds(userId: number) {
+// Game IDs History
+export async function getUserGameIds(userId: number, gameType?: string) {
   const db = await getDb();
   if (!db) return [];
-  const { freeFireIds } = await import("../drizzle/schema");
-  return db.select().from(freeFireIds).where(eq(freeFireIds.userId, userId)).orderBy(desc(freeFireIds.createdAt));
+  const { userGameData } = await import("../drizzle/schema");
+  
+  let query = db.select().from(userGameData).where(eq(userGameData.userId, userId));
+  
+  if (gameType) {
+    query = db.select().from(userGameData).where(and(eq(userGameData.userId, userId), eq(userGameData.gameType, gameType)));
+  }
+  
+  return query.orderBy(desc(userGameData.updatedAt));
 }
 
-export async function saveFreeFireId(userId: number, playerId: string, playerNickname: string) {
+export async function saveGameId(userId: number, gameType: string, gameId: string, gameNickname?: string) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  const { freeFireIds } = await import("../drizzle/schema");
+  const { userGameData } = await import("../drizzle/schema");
   
-  // Check if this ID already exists for this user
-  const existing = await db.select().from(freeFireIds)
-    .where(and(eq(freeFireIds.userId, userId), eq(freeFireIds.playerId, playerId)))
+  const existing = await db.select().from(userGameData)
+    .where(and(
+      eq(userGameData.userId, userId), 
+      eq(userGameData.gameType, gameType),
+      eq(userGameData.gameId, gameId)
+    ))
     .limit(1);
   
   if (existing.length > 0) {
-    // Update the existing record with new nickname and timestamp
-    return db.update(freeFireIds)
-      .set({ playerNickname, updatedAt: new Date() })
-      .where(eq(freeFireIds.id, existing[0].id));
+    return db.update(userGameData)
+      .set({ gameNickname: gameNickname || existing[0].gameNickname, updatedAt: new Date() })
+      .where(eq(userGameData.id, existing[0].id));
   }
   
-  // Insert new record
-  return db.insert(freeFireIds).values({
+  return db.insert(userGameData).values({
     userId,
-    playerId,
-    playerNickname,
+    gameType,
+    gameId,
+    gameNickname,
   });
 }
 
-export async function deleteFreeFireId(id: number, userId: number) {
+export async function deleteGameId(id: number, userId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
-  const { freeFireIds } = await import("../drizzle/schema");
-  
-  // Ensure the record belongs to the user for security
-  return db.delete(freeFireIds).where(and(eq(freeFireIds.id, id), eq(freeFireIds.userId, userId)));
+  const { userGameData } = await import("../drizzle/schema");
+  return db.delete(userGameData).where(and(eq(userGameData.id, id), eq(userGameData.userId, userId)));
+}
+
+// Free Fire IDs (Legacy support)
+export async function getUserFreeFireIds(userId: number) {
+  return getUserGameIds(userId, "Free Fire");
+}
+
+export async function saveFreeFireId(userId: number, playerId: string, playerNickname: string) {
+  return saveGameId(userId, "Free Fire", playerId, playerNickname);
+}
+
+export async function deleteFreeFireId(id: number, userId: number) {
+  return deleteGameId(id, userId);
 }
 
 export async function getAllBlogComments() {
