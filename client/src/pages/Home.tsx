@@ -11,7 +11,7 @@ import { ArrowRight, Zap, Shield, Clock, Headphones, ChevronLeft, ChevronRight }
 import { Skeleton } from "@/components/ui/skeleton";
 import AnnouncementPopup from "@/components/AnnouncementPopup";
 import BannerCarousel from "@/components/BannerCarousel";
-import ProductSearch from "@/components/ProductSearch";
+
 import SalesCounter from "@/components/SalesCounter";
 import { useState, useEffect, useMemo } from "react";
 import { setSEOTags, addStructuredData, createOrganizationSchema, DEFAULT_SEO_CONFIG } from "@/lib/seo";
@@ -77,11 +77,6 @@ export default function Home() {
               {/* Sales Counter */}
               <div className="mb-6">
                 <SalesCounter className="text-primary-foreground" />
-              </div>
-              
-              {/* Quick Search */}
-              <div className="max-w-2xl">
-                <ProductSearch placeholder="Busque por Free Fire, Delta Force, Black Clover..." />
               </div>
             </div>
           </div>

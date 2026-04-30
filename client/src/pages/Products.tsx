@@ -11,6 +11,7 @@ import { Link, useLocation } from "wouter";
 import { Star, Filter } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
+import ProductSearch from "@/components/ProductSearch";
 
 export default function Products() {
   const [, setLocation] = useLocation();
@@ -68,13 +69,18 @@ export default function Products() {
       <Header />
       
       <main className="flex-1">
-        {/* Page Header */}
-        <section className="bg-muted/30 py-12">
+        {/* Page Header with Search */}
+        <section className="bg-gradient-to-br from-primary/10 via-primary/5 to-transparent py-12 border-b">
           <div className="container">
             <h1 className="text-4xl font-bold mb-4">Nossos Produtos</h1>
-            <p className="text-lg text-muted-foreground">
+            <p className="text-lg text-muted-foreground mb-6">
               Escolha entre centenas de opções de recarga para seus jogos favoritos
             </p>
+            
+            {/* Search Bar */}
+            <div className="max-w-2xl">
+              <ProductSearch placeholder="Busque por Free Fire, Delta Force, Black Clover..." />
+            </div>
           </div>
         </section>
 
