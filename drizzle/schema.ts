@@ -42,6 +42,8 @@ export type InsertUser = typeof users.$inferInsert;
 /**
  * Categories table for game categories
  */
+import { index } from "drizzle-orm/mysql-core";
+
 export const categories = mysqlTable("categories", {
   id: int("id").autoincrement().primaryKey(),
   name: varchar("name", { length: 100 }).notNull(),
@@ -52,7 +54,9 @@ export const categories = mysqlTable("categories", {
   showOnHome: int("showOnHome", { unsigned: true }).default(1).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
+}, (table) => ({
+  isActiveIdx: index("isActive_idx").on(table.isActive),
+}));
 
 export type Category = typeof categories.$inferSelect;
 export type InsertCategory = typeof categories.$inferInsert;
@@ -85,7 +89,11 @@ export const products = mysqlTable("products", {
   salesCount: int("salesCount").default(0).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
+}, (table) => ({
+  categoryIdIdx: index("categoryId_idx").on(table.categoryId),
+  isActiveIdx: index("isActive_idx").on(table.isActive),
+  isFeaturedIdx: index("isFeatured_idx").on(table.isFeatured),
+}));
 
 export type Product = typeof products.$inferSelect;
 export type InsertProduct = typeof products.$inferInsert;
@@ -117,7 +125,12 @@ export const orders = mysqlTable("orders", {
   
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
+}, (table) => ({
+  userIdIdx: index("userId_idx").on(table.userId),
+  statusIdx: index("status_idx").on(table.status),
+  createdAtIdx: index("createdAt_idx").on(table.createdAt),
+  affiliateCodeIdx: index("affiliateCode_idx").on(table.affiliateCode),
+}));
 
 /**
  * Affiliate Commissions table
@@ -162,7 +175,10 @@ export const orderItems = mysqlTable("orderItems", {
   status: mysqlEnum("status", ["pending", "processing", "completed", "cancelled"]).default("pending").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
+}, (table) => ({
+  orderIdIdx: index("orderId_idx").on(table.orderId),
+  productIdIdx: index("productId_idx").on(table.productId),
+}));
 
 export type Order = typeof orders.$inferSelect;
 export type InsertOrder = typeof orders.$inferInsert;

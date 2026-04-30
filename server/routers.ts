@@ -847,21 +847,24 @@ export const appRouter = router({
 
       stats: protectedProcedure.query(async ({ ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-        const { getAllOrders } = await import("./db");
-        const orders = await getAllOrders();
+        const { getDb } = await import("./db");
+        const { orders } = await import("../drizzle/schema");
+        const { sql, or, eq } = await import("drizzle-orm");
+        const db = await getDb();
+        if (!db) throw new Error("Database not available");
         
-        const totalOrders = orders.length;
-        const totalRevenue = orders
-          .filter(o => o.status === "completed" || o.status === "paid")
-          .reduce((sum, o) => sum + (o.totalAmount || 0), 0);
-        const pendingOrders = orders.filter(o => o.status === "pending").length;
-        const completedOrders = orders.filter(o => o.status === "completed").length;
+        const [stats] = await db.select({
+          totalOrders: sql<number>`count(*)`,
+          totalRevenue: sql<number>`sum(case when status in ('completed', 'paid') then totalAmount else 0 end)`,
+          pendingOrders: sql<number>`sum(case when status = 'pending' then 1 else 0 end)`,
+          completedOrders: sql<number>`sum(case when status = 'completed' then 1 else 0 end)`,
+        }).from(orders);
 
         return {
-          totalOrders,
-          totalRevenue,
-          pendingOrders,
-          completedOrders,
+          totalOrders: Number(stats.totalOrders) || 0,
+          totalRevenue: Number(stats.totalRevenue) || 0,
+          pendingOrders: Number(stats.pendingOrders) || 0,
+          completedOrders: Number(stats.completedOrders) || 0,
         };
       }),
       

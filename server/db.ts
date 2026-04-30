@@ -1,15 +1,28 @@
 import { drizzle } from "drizzle-orm/mysql2";
+import mysql from "mysql2/promise";
 import { InsertUser, users } from "../drizzle/schema";
 import { ENV } from './_core/env';
 import { eq, sql, desc, and } from "drizzle-orm";
 
 let _db: ReturnType<typeof drizzle> | null = null;
+export let pool: mysql.Pool | null = null;
 
 // Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
-      _db = drizzle(process.env.DATABASE_URL);
+      // Usar connection pooling para evitar a criação constante de novas conexões
+      if (!pool) {
+        pool = mysql.createPool({
+          uri: process.env.DATABASE_URL,
+          connectionLimit: 10, // Limite razoável para a maioria das aplicações
+          maxIdle: 10,
+          idleTimeout: 60000,
+          enableKeepAlive: true,
+          keepAliveInitialDelay: 0,
+        });
+      }
+      _db = drizzle(pool);
     } catch (error) {
       console.warn("[Database] Failed to connect:", error);
       _db = null;
@@ -385,47 +398,48 @@ export async function getUserOrders(userId: number) {
   const db = await getDb();
   if (!db) return [];
   const { orders, orderItems } = await import("../drizzle/schema");
+  const { inArray } = await import("drizzle-orm");
   
   const userOrders = await db.select().from(orders).where(eq(orders.userId, userId)).orderBy(desc(orders.createdAt));
-  
-  // Buscar itens para cada pedido
-  const ordersWithItems = await Promise.all(
-    userOrders.map(async (order) => {
-      const items = await db.select().from(orderItems).where(eq(orderItems.orderId, order.id));
-      
-      // SOLUÇÃO DEFINITIVA CONTRA ITEM FANTASMA:
-      // Mapeamento explícito de campos permitidos da tabela orders.
-      const rawOrder = order as any;
-      const cleanOrder = {
-        id: rawOrder.id,
-        orderNumber: rawOrder.orderNumber,
-        userId: rawOrder.userId,
-        customerName: rawOrder.customerName,
-        customerEmail: rawOrder.customerEmail,
-        customerPhone: rawOrder.customerPhone,
-        totalAmount: rawOrder.totalAmount,
-        paymentMethod: rawOrder.paymentMethod,
-        status: rawOrder.status,
-        proofUrl: rawOrder.proofUrl,
-        proofFileKey: rawOrder.proofFileKey,
-        notes: rawOrder.notes,
-        adminNotes: rawOrder.adminNotes,
-        affiliateCode: rawOrder.affiliateCode,
-        deliveryAddress: rawOrder.deliveryAddress,
-        shippingCost: rawOrder.shippingCost,
-        deliveryDate: rawOrder.deliveryDate,
-        createdAt: rawOrder.createdAt,
-        updatedAt: rawOrder.updatedAt,
-      };
+  if (userOrders.length === 0) return [];
 
-      return {
-        ...cleanOrder,
-        items,
-      };
-    })
-  );
+  const orderIds = userOrders.map(o => o.id);
   
-  return ordersWithItems;
+  // Otimização: Buscar todos os itens de uma vez só em vez de um por um
+  const allItems = await db.select().from(orderItems).where(inArray(orderItems.orderId, orderIds));
+  
+  // Agrupar itens por pedido
+  const itemsByOrderId = allItems.reduce((acc, item) => {
+    if (!acc[item.orderId]) acc[item.orderId] = [];
+    acc[item.orderId].push(item);
+    return acc;
+  }, {} as Record<number, any[]>);
+
+  return userOrders.map(order => {
+    const rawOrder = order as any;
+    return {
+      id: rawOrder.id,
+      orderNumber: rawOrder.orderNumber,
+      userId: rawOrder.userId,
+      customerName: rawOrder.customerName,
+      customerEmail: rawOrder.customerEmail,
+      customerPhone: rawOrder.customerPhone,
+      totalAmount: rawOrder.totalAmount,
+      paymentMethod: rawOrder.paymentMethod,
+      status: rawOrder.status,
+      proofUrl: rawOrder.proofUrl,
+      proofFileKey: rawOrder.proofFileKey,
+      notes: rawOrder.notes,
+      adminNotes: rawOrder.adminNotes,
+      affiliateCode: rawOrder.affiliateCode,
+      deliveryAddress: rawOrder.deliveryAddress,
+      shippingCost: rawOrder.shippingCost,
+      deliveryDate: rawOrder.deliveryDate,
+      createdAt: rawOrder.createdAt,
+      updatedAt: rawOrder.updatedAt,
+      items: itemsByOrderId[order.id] || [],
+    };
+  });
 }
 
 // Order Items
