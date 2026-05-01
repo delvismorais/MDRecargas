@@ -428,70 +428,80 @@ export const appRouter = router({
             }
           });
 
-	          // Enviar e-mail e SMS de confirmação ao cliente
-	          const order = await getOrderByNumber(orderNumber);
-	          if (order) {
-	            const { getOrderWithItems } = await import("./db");
-	            const { notifyOrderStatusSms } = await import("./_core/sms");
+		          // Enviar notificações de forma assíncrona para não bloquear a resposta
+		          (async () => {
+		            try {
+		              const order = await getOrderByNumber(orderNumber);
+		              if (!order) return;
 
-            // Notificação SMS Automática (Criação)
-            // Usar o número do checkout (input.customerPhone) que foi passado na requisição
-            if (input.customerPhone) {
-              try {
-                await notifyOrderStatusSms(input.customerPhone, order.orderNumber, "created");
-              } catch (smsError) {
-                console.error("Erro ao enviar SMS de criação de pedido:", smsError);
-              }
-            }
-            const { generateEmailSubject, generateEmailHTML } = await import("./_core/emailTemplates");
-            const { sendEmail } = await import("./_core/email");
-            const { formatPrice } = await import("../client/src/const");
-            const fullOrder = await getOrderWithItems(order.id);
+		              const { getOrderWithItems } = await import("./db");
+		              const { notifyOrderStatusSms } = await import("./_core/sms");
+		              const { generateEmailSubject, generateEmailHTML } = await import("./_core/emailTemplates");
+		              const { sendEmail } = await import("./_core/email");
+		              const { formatPrice } = await import("../client/src/const");
+		              
+		              const fullOrder = await getOrderWithItems(order.id);
+		              if (!fullOrder) return;
 
-            if (fullOrder) {
-              // Notificar admin sobre novo pedido
-              try {
-                await notifyOwner({
-                  title: `Novo Pedido Recebido - #${fullOrder.orderNumber}`,
-                  content: `Um novo pedido foi realizado no site.\n\n` +
-                    `Pedido: #${fullOrder.orderNumber}\n` +
-                    `Cliente: ${fullOrder.customerName}\n` +
-                    `Valor: ${formatPrice(fullOrder.totalAmount)}\n` +
-                    `Método: ${fullOrder.paymentMethod}\n\n` +
-                    `Acesse o painel administrativo para mais detalhes.`
-                });
-              } catch (notifyError) {
-                console.error("Erro ao notificar proprietário sobre novo pedido:", notifyError);
-              }
+		              // Disparar notificações em paralelo
+		              const notifications = [];
 
-              if (fullOrder.customerEmail) {
-                const emailData = {
-                  customerName: fullOrder.customerName,
-                  orderNumber: fullOrder.orderNumber,
-                  status: fullOrder.status as any,
-                  totalAmount: fullOrder.totalAmount,
-                  paymentMethod: fullOrder.paymentMethod,
-                  items: fullOrder.items.map((item: any) => ({
-                    productName: item.productName,
-                    productPrice: item.productPrice,
-                    quantity: item.quantity,
-                    gameName: item.gameName,
-                    playerId: item.playerId,
-                    playerNickname: item.playerNickname,
-                  })),
-                };
+		              // 1. Notificação SMS
+		              if (input.customerPhone) {
+		                notifications.push(
+		                  notifyOrderStatusSms(input.customerPhone, order.orderNumber, "created")
+		                    .catch(err => console.error("Erro SMS:", err))
+		                );
+		              }
 
-                const subject = generateEmailSubject(emailData.status, emailData.orderNumber);
-                const html = generateEmailHTML(emailData);
+		              // 2. Notificação Admin
+		              notifications.push(
+		                notifyOwner({
+		                  title: `Novo Pedido Recebido - #${fullOrder.orderNumber}`,
+		                  content: `Um novo pedido foi realizado no site.\n\n` +
+		                    `Pedido: #${fullOrder.orderNumber}\n` +
+		                    `Cliente: ${fullOrder.customerName}\n` +
+		                    `Valor: ${formatPrice(fullOrder.totalAmount)}\n` +
+		                    `Método: ${fullOrder.paymentMethod}\n\n` +
+		                    `Acesse o painel administrativo para mais detalhes.`
+		                }).catch(err => console.error("Erro Notificar Admin:", err))
+		              );
 
-                sendEmail({
-                  to: fullOrder.customerEmail as string,
-                  subject,
-                  html,
-                }).catch(error => console.error(`Erro ao enviar e-mail de confirmação para o pedido ${fullOrder.orderNumber}:`, error));
-              }
-            }
-          }
+		              // 3. E-mail Cliente
+		              if (fullOrder.customerEmail) {
+		                const emailData = {
+		                  customerName: fullOrder.customerName,
+		                  orderNumber: fullOrder.orderNumber,
+		                  status: fullOrder.status as any,
+		                  totalAmount: fullOrder.totalAmount,
+		                  paymentMethod: fullOrder.paymentMethod,
+		                  items: fullOrder.items.map((item: any) => ({
+		                    productName: item.productName,
+		                    productPrice: item.productPrice,
+		                    quantity: item.quantity,
+		                    gameName: item.gameName,
+		                    playerId: item.playerId,
+		                    playerNickname: item.playerNickname,
+		                  })),
+		                };
+
+		                const subject = generateEmailSubject(emailData.status, emailData.orderNumber);
+		                const html = generateEmailHTML(emailData);
+
+		                notifications.push(
+		                  sendEmail({
+		                    to: fullOrder.customerEmail as string,
+		                    subject,
+		                    html,
+		                  }).catch(err => console.error("Erro Email Cliente:", err))
+		                );
+		              }
+
+		              await Promise.all(notifications);
+		            } catch (asyncError) {
+		              console.error("Erro no processamento assíncrono do pedido:", asyncError);
+		            }
+		          })();
           return { success: true, orderNumber };
         } catch (error: any) {
           throw new Error(error.message || "Erro no pedido em lote.");
@@ -885,103 +895,86 @@ export const appRouter = router({
 	          const db = await getDb();
 	          if (!db) throw new Error("Database not available");
 	
-		          await updateOrderStatus(input.orderId, input.status, input.adminNotes);
-		          
-		          const order = await getOrderWithItems(input.orderId);
+			          await updateOrderStatus(input.orderId, input.status, input.adminNotes);
+			          
+			          // Processamento assíncrono para notificações e comissões
+			          (async () => {
+			            try {
+			              const order = await getOrderWithItems(input.orderId);
+			              if (!order) return;
 
-		          // Notificação SMS Automática (Conclusão)
-		          if (order && input.status === "completed" && order.customerPhone) {
-		            try {
-		              const { notifyOrderStatusSms } = await import("./_core/sms");
-		              await notifyOrderStatusSms(order.customerPhone, order.orderNumber, "completed");
-		            } catch (smsError) {
-		              console.error("Erro ao enviar SMS de conclusão de pedido:", smsError);
-		            }
-		          }
-		
-		          // Enviar e-mail de notificação de atualização de status ao cliente
-	          if (order && order.customerEmail) {
-	            try {
-	              const emailData = {
-	                customerName: order.customerName,
-	                orderNumber: order.orderNumber,
-	                status: input.status as any,
-	                totalAmount: order.totalAmount,
-	                paymentMethod: order.paymentMethod,
-                items: order.items.map((item: any) => ({
-                  productName: item.productName,
-                  productPrice: item.productPrice,
-                  quantity: item.quantity,
-                  gameName: item.gameName,
-                  playerId: item.playerId,
-                  playerNickname: item.playerNickname,
-                })),
-	              };
-	
-	              await sendEmail({
-	                to: order.customerEmail as string,
-	                subject: generateEmailSubject(emailData.status, emailData.orderNumber),
-	                html: generateEmailHTML(emailData),
-	              });
-	            } catch (error) {
-	              console.error(`Erro ao enviar e-mail de atualização de status para o pedido ${order.orderNumber}:`, error);
-	            }
-	          }
+			              const tasks = [];
 
-	          // Notificar admin sobre alteração de status
-	          try {
-	            const { formatPrice } = await import("../client/src/const");
-            await sendAdminEmail({
-              subject: `Status Alterado - Pedido #${order.orderNumber}`,
-              text: `O status do pedido #${order.orderNumber} foi alterado para: ${input.status}.\n\n` +
-                `Cliente: ${order.customerName}\n` +
-                `Valor: ${formatPrice(order.totalAmount)}\n` +
-                `Admin: ${ctx.user.email || 'Sistema'}`,
-              html: `<p>O status do pedido <strong>#${order.orderNumber}</strong> foi alterado para: <strong>${input.status}</strong>.</p>` +
-                `<p>Cliente: ${order.customerName}</p>` +
-                `<p>Valor: ${formatPrice(order.totalAmount)}</p>`
-            });
-	          } catch (adminNotifyError) {
-	            console.error("Erro ao notificar admin sobre alteração de status:", adminNotifyError);
-	          }
+			              // 1. Notificação SMS (Conclusão)
+			              if (input.status === "completed" && order.customerPhone) {
+			                const { notifyOrderStatusSms } = await import("./_core/sms");
+			                tasks.push(notifyOrderStatusSms(order.customerPhone, order.orderNumber, "completed").catch(err => console.error("Erro SMS:", err)));
+			              }
 
-          // Lógica de Comissão de Afiliado
-          if (order && order.status === "completed" && order.affiliateCode) {
-            const affiliate = await getUserByAffiliateCode(order.affiliateCode);
-            if (affiliate && affiliate.id !== order.userId) { // Evitar auto-afiliação
-              const commissionAmount = Math.floor(order.totalAmount * 0.10);
-              
-              await db.transaction(async (tx) => {
-                // Verificar se já existe comissão para este pedido
-                const existing = await tx.select().from(affiliateCommissions)
-                  .where(and(eq(affiliateCommissions.orderId, order.id), eq(affiliateCommissions.status, "valid")));
-                
-                if (existing.length === 0) {
-                  await tx.insert(affiliateCommissions).values({
-                    affiliateId: affiliate.id,
-                    orderId: order.id,
-                    amount: commissionAmount,
-                    status: "valid",
-                  });
-                  
-                  await updateAffiliateBalance(affiliate.id, commissionAmount);
-                }
-              });
-            }
-          }
-          
-          // Notify customer of status change
-          if (order && order.customerEmail) {
-            try {
-              sendEmail({
-                to: order.customerEmail as string,
-                subject: `Atualização do Pedido - ${order.orderNumber}`,
-                html: `<h1>Olá, ${order.customerName}!</h1><p>O status do seu pedido <strong>${order.orderNumber}</strong> foi atualizado para: <strong>${input.status}</strong>.</p><p>Obrigado por comprar na Morásio Digital!</p>`,
-              });
-            } catch (emailError) {
-              console.error("Erro ao enviar email de atualização de status:", emailError);
-            }
-          }
+			              // 2. Notificação E-mail Cliente (Template Rico)
+			              if (order.customerEmail) {
+			                const emailData = {
+			                  customerName: order.customerName,
+			                  orderNumber: order.orderNumber,
+			                  status: input.status as any,
+			                  totalAmount: order.totalAmount,
+			                  paymentMethod: order.paymentMethod,
+			                  items: order.items.map((item: any) => ({
+			                    productName: item.productName,
+			                    productPrice: item.productPrice,
+			                    quantity: item.quantity,
+			                    gameName: item.gameName,
+			                    playerId: item.playerId,
+			                    playerNickname: item.playerNickname,
+			                  })),
+			                };
+			                tasks.push(sendEmail({
+			                  to: order.customerEmail as string,
+			                  subject: generateEmailSubject(emailData.status, emailData.orderNumber),
+			                  html: generateEmailHTML(emailData),
+			                }).catch(err => console.error("Erro Email Cliente:", err)));
+			              }
+
+			              // 3. Notificação Admin
+			              const { formatPrice } = await import("../client/src/const");
+			              tasks.push(sendAdminEmail({
+			                subject: `Status Alterado - Pedido #${order.orderNumber}`,
+			                text: `O status do pedido #${order.orderNumber} foi alterado para: ${input.status}.\n\n` +
+			                  `Cliente: ${order.customerName}\n` +
+			                  `Valor: ${formatPrice(order.totalAmount)}\n` +
+			                  `Admin: ${ctx.user.email || 'Sistema'}`,
+			                html: `<p>O status do pedido <strong>#${order.orderNumber}</strong> foi alterado para: <strong>${input.status}</strong>.</p>` +
+			                  `<p>Cliente: ${order.customerName}</p>` +
+			                  `<p>Valor: ${formatPrice(order.totalAmount)}</p>`
+			              }).catch(err => console.error("Erro Notificar Admin:", err)));
+
+			              // 4. Lógica de Comissão de Afiliado
+			              if (order.status === "completed" && order.affiliateCode) {
+			                const affiliate = await getUserByAffiliateCode(order.affiliateCode);
+			                if (affiliate && affiliate.id !== order.userId) {
+			                  const commissionAmount = Math.floor(order.totalAmount * 0.10);
+			                  tasks.push(db.transaction(async (tx) => {
+			                    const existing = await tx.select().from(affiliateCommissions)
+			                      .where(and(eq(affiliateCommissions.orderId, order.id), eq(affiliateCommissions.status, "valid")));
+			                    
+			                    if (existing.length === 0) {
+			                      await tx.insert(affiliateCommissions).values({
+			                        affiliateId: affiliate.id,
+			                        orderId: order.id,
+			                        amount: commissionAmount,
+			                        status: "valid",
+			                      });
+			                      await updateAffiliateBalance(affiliate.id, commissionAmount);
+			                    }
+			                  }).catch(err => console.error("Erro Comissão:", err)));
+			                }
+			              }
+
+			              await Promise.all(tasks);
+			            } catch (asyncError) {
+			              console.error("Erro no processamento assíncrono de status:", asyncError);
+			            }
+			          })();
           
           return { success: true };
         }),

@@ -371,42 +371,44 @@ export default function Checkout() {
         deliveryDate: hasPhysicalProduct ? formData.deliveryDate : undefined,
       });
 
-      // Salvar IDs no histórico automaticamente após compra bem-sucedida
-      if (user) {
-        try {
-          for (const item of orderItems) {
-            await saveGameIdMutation.mutateAsync({
-              gameType: item.gameName,
-              gameId: item.playerId,
-              gameNickname: item.playerNickname,
-            });
-          }
-        } catch (saveHistoryError) {
-          console.warn("Erro ao salvar histórico de IDs:", saveHistoryError);
+      // Salvar IDs no histórico e disparar Webhooks de forma não-bloqueante
+      (async () => {
+        // 1. Salvar histórico de IDs (em paralelo)
+        if (user) {
+          try {
+            const saveTasks = orderItems.map(item => 
+              saveGameIdMutation.mutateAsync({
+                gameType: item.gameName,
+                gameId: item.playerId,
+                gameNickname: item.playerNickname,
+              }).catch(err => console.warn("Erro ao salvar ID:", err))
+            );
+            await Promise.all(saveTasks);
+          } catch (e) { console.error("Erro geral no histórico:", e); }
         }
-      }
 
-      // Notificações e Webhooks
-      try {
-        const paymentDetails = PAYMENT_METHODS[formData.paymentMethod];
-        await fetch('https://mdrecargas.app.n8n.cloud/webhook/pedido', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            orderNumber: result.orderNumber,
-            customerName: formData.customerName,
-            customerEmail: formData.customerEmail || "N/A",
-            customerPhone: formData.customerPhone,
-            paymentMethod: formData.paymentMethod,
-            paymentMethodLabel: paymentDetails?.name || formData.paymentMethod,
-            totalAmount: totalAmount + totalShippingCost - (formData.usePoints * 100),
-            items: orderItems,
-            timestamp: new Date().toISOString()
-          }),
-        });
-      } catch (err) {
-        console.error('Erro ao enviar pedido para webhook n8n:', err);
-      }
+        // 2. Webhook n8n
+        try {
+          const paymentDetails = PAYMENT_METHODS[formData.paymentMethod];
+          fetch('https://mdrecargas.app.n8n.cloud/webhook/pedido', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              orderNumber: result.orderNumber,
+              customerName: formData.customerName,
+              customerEmail: formData.customerEmail || "N/A",
+              customerPhone: formData.customerPhone,
+              paymentMethod: formData.paymentMethod,
+              paymentMethodLabel: paymentDetails?.name || formData.paymentMethod,
+              totalAmount: totalAmount + totalShippingCost - (formData.usePoints * 100),
+              items: orderItems,
+              timestamp: new Date().toISOString()
+            }),
+          }).catch(err => console.error('Erro ao enviar webhook n8n:', err));
+        } catch (err) {
+          console.error('Erro ao preparar webhook n8n:', err);
+        }
+      })();
 
       const paymentInfo = PAYMENT_METHODS[formData.paymentMethod];
       let message = `*Novo Pedido - Morásio Digital*\n` +

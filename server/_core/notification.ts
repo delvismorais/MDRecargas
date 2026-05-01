@@ -59,18 +59,26 @@ export async function notifyOwner(
 ): Promise<boolean> {
   const { title, content } = validatePayload(payload);
 
-  // 1. Send Email Notification
-  const emailSuccess = await sendAdminEmail({
-    subject: title,
-    text: content,
-    // Você pode adicionar um template HTML aqui se desejar
-  });
+  // Disparar notificações em paralelo para reduzir latência
+  const results = await Promise.all([
+    // 1. Send Email Notification
+    sendAdminEmail({
+      subject: title,
+      text: content,
+    }).catch(err => {
+      console.error("[Notification] Erro ao enviar email admin:", err);
+      return false;
+    }),
 
-  // 2. Send WhatsApp Notification (Assumindo que o adminNumber está configurado no whatsapp.ts)
-  const whatsappSuccess = await sendAdminWhatsappMessage({
-    message: `${title}\n\n${content}`,
-  });
+    // 2. Send WhatsApp Notification
+    sendAdminWhatsappMessage({
+      message: `${title}\n\n${content}`,
+    }).catch(err => {
+      console.error("[Notification] Erro ao enviar WhatsApp admin:", err);
+      return false;
+    })
+  ]);
 
   // Retorna true se pelo menos um método de notificação foi bem-sucedido
-  return emailSuccess || whatsappSuccess;
+  return results.some(success => success === true);
 }
