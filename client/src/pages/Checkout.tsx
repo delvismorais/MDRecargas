@@ -533,7 +533,7 @@ export default function Checkout() {
                                 disabled={ffSharedVerified}
                                 className="pr-10"
                               />
-                              {user && savedFFIdsQuery.data && savedFFIdsQuery.data.length > 0 && !ffSharedVerified && (
+                              {user && !ffSharedVerified && (
                                 <DropdownMenu>
                                   <DropdownMenuTrigger asChild>
                                     <Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0 h-full px-3 hover:bg-transparent">
@@ -570,8 +570,12 @@ export default function Checkout() {
                                         {savedFFIdsQuery.data && savedFFIdsQuery.data.length > 0 && <div className="my-1 border-t" />}
                                       </>
                                     )}
-                                    <p className="text-[10px] font-bold px-2 py-1.5 text-muted-foreground uppercase">IDs Recentes</p>
-                                    {savedFFIdsQuery.data.map((saved) => (
+                                    {(profileGameDataQuery.data && profileGameDataQuery.data.filter(g => g.gameType === "Free Fire").length > 0) && savedFFIdsQuery.data && savedFFIdsQuery.data.length > 0 ? (
+                                      <p className="text-[10px] font-bold px-2 py-1.5 text-muted-foreground uppercase">IDs Recentes</p>
+                                    ) : !profileGameDataQuery.data || profileGameDataQuery.data.filter(g => g.gameType === "Free Fire").length === 0 ? (
+                                      <p className="text-[10px] font-bold px-2 py-1.5 text-muted-foreground uppercase">Histórico</p>
+                                    ) : null}
+                                    {savedFFIdsQuery.data && savedFFIdsQuery.data.map((saved) => (
                                       <DropdownMenuItem 
                                         key={saved.id} 
                                         onClick={() => {
@@ -594,6 +598,9 @@ export default function Checkout() {
                                         </div>
                                       </DropdownMenuItem>
                                     ))}
+                                    {(!profileGameDataQuery.data || profileGameDataQuery.data.filter(g => g.gameType === "Free Fire").length === 0) && (!savedFFIdsQuery.data || savedFFIdsQuery.data.length === 0) && (
+                                      <p className="text-xs px-2 py-2 text-muted-foreground text-center">Nenhum ID salvo ainda</p>
+                                    )}
                                   </DropdownMenuContent>
                                 </DropdownMenu>
                               )}
@@ -670,7 +677,7 @@ export default function Checkout() {
                               placeholder="Digite o ID" 
                               className="pr-10"
                             />
-                            {user && savedGameIdsQuery.data && savedGameIdsQuery.data.filter(g => g.gameType === item.gameName).length > 0 && (
+                            {user && (
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                   <Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0 h-full px-3 hover:bg-transparent">
@@ -703,8 +710,12 @@ export default function Checkout() {
                                       {savedGameIdsQuery.data && savedGameIdsQuery.data.filter(g => g.gameType === item.gameName).length > 0 && <div className="my-1 border-t" />}
                                     </>
                                   )}
-                                  <p className="text-[10px] font-bold px-2 py-1.5 text-muted-foreground uppercase">IDs Recentes ({item.gameName})</p>
-                                  {savedGameIdsQuery.data.filter(g => g.gameType === item.gameName).map((saved) => (
+                                  {(profileGameDataQuery.data && profileGameDataQuery.data.filter(g => g.gameType === item.gameName).length > 0) && savedGameIdsQuery.data && savedGameIdsQuery.data.filter(g => g.gameType === item.gameName).length > 0 ? (
+                                    <p className="text-[10px] font-bold px-2 py-1.5 text-muted-foreground uppercase">IDs Recentes ({item.gameName})</p>
+                                  ) : !profileGameDataQuery.data || profileGameDataQuery.data.filter(g => g.gameType === item.gameName).length === 0 ? (
+                                    <p className="text-[10px] font-bold px-2 py-1.5 text-muted-foreground uppercase">Histórico ({item.gameName})</p>
+                                  ) : null}
+                                  {savedGameIdsQuery.data && savedGameIdsQuery.data.filter(g => g.gameType === item.gameName).map((saved) => (
                                     <DropdownMenuItem 
                                       key={saved.id} 
                                       onClick={() => {
@@ -723,6 +734,9 @@ export default function Checkout() {
                                       </div>
                                     </DropdownMenuItem>
                                   ))}
+                                  {(!profileGameDataQuery.data || profileGameDataQuery.data.filter(g => g.gameType === item.gameName).length === 0) && (!savedGameIdsQuery.data || savedGameIdsQuery.data.filter(g => g.gameType === item.gameName).length === 0) && (
+                                    <p className="text-xs px-2 py-2 text-muted-foreground text-center">Nenhum ID salvo ainda</p>
+                                  )}
                                 </DropdownMenuContent>
                               </DropdownMenu>
                             )}
