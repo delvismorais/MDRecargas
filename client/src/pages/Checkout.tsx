@@ -536,8 +536,9 @@ export default function Checkout() {
                               {user && !ffSharedVerified && (
                                 <DropdownMenu>
                                   <DropdownMenuTrigger asChild>
-                                    <Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0 h-full px-3 hover:bg-transparent">
-                                      <History className="h-4 w-4 text-muted-foreground" />
+                                    <Button type="button" variant="outline" size="sm" className="absolute right-1 top-1/2 -translate-y-1/2 h-8 px-3 text-xs gap-1">
+                                      <History className="h-3 w-3" />
+                                      Meus IDs
                                     </Button>
                                   </DropdownMenuTrigger>
                                   <DropdownMenuContent align="end" className="w-[200px]">
@@ -680,8 +681,9 @@ export default function Checkout() {
                             {user && (
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0 h-full px-3 hover:bg-transparent">
-                                    <History className="h-4 w-4 text-muted-foreground" />
+                                  <Button type="button" variant="outline" size="sm" className="absolute right-1 top-1/2 -translate-y-1/2 h-8 px-3 text-xs gap-1">
+                                    <History className="h-3 w-3" />
+                                    Meus IDs
                                   </Button>
                                 </DropdownMenuTrigger>
                                   <DropdownMenuContent align="end" className="w-[200px]">
