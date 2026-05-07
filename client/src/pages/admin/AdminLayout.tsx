@@ -70,14 +70,14 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   return (
     <div className="min-h-screen flex flex-col md:flex-row">
       {/* Mobile Header */}
-      <div className="md:hidden bg-gradient-to-r from-blue-600 to-blue-500 text-white p-4 flex items-center justify-between">
+      <div className="md:hidden bg-primary text-primary-foreground p-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <img src={APP_LOGO} alt={APP_TITLE} className="h-6 w-auto" />
           <span className="font-bold text-sm">{APP_TITLE}</span>
         </div>
         <button
           onClick={() => setSidebarOpen(!sidebarOpen)}
-          className="p-2 hover:bg-blue-700 rounded transition-colors"
+          className="p-2 hover:bg-primary/90 rounded transition-colors"
         >
           {sidebarOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </button>
@@ -85,7 +85,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
       {/* Sidebar */}
       <aside
-        className={`fixed md:static top-0 left-0 h-screen md:h-auto w-64 bg-white border-r border-gray-200 flex flex-col transition-transform duration-300 z-40 ${
+        className={`fixed md:static top-0 left-0 h-screen md:h-auto w-64 bg-card border-r border-border flex flex-col transition-transform duration-300 z-40 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}
       >
@@ -108,7 +108,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
           </div>
           <button
             onClick={() => setSidebarOpen(false)}
-            className="p-1 hover:bg-gray-100 rounded transition-colors"
+            className="p-1 hover:bg-muted rounded transition-colors"
           >
             <X className="h-5 w-5" />
           </button>

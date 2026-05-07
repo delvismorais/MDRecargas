@@ -116,7 +116,7 @@ function Router() {
 
 function App() {
   return (
-    <ThemeProvider>
+    <ThemeProvider switchable={true}>
       <CartProvider>
         <TooltipProvider>
           <ErrorBoundary>

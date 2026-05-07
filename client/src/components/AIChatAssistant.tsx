@@ -101,10 +101,10 @@ export default function AIChatAssistant() {
       >
         <div className="relative">
           {/* Animated background */}
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-blue-500 rounded-full blur-lg opacity-75 group-hover:opacity-100 transition-opacity animate-pulse"></div>
+          <div className="absolute inset-0 bg-primary rounded-full blur-lg opacity-75 group-hover:opacity-100 transition-opacity animate-pulse"></div>
           
           {/* Button */}
-          <div className="relative bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 text-white rounded-full p-4 shadow-lg hover:shadow-xl transition-all transform group-hover:scale-110">
+          <div className="relative bg-primary hover:bg-primary/90 text-primary-foreground rounded-full p-4 shadow-lg hover:shadow-xl transition-all transform group-hover:scale-110">
             {isOpen ? (
               <X className="h-6 w-6" />
             ) : (
@@ -126,23 +126,23 @@ export default function AIChatAssistant() {
 
       {/* Chat Window */}
       {isOpen && (
-        <div className="fixed bottom-24 right-6 z-40 w-96 max-w-[calc(100vw-24px)] bg-white rounded-lg shadow-2xl flex flex-col h-[500px] sm:h-[600px] border border-gray-200">
+        <div className="fixed bottom-24 right-6 z-40 w-96 max-w-[calc(100vw-24px)] bg-card rounded-lg shadow-2xl flex flex-col h-[500px] sm:h-[600px] border border-border">
           {/* Header */}
-          <div className="bg-gradient-to-r from-blue-600 to-blue-500 text-white p-4 rounded-t-lg flex items-center justify-between">
+          <div className="bg-primary text-primary-foreground p-4 rounded-t-lg flex items-center justify-between">
             <div>
               <h3 className="font-bold text-lg">Freth RJA</h3>
-              <p className="text-xs text-blue-100">Assistente Virtual</p>
+              <p className="text-xs opacity-80">Assistente Virtual</p>
             </div>
             <button
               onClick={() => setIsOpen(false)}
-              className="hover:bg-blue-700 p-1 rounded transition-colors"
+              className="hover:bg-primary/90 p-1 rounded transition-colors"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
 
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
+          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-muted/30">
             {messages.map((message) => (
               <div
                 key={message.id}
@@ -153,8 +153,8 @@ export default function AIChatAssistant() {
                 <div
                   className={`max-w-sm md:max-w-md px-4 py-2 rounded-lg ${
                     message.type === "user"
-                      ? "bg-blue-600 text-white rounded-br-none"
-                      : "bg-gray-200 text-gray-900 rounded-bl-none"
+                      ? "bg-primary text-primary-foreground rounded-br-none"
+                      : "bg-muted text-muted-foreground rounded-bl-none"
                   }`}
                 >
                   <div className="text-sm leading-relaxed whitespace-pre-wrap">
@@ -171,7 +171,7 @@ export default function AIChatAssistant() {
             ))}
             {isLoading && (
               <div className="flex justify-start">
-                <div className="bg-gray-200 text-gray-900 px-4 py-2 rounded-lg rounded-bl-none">
+                <div className="bg-muted text-muted-foreground px-4 py-2 rounded-lg rounded-bl-none">
                   <Loader2 className="h-5 w-5 animate-spin" />
                 </div>
               </div>
@@ -180,7 +180,7 @@ export default function AIChatAssistant() {
           </div>
 
           {/* Input */}
-          <div className="border-t p-4 bg-white rounded-b-lg">
+          <div className="border-t p-4 bg-card rounded-b-lg">
             <div className="flex gap-2">
               <Input
                 type="text"
@@ -195,12 +195,12 @@ export default function AIChatAssistant() {
                 onClick={handleSendMessage}
                 disabled={isLoading || !inputValue.trim()}
                 size="sm"
-                className="bg-blue-600 hover:bg-blue-700"
+                className="bg-primary hover:bg-primary/90"
               >
                 <Send className="h-4 w-4" />
               </Button>
             </div>
-            <p className="text-xs text-gray-500 mt-2">
+            <p className="text-xs text-muted-foreground mt-2">
               💡 Faça perguntas sobre nossos produtos, pedidos ou políticas
             </p>
           </div>

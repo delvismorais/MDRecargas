@@ -78,10 +78,10 @@ export default function Support() {
       
       <main className="flex-1 w-full">
         {/* Hero Section */}
-        <section className="bg-gradient-to-r from-blue-600 to-blue-500 text-white py-12 md:py-16">
+        <section className="bg-primary text-primary-foreground py-12 md:py-16">
           <div className="container">
             <h1 className="text-3xl md:text-4xl font-bold mb-4">Central de Suporte</h1>
-            <p className="text-lg text-blue-100">Estamos aqui para ajudar! Entre em contato conosco</p>
+            <p className="text-lg opacity-90">Estamos aqui para ajudar! Entre em contato conosco</p>
           </div>
         </section>
 
@@ -90,14 +90,14 @@ export default function Support() {
           <div className="container">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
               {/* WhatsApp */}
-              <div className="bg-white p-6 rounded-lg border border-gray-200 hover:shadow-lg transition-shadow">
+              <div className="bg-card p-6 rounded-lg border border-border hover:shadow-lg transition-shadow">
                 <div className="flex items-center gap-4 mb-4">
-                  <div className="bg-green-100 p-3 rounded-full">
+                  <div className="bg-green-500/10 p-3 rounded-full">
                     <Phone className="h-6 w-6 text-green-600" />
                   </div>
                   <h3 className="text-xl font-bold">WhatsApp</h3>
                 </div>
-                <p className="text-gray-600 mb-4">Chat rápido e direto com nosso time</p>
+                <p className="text-muted-foreground mb-4">Chat rápido e direto com nosso time</p>
                 <a
                   href="https://wa.me/244973929712?text=Olá,%20gostaria%20de%20ajuda"
                   target="_blank"
@@ -109,43 +109,43 @@ export default function Support() {
               </div>
 
               {/* Email */}
-              <div className="bg-white p-6 rounded-lg border border-gray-200 hover:shadow-lg transition-shadow">
+              <div className="bg-card p-6 rounded-lg border border-border hover:shadow-lg transition-shadow">
                 <div className="flex items-center gap-4 mb-4">
-                  <div className="bg-blue-100 p-3 rounded-full">
-                    <Mail className="h-6 w-6 text-blue-600" />
+                  <div className="bg-primary/10 p-3 rounded-full">
+                    <Mail className="h-6 w-6 text-primary" />
                   </div>
                   <h3 className="text-xl font-bold">Email</h3>
                 </div>
-                <p className="text-gray-600 mb-4">Envie sua dúvida por email</p>
+                <p className="text-muted-foreground mb-4">Envie sua dúvida por email</p>
                 <a
                   href="mailto:morasiodigital@gmail.com"
-                  className="text-blue-600 font-semibold hover:text-blue-700 transition-colors break-all"
+                  className="text-primary font-semibold hover:text-primary/80 transition-colors break-all"
                 >
                   morasiodigital@gmail.com
                 </a>
               </div>
 
               {/* Hours */}
-              <div className="bg-white p-6 rounded-lg border border-gray-200 hover:shadow-lg transition-shadow">
+              <div className="bg-card p-6 rounded-lg border border-border hover:shadow-lg transition-shadow">
                 <div className="flex items-center gap-4 mb-4">
-                  <div className="bg-orange-100 p-3 rounded-full">
+                  <div className="bg-orange-500/10 p-3 rounded-full">
                     <Clock className="h-6 w-6 text-orange-600" />
                   </div>
                   <h3 className="text-xl font-bold">Horário</h3>
                 </div>
-                <p className="text-gray-600 mb-2">Segunda a Sexta</p>
-                <p className="text-lg font-semibold text-gray-900">08:00 - 18:00</p>
+                <p className="text-muted-foreground mb-2">Segunda a Sexta</p>
+                <p className="text-lg font-semibold text-foreground">08:00 - 18:00</p>
               </div>
             </div>
 
             {/* Contact Form */}
-            <div className="max-w-2xl mx-auto bg-white p-8 rounded-lg border border-gray-200">
+            <div className="max-w-2xl mx-auto bg-card p-8 rounded-lg border border-border">
               <h2 className="text-2xl font-bold mb-6">Envie sua Mensagem</h2>
               
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-medium text-foreground mb-2">
                       Nome *
                     </label>
                     <Input
@@ -158,7 +158,7 @@ export default function Support() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-medium text-foreground mb-2">
                       Email *
                     </label>
                     <Input
@@ -173,7 +173,7 @@ export default function Support() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-foreground mb-2">
                     Telefone
                   </label>
                   <Input
@@ -186,7 +186,7 @@ export default function Support() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-foreground mb-2">
                     Assunto
                   </label>
                   <Input
@@ -199,7 +199,7 @@ export default function Support() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-foreground mb-2">
                     Mensagem *
                   </label>
                   <textarea
@@ -208,7 +208,7 @@ export default function Support() {
                     onChange={handleChange}
                     placeholder="Descreva seu problema ou dúvida..."
                     rows={6}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600 resize-none"
+                    className="w-full px-3 py-2 border border-input bg-background text-foreground rounded-md focus:outline-none focus:ring-2 focus:ring-primary resize-none"
                     required
                   />
                 </div>
@@ -216,7 +216,7 @@ export default function Support() {
                 <Button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 flex items-center justify-center gap-2"
+                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-2 flex items-center justify-center gap-2"
                 >
                   <Send className="h-4 w-4" />
                   {isLoading ? "Enviando..." : "Enviar Mensagem"}
@@ -227,57 +227,57 @@ export default function Support() {
         </section>
 
         {/* FAQ Section */}
-        <section className="py-12 md:py-16 bg-gray-50">
+        <section className="py-12 md:py-16 bg-muted/30">
           <div className="container">
             <h2 className="text-3xl font-bold mb-8 text-center">Perguntas Frequentes</h2>
             
             <div className="max-w-3xl mx-auto space-y-4">
-              <details className="bg-white p-6 rounded-lg border border-gray-200 group cursor-pointer">
-                <summary className="flex items-center justify-between font-semibold text-gray-900 group-open:text-blue-600">
+              <details className="bg-card p-6 rounded-lg border border-border group cursor-pointer">
+                <summary className="flex items-center justify-between font-semibold text-foreground group-open:text-primary">
                   <span>Como faço para rastrear meu pedido?</span>
                   <span className="text-xl">+</span>
                 </summary>
-                <p className="mt-4 text-gray-600">
+                <p className="mt-4 text-muted-foreground">
                   Você pode rastrear seu pedido na página "Acompanhar Pedido". Basta inserir o número do seu pedido para ver o status e histórico de notificações.
                 </p>
               </details>
 
-              <details className="bg-white p-6 rounded-lg border border-gray-200 group cursor-pointer">
-                <summary className="flex items-center justify-between font-semibold text-gray-900 group-open:text-blue-600">
+              <details className="bg-card p-6 rounded-lg border border-border group cursor-pointer">
+                <summary className="flex items-center justify-between font-semibold text-foreground group-open:text-primary">
                   <span>Quais são os métodos de pagamento?</span>
                   <span className="text-xl">+</span>
                 </summary>
-                <p className="mt-4 text-gray-600">
+                <p className="mt-4 text-muted-foreground">
                   Aceitamos Express, PayPay AO, Unitel Money, IBAN e pagamento presencial. Escolha o método que preferir no checkout.
                 </p>
               </details>
 
-              <details className="bg-white p-6 rounded-lg border border-gray-200 group cursor-pointer">
-                <summary className="flex items-center justify-between font-semibold text-gray-900 group-open:text-blue-600">
+              <details className="bg-card p-6 rounded-lg border border-border group cursor-pointer">
+                <summary className="flex items-center justify-between font-semibold text-foreground group-open:text-primary">
                   <span>Quanto tempo leva para receber meu pedido?</span>
                   <span className="text-xl">+</span>
                 </summary>
-                <p className="mt-4 text-gray-600">
+                <p className="mt-4 text-muted-foreground">
                   A maioria dos pedidos é entregue em até 24 horas após a confirmação do pagamento. Você receberá notificações sobre o status do seu pedido.
                 </p>
               </details>
 
-              <details className="bg-white p-6 rounded-lg border border-gray-200 group cursor-pointer">
-                <summary className="flex items-center justify-between font-semibold text-gray-900 group-open:text-blue-600">
+              <details className="bg-card p-6 rounded-lg border border-border group cursor-pointer">
+                <summary className="flex items-center justify-between font-semibold text-foreground group-open:text-primary">
                   <span>Como faço para criar uma conta?</span>
                   <span className="text-xl">+</span>
                 </summary>
-                <p className="mt-4 text-gray-600">
+                <p className="mt-4 text-muted-foreground">
                   Clique em "Entrar" no topo da página e selecione "Criar Conta". Preencha seus dados e pronto! Sua conta estará criada.
                 </p>
               </details>
 
-              <details className="bg-white p-6 rounded-lg border border-gray-200 group cursor-pointer">
-                <summary className="flex items-center justify-between font-semibold text-gray-900 group-open:text-blue-600">
+              <details className="bg-card p-6 rounded-lg border border-border group cursor-pointer">
+                <summary className="flex items-center justify-between font-semibold text-foreground group-open:text-primary">
                   <span>Posso cancelar ou modificar meu pedido?</span>
                   <span className="text-xl">+</span>
                 </summary>
-                <p className="mt-4 text-gray-600">
+                <p className="mt-4 text-muted-foreground">
                   Sim! Entre em contato conosco via WhatsApp ou email assim que possível. Se o pedido ainda não foi processado, podemos cancelar ou modificar.
                 </p>
               </details>

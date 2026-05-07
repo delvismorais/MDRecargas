@@ -42,7 +42,7 @@ export default function ProductCard({
       <motion.div 
         whileHover={{ y: -8 }}
         transition={{ type: "spring", stiffness: 300, damping: 20 }}
-        className="group bg-white rounded-xl border border-border/50 overflow-hidden hover:shadow-2xl hover:shadow-primary/10 transition-shadow duration-500 h-full flex flex-col"
+        className="group bg-card rounded-xl border border-border/50 overflow-hidden hover:shadow-2xl hover:shadow-primary/10 transition-shadow duration-500 h-full flex flex-col"
       >
         {/* Image container */}
         <div className="relative aspect-square overflow-hidden bg-muted">
@@ -112,7 +112,7 @@ export default function ProductCard({
         </div>
 
         {/* Content */}
-        <div className="p-4 flex-1 flex flex-col bg-white">
+        <div className="p-4 flex-1 flex flex-col bg-card">
           {categoryName && (
             <p className="text-[10px] text-primary font-bold mb-1 uppercase tracking-widest">
               {categoryName}
