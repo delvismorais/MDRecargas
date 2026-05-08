@@ -845,6 +845,30 @@ export const appRouter = router({
           await upsertSetting(input.key, input.value);
           return { success: true };
         }),
+      
+      getCtaBannerImage: publicProcedure.query(async () => {
+        const { getSetting } = await import("./db");
+        const imageUrl = await getSetting("cta_banner_image");
+        return { imageUrl: imageUrl?.value || null };
+      }),
+      
+      setCtaBannerImage: protectedProcedure
+        .input(z.object({
+          imageUrl: z.string().url(),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { upsertSetting } = await import("./db");
+          await upsertSetting("cta_banner_image", input.imageUrl);
+          return { success: true };
+        }),
+      
+      removeCtaBannerImage: protectedProcedure.mutation(async ({ ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+        const { upsertSetting } = await import("./db");
+        await upsertSetting("cta_banner_image", "");
+        return { success: true };
+      }),
     }),
 
     // Orders management
