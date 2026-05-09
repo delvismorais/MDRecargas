@@ -848,8 +848,8 @@ export const appRouter = router({
       
       getCtaBannerImage: publicProcedure.query(async () => {
         const { getSetting } = await import("./db");
-        const imageUrl = await getSetting("cta_banner_image");
-        return { imageUrl: imageUrl?.value || null };
+        const value = await getSetting("cta_banner_image");
+        return { imageUrl: value || null };
       }),
       
       setCtaBannerImage: protectedProcedure
