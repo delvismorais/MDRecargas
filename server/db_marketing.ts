@@ -30,7 +30,7 @@ export async function getAllLeads(): Promise<Lead[]> {
       email: users.email,
       phone: users.phone,
       createdAt: users.createdAt,
-    }).from(users).where((col: any) => col.email !== null);
+    }).from(users);
 
     leads.push(...userLeads.map((u: any) => ({
       id: `user_${u.id}`,
@@ -49,7 +49,7 @@ export async function getAllLeads(): Promise<Lead[]> {
       customerEmail: orders.customerEmail,
       customerPhone: orders.customerPhone,
       createdAt: orders.createdAt,
-    }).from(orders).where((col: any) => col.customerEmail !== null);
+    }).from(orders);
 
     leads.push(...orderLeads.map((o: any) => ({
       id: `order_${o.id}`,
@@ -67,7 +67,7 @@ export async function getAllLeads(): Promise<Lead[]> {
       authorName: blogComments.authorName,
       authorEmail: blogComments.authorEmail,
       createdAt: blogComments.createdAt,
-    }).from(blogComments).where((col: any) => col.authorEmail !== null);
+    }).from(blogComments);
 
     leads.push(...commentLeads.map((c: any) => ({
       id: `comment_${c.id}`,
@@ -85,7 +85,7 @@ export async function getAllLeads(): Promise<Lead[]> {
       authorName: blogCommentReplies.authorName,
       authorEmail: blogCommentReplies.authorEmail,
       createdAt: blogCommentReplies.createdAt,
-    }).from(blogCommentReplies).where((col: any) => col.authorEmail !== null);
+    }).from(blogCommentReplies);
 
     leads.push(...replyLeads.map((r: any) => ({
       id: `reply_${r.id}`,
@@ -122,7 +122,7 @@ export async function getAllLeads(): Promise<Lead[]> {
       email: manualLeads.email,
       phone: manualLeads.phone,
       createdAt: manualLeads.createdAt,
-    }).from(manualLeads).where((col: any) => col.email !== null);
+    }).from(manualLeads);
 
     leads.push(...manualLeadsData.map((m: any) => ({
       id: `manual_${m.id}`,
@@ -134,12 +134,14 @@ export async function getAllLeads(): Promise<Lead[]> {
       createdAt: m.createdAt,
     })));
 
-    // Remove duplicates by email (keep the most recent entry)
+    // Remove duplicates by email or phone (keep the most recent entry)
     const uniqueLeads = new Map<string, Lead>();
     leads.forEach(lead => {
-      const existing = uniqueLeads.get(lead.email.toLowerCase());
+      if (!lead.email && !lead.phone) return;
+      const key = (lead.email || lead.phone || "").toLowerCase();
+      const existing = uniqueLeads.get(key);
       if (!existing || lead.createdAt > existing.createdAt) {
-        uniqueLeads.set(lead.email.toLowerCase(), lead);
+        uniqueLeads.set(key, lead);
       }
     });
 

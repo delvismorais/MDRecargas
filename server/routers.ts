@@ -626,12 +626,13 @@ export const appRouter = router({
           
           const leadsToInsert = input.map(item => ({
             name: item.name || "N/A",
-            email: item.email || "",
+            email: item.email || null,
             phone: item.phone || null,
           })).filter(item => item.email || item.phone);
 
           if (leadsToInsert.length === 0) return { success: true, count: 0 };
 
+          // Use a loop or a more robust insert if needed, but values() should work if schema matches
           await db.insert(manualLeads).values(leadsToInsert);
           return { success: true, count: leadsToInsert.length };
         }),
