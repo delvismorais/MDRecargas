@@ -1,16 +1,41 @@
 import * as nodemailer from 'nodemailer';
 import { ENV } from './env';
 
-// Configuração do Nodemailer
-const transporter = nodemailer.createTransport({
-  host: ENV.emailHost,
-  port: ENV.emailPort,
-  secure: ENV.emailPort === 465, // true for 465, false for other ports
-  auth: {
-    user: ENV.emailUser,
-    pass: ENV.emailPass,
-  },
-});
+/**
+ * Cria um novo transporter Nodemailer com as configurações atuais
+ * Isso garante que as variáveis de ambiente sejam lidas no momento do envio
+ */
+function createTransporter() {
+  return nodemailer.createTransport({
+    host: ENV.emailHost,
+    port: ENV.emailPort,
+    secure: ENV.emailPort === 465, // true for 465, false for other ports
+    auth: {
+      user: ENV.emailUser,
+      pass: ENV.emailPass,
+    },
+  });
+}
+
+/**
+ * Verifica se o serviço de e-mail está configurado corretamente
+ */
+async function verifyEmailService(): Promise<boolean> {
+  if (!ENV.emailUser || !ENV.emailPass || !ENV.emailHost) {
+    console.warn("[Email] Serviço de e-mail não configurado. Verifique as variáveis de ambiente EMAIL_USER, EMAIL_PASS e EMAIL_HOST.");
+    return false;
+  }
+
+  try {
+    const transporter = createTransporter();
+    await transporter.verify();
+    console.log("[Email] Conexão SMTP verificada com sucesso!");
+    return true;
+  } catch (error) {
+    console.error("[Email] Erro ao verificar conexão SMTP:", error);
+    return false;
+  }
+}
 
 /**
  * Envia um e-mail.
@@ -36,6 +61,11 @@ export async function sendEmail({
   }
 
   try {
+    const transporter = createTransporter();
+    
+    // Log de tentativa de envio
+    console.log(`[Email] Tentando enviar e-mail para: ${Array.isArray(to) ? to.join(', ') : to}`);
+    
     const info = await transporter.sendMail({
       from: `MD Recargas <${ENV.emailUser}>`,
       to: Array.isArray(to) ? to.join(', ') : to,
@@ -44,10 +74,15 @@ export async function sendEmail({
       html,
     });
 
-    console.log("[Email] Mensagem enviada: %s", info.messageId);
+    console.log("[Email] Mensagem enviada com sucesso! Message ID: %s", info.messageId);
     return true;
-  } catch (error) {
-    console.error("[Email] Erro ao enviar e-mail:", error);
+  } catch (error: any) {
+    console.error("[Email] Erro ao enviar e-mail:", {
+      message: error.message,
+      code: error.code,
+      command: error.command,
+      response: error.response,
+    });
     return false;
   }
 }
@@ -78,3 +113,8 @@ export async function sendAdminEmail({
         html,
     });
 }
+
+/**
+ * Exporta a função de verificação para ser usada em testes ou inicialização
+ */
+export { verifyEmailService };
