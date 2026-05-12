@@ -37,7 +37,7 @@ export async function getAllLeads(): Promise<Lead[]> {
       name: u.name || 'N/A',
       email: u.email || '',
       phone: u.phone || null,
-      source: 'user' as const,
+      source: 'user' as any,
       sourceId: u.id,
       createdAt: u.createdAt,
     })));
@@ -56,7 +56,7 @@ export async function getAllLeads(): Promise<Lead[]> {
       name: o.customerName || 'N/A',
       email: o.customerEmail || '',
       phone: o.customerPhone || null,
-      source: 'order' as const,
+      source: 'order' as any,
       sourceId: o.id,
       createdAt: o.createdAt,
     })));
@@ -74,7 +74,7 @@ export async function getAllLeads(): Promise<Lead[]> {
       name: c.authorName || 'N/A',
       email: c.authorEmail || '',
       phone: null,
-      source: 'comment' as const,
+      source: 'comment' as any,
       sourceId: c.id,
       createdAt: c.createdAt,
     })));
@@ -92,7 +92,7 @@ export async function getAllLeads(): Promise<Lead[]> {
       name: r.authorName || 'N/A',
       email: r.authorEmail || '',
       phone: null,
-      source: 'comment' as const,
+      source: 'comment' as any,
       sourceId: r.id,
       createdAt: r.createdAt,
     })));
@@ -110,7 +110,7 @@ export async function getAllLeads(): Promise<Lead[]> {
       name: n.name || 'N/A',
       email: n.email || '',
       phone: null,
-      source: 'newsletter' as const,
+      source: 'newsletter' as any,
       sourceId: n.id,
       createdAt: n.createdAt,
     })));
