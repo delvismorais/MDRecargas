@@ -13,6 +13,29 @@ import { formatPrice } from "@/const";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
+/**
+ * Função auxiliar para converter imagem para JPEG com qualidade reduzida
+ * Reduz significativamente o tamanho do arquivo PDF
+ */
+const compressImage = (base64: string, quality: number = 0.7): Promise<string> => {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.drawImage(img, 0, 0);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      } else {
+        resolve(base64);
+      }
+    };
+    img.src = base64;
+  });
+};
+
 const STATUS_MAP: Record<string, string> = {
   completed: "Concluído",
   pending: "Pendente",
@@ -151,7 +174,13 @@ export default function AdminInvoices() {
 
     try {
       const { order, company } = previewData;
-      const doc = new jsPDF();
+      // Otimizações: usar formato A4, compressão de imagem e redução de qualidade
+      const doc = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: "a4",
+        compress: true // Ativa compressão de conteúdo
+      });
 
       const primaryColor: [number, number, number] = [37, 99, 235];
 
@@ -162,8 +191,10 @@ export default function AdminInvoices() {
 
       if (logoToUse) {
         try {
-          const logoBase64 = await loadImage(logoToUse);
-          doc.addImage(logoBase64, "PNG", 20, 12, 25, 25);
+          let logoBase64 = await loadImage(logoToUse);
+          // Comprimir logo para JPEG com qualidade reduzida
+          logoBase64 = await compressImage(logoBase64, 0.6);
+          doc.addImage(logoBase64, "JPEG", 20, 12, 25, 25, undefined, "FAST");
         } catch {
           doc.setFontSize(22);
           doc.setTextColor(...primaryColor);
@@ -230,14 +261,16 @@ export default function AdminInvoices() {
 
         if (item.productImage) {
           try {
-            const imgData = await loadImage(item.productImage);
+            let imgData = await loadImage(item.productImage);
+            // Comprimir imagem para JPEG com qualidade reduzida
+            imgData = await compressImage(imgData, 0.5);
             const cell = table.body[i].cells[0];
 
             const imgSize = 16;
             const imgX = cell.x + 2;
             const imgY = cell.y + (cell.height - imgSize) / 2;
 
-            doc.addImage(imgData, "PNG", imgX, imgY, imgSize, imgSize);
+            doc.addImage(imgData, "JPEG", imgX, imgY, imgSize, imgSize, undefined, "FAST");
           } catch {}
         }
       }

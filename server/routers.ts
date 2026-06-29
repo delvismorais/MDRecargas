@@ -603,6 +603,12 @@ export const appRouter = router({
           return saveTelcoSmsApiKey(input.apiKey);
         }),
 
+      checkSmsBalance: protectedProcedure.query(async ({ ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+        const { checkSmsBalance } = await import("./_core/sms");
+        return checkSmsBalance();
+      }),
+
       getMarketingData: protectedProcedure.query(async ({ ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
         const { getAllLeads } = await import("./db_marketing");

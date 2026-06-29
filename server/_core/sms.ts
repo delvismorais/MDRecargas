@@ -61,6 +61,51 @@ export async function sendSms(phoneNumber: string, messageBody: string): Promise
  * Envia notificação de SMS para o cliente sobre o status do pedido.
  * A mensagem é otimizada para ter no máximo 70 caracteres.
  */
+export interface SmsBalance {
+  status: string;
+  mensagem: {
+    nome: string;
+    email: string;
+    sms_disponiveis: number;
+    sms_enviadas: number;
+  };
+}
+
+/**
+ * Verifica o saldo de SMS e créditos disponíveis na conta TelcoSMS
+ */
+export async function checkSmsBalance(): Promise<SmsBalance | null> {
+  const apiKey = await getTelcoSmsApiKey();
+  if (!apiKey) {
+    console.error("[SMS] TelcoSMS API key not found.");
+    return null;
+  }
+
+  const url = `https://telcosms.co.ao/check_balance?api_key=${apiKey}`;
+
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`[SMS] Failed to check balance: ${response.status} - ${errorText}`);
+      return null;
+    }
+
+    const data: SmsBalance = await response.json();
+    console.log("[SMS] Balance check successful:", data);
+    return data;
+  } catch (error) {
+    console.error("[SMS] Error checking balance:", error);
+    return null;
+  }
+}
+
 export async function notifyOrderStatusSms(phoneNumber: string, orderNumber: string, status: "created" | "completed"): Promise<boolean> {
   let message = "";
   

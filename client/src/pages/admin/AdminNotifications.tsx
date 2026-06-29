@@ -64,6 +64,8 @@ export default function AdminNotifications() {
   const [apiKey, setApiKey] = useState("");
   const [isSavingConfig, setIsSavingConfig] = useState(false);
   const [isTestingSms, setIsTestingSms] = useState(false);
+  const [smsBalance, setSmsBalance] = useState<any>(null);
+  const [isLoadingBalance, setIsLoadingBalance] = useState(false);
 
   // Queries e Mutations
   const sendSmsMutation = trpc.admin.notifications.sendSms.useMutation();
@@ -71,6 +73,7 @@ export default function AdminNotifications() {
   const sendBulkSmsMutation = trpc.admin.notifications.sendBulkSms.useMutation();
   const getSmsConfigQuery = trpc.admin.notifications.getSmsConfig.useQuery();
   const saveSmsConfigMutation = trpc.admin.notifications.saveSmsConfig.useMutation();
+  const checkSmsBalanceQuery = trpc.admin.notifications.checkSmsBalance.useQuery();
   const utils = trpc.useUtils();
 
   useEffect(() => {
@@ -78,6 +81,24 @@ export default function AdminNotifications() {
       setApiKey(getSmsConfigQuery.data.apiKey);
     }
   }, [getSmsConfigQuery.data]);
+
+  useEffect(() => {
+    if (checkSmsBalanceQuery.data) {
+      setSmsBalance(checkSmsBalanceQuery.data);
+    }
+  }, [checkSmsBalanceQuery.data]);
+
+  const handleRefreshBalance = async () => {
+    setIsLoadingBalance(true);
+    try {
+      await utils.admin.notifications.checkSmsBalance.refetch();
+      toast.success("Saldo atualizado!");
+    } catch (error: any) {
+      toast.error(error.message || "Erro ao atualizar saldo");
+    } finally {
+      setIsLoadingBalance(false);
+    }
+  };
 
   // Atualizar template de SMS ao mudar tipo
   useEffect(() => {
@@ -639,6 +660,53 @@ export default function AdminNotifications() {
                     Enviar Teste
                   </Button>
                 </div>
+              </CardContent>
+
+
+            {/* Card de Saldo SMS */}
+            <Card className="border-blue-200 bg-blue-50">
+              <CardHeader>
+                <CardTitle className="flex items-center justify-between">
+                  <span>Saldo de SMS</span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={handleRefreshBalance}
+                    disabled={isLoadingBalance}
+                  >
+                    {isLoadingBalance ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      "Atualizar"
+                    )}
+                  </Button>
+                </CardTitle>
+                <CardDescription>Visualize o saldo de SMS e créditos disponíveis na sua conta TelcoSMS</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {smsBalance ? (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="p-3 bg-white rounded-lg border border-blue-200">
+                        <p className="text-sm text-gray-600">SMS Disponíveis</p>
+                        <p className="text-2xl font-bold text-blue-600">{smsBalance.mensagem.sms_disponiveis}</p>
+                      </div>
+                      <div className="p-3 bg-white rounded-lg border border-blue-200">
+                        <p className="text-sm text-gray-600">SMS Enviados</p>
+                        <p className="text-2xl font-bold text-gray-700">{smsBalance.mensagem.sms_enviadas}</p>
+                      </div>
+                    </div>
+                    <div className="p-3 bg-white rounded-lg border border-blue-200">
+                      <p className="text-sm text-gray-600">Titular da Conta</p>
+                      <p className="font-semibold text-gray-900">{smsBalance.mensagem.nome}</p>
+                      <p className="text-sm text-gray-500">{smsBalance.mensagem.email}</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-gray-500">
+                    <p>Configure a API Key para visualizar o saldo</p>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
