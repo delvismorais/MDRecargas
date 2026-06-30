@@ -661,7 +661,7 @@ export default function AdminNotifications() {
                   </Button>
                 </div>
               </CardContent>
-
+            </Card>
 
             {/* Card de Saldo SMS */}
             <Card className="border-blue-200 bg-blue-50">
