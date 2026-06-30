@@ -62,6 +62,7 @@ export default function AdminNotifications() {
 
   // Tab 3: Configurações
   const [apiKey, setApiKey] = useState("");
+  const [balanceKey, setBalanceKey] = useState("");
   const [isSavingConfig, setIsSavingConfig] = useState(false);
   const [isTestingSms, setIsTestingSms] = useState(false);
   const [smsBalance, setSmsBalance] = useState<any>(null);
@@ -77,8 +78,9 @@ export default function AdminNotifications() {
   const utils = trpc.useUtils();
 
   useEffect(() => {
-    if (getSmsConfigQuery.data?.apiKey) {
-      setApiKey(getSmsConfigQuery.data.apiKey);
+    if (getSmsConfigQuery.data) {
+      if (getSmsConfigQuery.data.apiKey) setApiKey(getSmsConfigQuery.data.apiKey);
+      if (getSmsConfigQuery.data.balanceKey) setBalanceKey(getSmsConfigQuery.data.balanceKey);
     }
   }, [getSmsConfigQuery.data]);
 
@@ -259,15 +261,18 @@ export default function AdminNotifications() {
   // Salvar configuração de SMS
   const handleSaveConfig = async () => {
     if (!apiKey.trim()) {
-      toast.error("Por favor, insira a API Key do TelcoSMS");
+      toast.error("Por favor, insira a API Key de Envio");
       return;
     }
 
     setIsSavingConfig(true);
     try {
-      const success = await saveSmsConfigMutation.mutateAsync({ apiKey });
+      const success = await saveSmsConfigMutation.mutateAsync({ 
+        apiKey,
+        balanceKey: balanceKey.trim() || undefined
+      });
       if (success) {
-        toast.success("Configuração salva com sucesso!");
+        toast.success("Configurações salvas com sucesso!");
       } else {
         toast.error("Erro ao salvar configuração");
       }
@@ -623,15 +628,30 @@ export default function AdminNotifications() {
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="api-key">TelcoSMS API Key</Label>
-                  <Input
-                    id="api-key"
-                    type="password"
-                    placeholder="Insira sua chave de API"
-                    value={apiKey}
-                    onChange={(e) => setApiKey(e.target.value)}
-                  />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="api-key">API Key (Enviar SMS)</Label>
+                    <Input
+                      id="api-key"
+                      type="password"
+                      placeholder="Chave para envio de mensagens"
+                      value={apiKey}
+                      onChange={(e) => setApiKey(e.target.value)}
+                    />
+                    <p className="text-[10px] text-muted-foreground">Usada exclusivamente para o envio de SMS.</p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="balance-key">API Key (Checar Saldo)</Label>
+                    <Input
+                      id="balance-key"
+                      type="password"
+                      placeholder="Chave para consulta de saldo"
+                      value={balanceKey}
+                      onChange={(e) => setBalanceKey(e.target.value)}
+                    />
+                    <p className="text-[10px] text-muted-foreground">Opcional. Se vazio, usará a chave de envio.</p>
+                  </div>
                 </div>
 
                 <div className="flex gap-2">

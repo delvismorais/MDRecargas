@@ -2,23 +2,29 @@ import { getDb } from "../db";
 import { getApiConfiguration, upsertApiConfiguration } from "../db";
 import { ENV } from "./env";
 
-export async function getTelcoSmsApiKey(): Promise<string | undefined> {
+export async function getTelcoSmsApiKey(): Promise<{ apiKey?: string, balanceKey?: string }> {
   const config = await getApiConfiguration("telcosms");
-  return config?.apiKey || ENV.TELCOSMS_API_KEY;
+  return {
+    apiKey: config?.apiKey || ENV.TELCOSMS_API_KEY,
+    balanceKey: config?.apiSecret
+  };
 }
 
-export async function saveTelcoSmsApiKey(apiKey: string): Promise<boolean> {
+export async function saveTelcoSmsApiKey(apiKey: string, balanceKey?: string): Promise<boolean> {
   try {
-    await upsertApiConfiguration("telcosms", { apiKey: apiKey });
+    await upsertApiConfiguration("telcosms", { 
+      apiKey: apiKey,
+      apiSecret: balanceKey
+    });
     return true;
   } catch (error) {
-    console.error("[SMS] Failed to save TelcoSMS API key:", error);
+    console.error("[SMS] Failed to save TelcoSMS API keys:", error);
     return false;
   }
 }
 
 export async function sendSms(phoneNumber: string, messageBody: string): Promise<boolean> {
-  const apiKey = await getTelcoSmsApiKey();
+  const { apiKey } = await getTelcoSmsApiKey();
   if (!apiKey) {
     console.error("[SMS] TelcoSMS API key not found.");
     return false;
@@ -75,13 +81,15 @@ export interface SmsBalance {
  * Verifica o saldo de SMS e créditos disponíveis na conta TelcoSMS
  */
 export async function checkSmsBalance(): Promise<SmsBalance | null> {
-  const apiKey = await getTelcoSmsApiKey();
-  if (!apiKey) {
-    console.error("[SMS] TelcoSMS API key not found.");
+  const { balanceKey, apiKey } = await getTelcoSmsApiKey();
+  const keyToUse = balanceKey || apiKey;
+  
+  if (!keyToUse) {
+    console.error("[SMS] TelcoSMS API key for balance not found.");
     return null;
   }
 
-  const url = `https://telcosms.co.ao/check_balance?api_key=${apiKey}`;
+  const url = `https://telcosms.co.ao/check_balance?api_key=${keyToUse}`;
 
   try {
     const response = await fetch(url, {

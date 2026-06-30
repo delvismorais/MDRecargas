@@ -589,18 +589,18 @@ export const appRouter = router({
       getSmsConfig: protectedProcedure.query(async ({ ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
         const { getTelcoSmsApiKey } = await import("./_core/sms");
-        const apiKey = await getTelcoSmsApiKey();
-        return { apiKey };
+        return getTelcoSmsApiKey();
       }),
 
       saveSmsConfig: protectedProcedure
         .input(z.object({
           apiKey: z.string(),
+          balanceKey: z.string().optional(),
         }))
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
           const { saveTelcoSmsApiKey } = await import("./_core/sms");
-          return saveTelcoSmsApiKey(input.apiKey);
+          return saveTelcoSmsApiKey(input.apiKey, input.balanceKey);
         }),
 
       checkSmsBalance: protectedProcedure.query(async ({ ctx }) => {
