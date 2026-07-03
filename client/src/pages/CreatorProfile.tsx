@@ -10,7 +10,8 @@ import { Loader2, Eye } from "lucide-react";
 import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 
 export default function CreatorProfile() {
-  const { creatorName } = useParams<{ creatorName: string }>();
+  const { id } = useParams<{ id: string }>();
+  const creatorName = id;
   const postsQuery = trpc.blog.list.useQuery();
 
   if (!creatorName) {

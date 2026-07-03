@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SocialLoginButtons } from "@/components/SocialLoginButtons";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -59,6 +60,11 @@ export default function Register() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleSocialLoginSuccess = () => {
+    // Redireciona para home após login social bem-sucedido
+    setLocation("/");
   };
 
   return (
@@ -162,6 +168,8 @@ export default function Register() {
               </button>
             </div>
           </form>
+          {/* Botões de Login Social */}
+          <SocialLoginButtons onSuccess={handleSocialLoginSuccess} />
         </CardContent>
       </Card>
     </div>

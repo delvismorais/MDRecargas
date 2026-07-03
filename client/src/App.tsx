@@ -54,6 +54,7 @@ import AdminAffiliates from "@/pages/admin/Affiliates";
 import AdminEmailGenerator from "@/pages/admin/AdminEmailGenerator";
 import AdminMarketing from "@/pages/admin/Marketing";
 import OrderSuccess from "@/pages/OrderSuccess";
+import PublicInvoiceDownload from "@/pages/PublicInvoiceDownload";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -108,6 +109,8 @@ function Router() {
       <Route path={"/privacidade"} component={Privacy} />
       <Route path={"/termos"} component={Terms} />
       <Route path={"/suporte"} component={Support} />
+      <Route path={"/baixar-fatura"} component={PublicInvoiceDownload} />
+      <Route path={"/:orderNumber/fatura"} component={PublicInvoiceDownload} />
       <Route path={"/test-toast"} component={TestToast} />
       <Route component={NotFound} />
     </Switch>

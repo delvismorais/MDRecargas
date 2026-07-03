@@ -133,7 +133,7 @@ export default function BlogPost() {
                     {post.author.charAt(0).toUpperCase()}
                   </div>
                 )}
-                <Link href={`/creator/${encodeURIComponent(post.author.split('(')[0].trim())}`}>
+                <Link href={`/blog/autor/${encodeURIComponent(post.author.split('(')[0].trim())}`}>
                   <span className="text-purple-600 font-medium hover:underline cursor-pointer">{post.author}</span>
                 </Link>
                 {post.author && post.author.includes('(') && (
