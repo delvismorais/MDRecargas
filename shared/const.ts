@@ -11,5 +11,5 @@ export const COMPANY_INFO = {
   phone: "+244 973 929 712",
   whatsapp: "244973929712",
   address: "Luanda, Angola",
-  logo: "[url=https://postimages.org/][img]https://i.postimg.cc/wTdkkmmD/MD-RJA-(1).png[/img][/url]",
+  logo: "https://i.postimg.cc/wTdkkmmD/MD-RJA-(1).png",
 };

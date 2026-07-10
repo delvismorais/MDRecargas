@@ -9,8 +9,11 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { trpc } from "@/lib/trpc";
 import { formatPrice, APP_TITLE } from "@/const";
-import { Search, Package, CheckCircle, Clock, XCircle, AlertCircle } from "lucide-react";
+import { Search, Package, CheckCircle, Clock, XCircle, AlertCircle, Download, Loader2 } from "lucide-react";
 import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
+import { jsPDF } from "jspdf";
+import autoTable from "jspdf-autotable";
+import { toast } from "sonner";
 
 const statusIcons: Record<string, any> = {
   pending: Clock,
@@ -44,12 +47,54 @@ const statusDescriptions: Record<string, string> = {
   cancelled: "Este pedido foi cancelado.",
 };
 
+const compressImage = (base64: string, quality: number = 0.6): Promise<string> => {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.drawImage(img, 0, 0);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      } else {
+        resolve(base64);
+      }
+    };
+    img.onerror = () => resolve(base64);
+    img.src = base64;
+  });
+};
+
+const loadImage = (url: string): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.drawImage(img, 0, 0);
+        resolve(canvas.toDataURL("image/png"));
+      } else {
+        reject(new Error("Could not get canvas context"));
+      }
+    };
+    img.onerror = () => reject(new Error(`Failed to load image: ${url}`));
+    img.src = url;
+  });
+};
+
 export default function OrderTracking() {
   const [match, params] = useRoute("/pedido/:orderNumber");
   const orderNumberFromUrl = params?.orderNumber;
   
   const [orderNumber, setOrderNumber] = useState("");
   const [searchNumber, setSearchNumber] = useState("");
+  const [isGenerating, setIsGenerating] = useState(false);
 
   // Carregar o pedido automaticamente quando a página carrega com um parâmetro de URL
   useEffect(() => {
@@ -80,6 +125,122 @@ export default function OrderTracking() {
   const { data: notifications } = trpc.notifications.getByOrderId.useQuery(order?.id || 0, {
     enabled: !!order?.id,
   });
+
+  const { data: companyData } = trpc.admin.settings.getInvoiceCompanyInfo.useQuery();
+
+  const handleDownloadInvoice = async () => {
+    if (!order) return;
+    setIsGenerating(true);
+    try {
+      const company = companyData?.company || { name: "MD Recargas", nif: "5002678500", email: "morasiodigital@gmail.com", phone: "+244 973 929 712", address: "Luanda, Angola", logo: "" };
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
+      const primaryColor: [number, number, number] = [37, 99, 235];
+
+      doc.setFillColor(249, 250, 251);
+      doc.rect(0, 0, 210, 50, "F");
+
+      if (company.logo) {
+        try {
+          let logoBase64 = await loadImage(company.logo);
+          logoBase64 = await compressImage(logoBase64, 0.6);
+          doc.addImage(logoBase64, "JPEG", 20, 12, 25, 25, undefined, "FAST");
+        } catch {
+          doc.setFontSize(22);
+          doc.setTextColor(...primaryColor);
+          doc.text(company.name, 20, 25);
+        }
+      }
+
+      doc.setFontSize(10);
+      doc.setTextColor(107, 114, 128);
+      doc.text(company.name, 50, 15);
+      doc.text(`NIF: ${company.nif}`, 50, 20);
+      doc.text(company.email, 50, 25);
+      doc.text(company.phone, 50, 30);
+      doc.text(company.address, 50, 35);
+      doc.text("Site: https://recargas.morasio.shop", 50, 40);
+
+      doc.setFontSize(20);
+      doc.setTextColor(31, 41, 55);
+      doc.text("FATURA", 150, 25);
+      doc.setFontSize(10);
+      doc.text(`N\u00ba ${order.orderNumber}`, 150, 32);
+
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "bold");
+      doc.text("DADOS DO CLIENTE", 20, 65);
+      doc.setFont("helvetica", "normal");
+      doc.text(`Nome: ${order.customerName}`, 20, 72);
+      doc.text(`Telefone: ${order.customerPhone}`, 20, 77);
+      if (order.customerEmail) {
+        doc.text(`Email: ${order.customerEmail}`, 20, 82);
+      }
+
+      doc.setFont("helvetica", "bold");
+      doc.text("DETALHES DA FATURA", 130, 65);
+      doc.setFont("helvetica", "normal");
+      doc.text(`Data: ${new Date(order.createdAt).toLocaleDateString("pt-AO")}`, 130, 72);
+      const statusLabelsMap: Record<string, string> = { completed: "Conclu\u00eddo", pending: "Pendente", processing: "Processado", paid: "Pago", cancelled: "Cancelado", refunded: "Reembolsado" };
+      const estadoTraduzido = statusLabelsMap[order.status] || order.status;
+      doc.text(`Estado: ${estadoTraduzido.toUpperCase()}`, 130, 77);
+
+      const tableData = (order as any).items?.map((item: any) => [
+        "",
+        `${item.productName}\n${item.gameName}`,
+        item.playerId,
+        item.quantity.toString(),
+        formatPrice(item.productPrice),
+        formatPrice(item.productPrice * item.quantity)
+      ]) || [];
+
+      autoTable(doc, {
+        startY: 95,
+        head: [["", "Produto", "ID Jogador", "Qtd", "Pre\u00e7o Unit.", "Total"]],
+        body: tableData,
+        headStyles: { fillColor: primaryColor, textColor: [255, 255, 255] },
+        columnStyles: { 0: { cellWidth: 20 } },
+        bodyStyles: { minCellHeight: 22, valign: "middle" }
+      });
+
+      const table = (doc as any).lastAutoTable;
+      if ((order as any).items) {
+        for (let i = 0; i < (order as any).items.length; i++) {
+          const item = (order as any).items[i];
+          if (item.productImage) {
+            try {
+              let imgData = await loadImage(item.productImage);
+              imgData = await compressImage(imgData, 0.5);
+              const cell = table.body[i].cells[0];
+              const imgSize = 16;
+              const imgX = cell.x + 2;
+              const imgY = cell.y + (cell.height - imgSize) / 2;
+              doc.addImage(imgData, "JPEG", imgX, imgY, imgSize, imgSize, undefined, "FAST");
+            } catch {}
+          }
+        }
+      }
+
+      doc.setFontSize(14);
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(...primaryColor);
+      doc.text("TOTAL:", 130, table.finalY + 15);
+      doc.text(formatPrice(order.totalAmount), 190, table.finalY + 15, { align: "right" });
+
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const pageWidth = doc.internal.pageSize.getWidth();
+      doc.setFontSize(9);
+      doc.setTextColor(150, 150, 150);
+      doc.text("\u00a9 Fatura Registrada e Processada Pela MD Recargas.", pageWidth / 2, pageHeight - 10, { align: "center" });
+
+      doc.save(`Fatura_${order.orderNumber}.pdf`);
+      toast.success("Fatura baixada com sucesso!");
+    } catch (error) {
+      console.error("Erro ao gerar PDF:", error);
+      toast.error("Erro ao gerar fatura. Tente novamente.");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
 
   useEffect(() => {
     setSEOTags({
@@ -201,6 +362,27 @@ export default function OrderTracking() {
                           <span className="text-sm font-medium">Recarga Concluída</span>
                         </div>
                       </div>
+
+                      {/* Botão Baixar Fatura */}
+                      <Button
+                        onClick={handleDownloadInvoice}
+                        disabled={isGenerating}
+                        className="w-full gap-2 mt-4"
+                        variant="outline"
+                        size="lg"
+                      >
+                        {isGenerating ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            Gerando Fatura...
+                          </>
+                        ) : (
+                          <>
+                            <Download className="h-4 w-4" />
+                            Baixar Fatura em PDF
+                          </>
+                        )}
+                      </Button>
                     </CardContent>
                   </Card>
 

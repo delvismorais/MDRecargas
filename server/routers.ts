@@ -858,6 +858,16 @@ export const appRouter = router({
         const value = await getSetting("cta_banner_image");
         return { imageUrl: value || null };
       }),
+      getInvoiceCompanyInfo: publicProcedure.query(async () => {
+        const { getSetting } = await import("./db");
+        const customLogo = await getSetting("invoice_logo");
+        return {
+          company: {
+            ...COMPANY_INFO,
+            logo: customLogo || COMPANY_INFO.logo,
+          },
+        };
+      }),
       
       setCtaBannerImage: protectedProcedure
         .input(z.object({
@@ -1933,10 +1943,45 @@ Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929
         const db = await getDb();
         if (!db) return [];
 
-        return db.select()
+        const comments = await db.select()
           .from(blogComments)
           .where(and(eq(blogComments.postId, input), eq(blogComments.isApproved, 1)))
           .orderBy(desc(blogComments.createdAt));
+        // Attach replies to each comment
+        const { blogCommentReplies } = await import("../drizzle/schema");
+        const commentsWithReplies = await Promise.all(
+          comments.map(async (comment) => {
+            const replies = await db.select()
+              .from(blogCommentReplies)
+              .where(and(eq(blogCommentReplies.commentId, comment.id), eq(blogCommentReplies.isApproved, 1)))
+              .orderBy(desc(blogCommentReplies.createdAt));
+            return { ...comment, replies };
+          })
+        );
+        return commentsWithReplies;
+      }),
+    createReply: publicProcedure
+      .input(z.object({
+        commentId: z.number(),
+        authorName: z.string(),
+        authorEmail: z.string().email(),
+        content: z.string(),
+      }))
+      .mutation(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const { blogCommentReplies } = await import("../drizzle/schema");
+        const db = await getDb();
+        if (!db) throw new Error("Database not available");
+        await db.insert(blogCommentReplies).values({
+          commentId: input.commentId,
+          authorName: input.authorName,
+          authorEmail: input.authorEmail,
+          content: input.content,
+          isApproved: 1,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        });
+        return { success: true };
       }),
   }),
 

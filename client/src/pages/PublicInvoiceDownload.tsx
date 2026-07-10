@@ -79,6 +79,8 @@ export default function PublicInvoiceDownload() {
   const [isSearching, setIsSearching] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
 
+  const { data: companyData } = trpc.admin.settings.getInvoiceCompanyInfo.useQuery();
+
   const { data: order, isLoading, error } = trpc.orders.getByNumber.useQuery(searchNumber || "", {
     enabled: !!searchNumber && searchNumber.trim() !== "",
   });
@@ -99,6 +101,8 @@ export default function PublicInvoiceDownload() {
 
     setIsGenerating(true);
     try {
+      const company = companyData?.company || { name: "MD Recargas", nif: "5002678500", email: "morasiodigital@gmail.com", phone: "+244 973 929 712", address: "Luanda, Angola", logo: "" };
+
       const doc = new jsPDF({
         orientation: "portrait",
         unit: "mm",
@@ -112,15 +116,28 @@ export default function PublicInvoiceDownload() {
       doc.setFillColor(249, 250, 251);
       doc.rect(0, 0, 210, 50, "F");
 
-      // Logo e informações da empresa
+      // Logo da empresa (igual ao admin)
+      if (company.logo) {
+        try {
+          let logoBase64 = await loadImage(company.logo);
+          logoBase64 = await compressImage(logoBase64, 0.6);
+          doc.addImage(logoBase64, "JPEG", 20, 12, 25, 25, undefined, "FAST");
+        } catch {
+          doc.setFontSize(22);
+          doc.setTextColor(...primaryColor);
+          doc.text(company.name, 20, 25);
+        }
+      }
+
+      // Informações da empresa (igual ao admin)
       doc.setFontSize(10);
       doc.setTextColor(107, 114, 128);
-      doc.text("MD Recargas - Morásio Digital", 20, 15);
-      doc.text("NIF: 1234567890", 20, 20);
-      doc.text("Email: contato@morasio.shop", 20, 25);
-      doc.text("Telefone: +244 923 456 789", 20, 30);
-      doc.text("Endereço: Luanda, Angola", 20, 35);
-      doc.text("Site: https://recargas.morasio.shop", 20, 40);
+      doc.text(company.name, 50, 15);
+      doc.text(`NIF: ${company.nif}`, 50, 20);
+      doc.text(company.email, 50, 25);
+      doc.text(company.phone, 50, 30);
+      doc.text(company.address, 50, 35);
+      doc.text("Site: https://recargas.morasio.shop", 50, 40);
 
       // Título FATURA
       doc.setFontSize(20);
@@ -149,8 +166,9 @@ export default function PublicInvoiceDownload() {
       const estadoTraduzido = STATUS_MAP[order.status] || order.status;
       doc.text(`Estado: ${estadoTraduzido.toUpperCase()}`, 130, 77);
 
-      // Tabela de itens
+      // Tabela de itens (com coluna de imagem igual ao admin)
       const tableData = order.items.map((item: any) => [
+        "",
         `${item.productName}\n${item.gameName}`,
         item.playerId,
         item.quantity.toString(),
@@ -160,38 +178,51 @@ export default function PublicInvoiceDownload() {
 
       autoTable(doc, {
         startY: 95,
-        head: [["Produto", "ID Jogador", "Qtd", "Preço Unit.", "Total"]],
+        head: [["", "Produto", "ID Jogador", "Qtd", "Preço Unit.", "Total"]],
         body: tableData,
-        theme: "grid",
-        headStyles: {
-          fillColor: primaryColor,
-          textColor: [255, 255, 255],
-          fontStyle: "bold",
-          fontSize: 9
-        },
-        bodyStyles: {
-          fontSize: 8
-        },
-        columnStyles: {
-          2: { halign: "center" },
-          3: { halign: "right" },
-          4: { halign: "right" }
-        }
+        headStyles: { fillColor: primaryColor, textColor: [255, 255, 255] },
+        columnStyles: { 0: { cellWidth: 20 } },
+        bodyStyles: { minCellHeight: 22, valign: "middle" }
       });
 
+      // Adicionar imagens dos produtos na tabela (igual ao admin)
+      const table = (doc as any).lastAutoTable;
+      for (let i = 0; i < order.items.length; i++) {
+        const item = order.items[i];
+        if (item.productImage) {
+          try {
+            let imgData = await loadImage(item.productImage);
+            imgData = await compressImage(imgData, 0.5);
+            const cell = table.body[i].cells[0];
+            const imgSize = 16;
+            const imgX = cell.x + 2;
+            const imgY = cell.y + (cell.height - imgSize) / 2;
+            doc.addImage(imgData, "JPEG", imgX, imgY, imgSize, imgSize, undefined, "FAST");
+          } catch {}
+        }
+      }
+
       // Total
-      const finalY = (doc as any).lastAutoTable.finalY || 150;
+      doc.setFontSize(14);
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(12);
       doc.setTextColor(...primaryColor);
-      doc.text("TOTAL:", 130, finalY + 15);
-      doc.text(formatPrice(order.totalAmount), 180, finalY + 15);
+      doc.text("TOTAL:", 130, table.finalY + 15);
+      doc.text(formatPrice(order.totalAmount), 190, table.finalY + 15, { align: "right" });
+
+      // Link de acompanhamento
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(107, 114, 128);
+      doc.text("Consulte o estado do seu pedido em:", 20, table.finalY + 30);
+      doc.setTextColor(...primaryColor);
+      doc.text(`https://recargas.morasio.shop/acompanhar-pedido?orderNumber=${order.orderNumber}`, 20, table.finalY + 36);
 
       // Rodapé
-      doc.setFontSize(8);
-      doc.setTextColor(107, 114, 128);
-      doc.text("Obrigado pela sua compra! Para dúvidas, entre em contato conosco.", 20, 280);
-      doc.text(`Fatura gerada em ${new Date().toLocaleDateString("pt-AO")}`, 20, 285);
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const pageWidth = doc.internal.pageSize.getWidth();
+      doc.setFontSize(9);
+      doc.setTextColor(150, 150, 150);
+      doc.text("© Fatura Registrada e Processada Pela MD Recargas.", pageWidth / 2, pageHeight - 10, { align: "center" });
 
       // Download
       doc.save(`Fatura_${order.orderNumber}.pdf`);

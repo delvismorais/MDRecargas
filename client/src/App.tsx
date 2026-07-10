@@ -92,6 +92,7 @@ function Router() {
       <Route path={"/admin/afiliados"} component={AdminAffiliates} />
       <Route path={"/login"} component={Login} />
       <Route path={"/registro"} component={Register} />
+      <Route path={"/register"} component={Register} />
       <Route path={"/oauth/callback"} component={OAuthCallback} />
       <Route path={"/perfil"} component={Profile} />
       <Route path={"/afiliados"} component={AffiliateDashboard} />
@@ -103,6 +104,7 @@ function Router() {
       <Route path={"/blog/post/:slug"} component={BlogPost} />
       <Route path={"/blog/categoria/:slug"} component={CategoryBlog} />
       <Route path={"/blog/autor/:id"} component={CreatorProfile} />
+      <Route path={"/creator/:id"} component={CreatorProfile} />
       <Route path={"/blog/busca"} component={BlogSearch} />
       <Route path={"/blog/trending"} component={Trending} />
       <Route path={"/blog/enviar"} component={SubmitPost} />
