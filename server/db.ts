@@ -656,3 +656,25 @@ export async function bulkCreateManualLeads(leads: any[]) {
   if (leads.length === 0) return;
   return db.insert(manualLeads).values(leads);
 }
+
+export async function getActiveProducts() {
+  const db = await getDb();
+  if (!db) return [];
+  const { products, categories } = await import("../drizzle/schema");
+  const { eq } = await import("drizzle-orm");
+  const allProducts = await db.select().from(products).where(eq(products.isActive, 1));
+  const allCategories = await db.select().from(categories);
+  const categoryMap = new Map(allCategories.map(c => [c.id, c.name]));
+  return allProducts.map(p => ({
+    ...p,
+    categoryName: categoryMap.get(p.categoryId) || "Sem categoria",
+  }));
+}
+
+export async function getActiveBanners() {
+  const db = await getDb();
+  if (!db) return [];
+  const { banners } = await import("../drizzle/schema");
+  const { eq, asc } = await import("drizzle-orm");
+  return db.select().from(banners).where(eq(banners.isActive, 1)).orderBy(asc(banners.order));
+}

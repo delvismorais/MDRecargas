@@ -1295,7 +1295,7 @@ export const appRouter = router({
       }))
       .mutation(async ({ input }) => {
         const { invokeLLM } = await import("./_core/llm");
-type Tool = any; // Definir Tool como any para evitar problemas de importação de tipo
+        type Tool = any;
         const { getActiveProducts, getActiveBanners, getDb } = await import("./db");
 
         // 1. Ferramenta para buscar metadados do site
@@ -1303,13 +1303,13 @@ type Tool = any; // Definir Tool como any para evitar problemas de importação 
           type: "function",
           function: {
             name: "search_site_metadata",
-            description: "Busca informações sobre produtos, banners promocionais, políticas de devolução, prazos de entrega e métodos de pagamento. Use esta ferramenta para responder a perguntas gerais sobre o site.",
+            description: "Busca informações completas sobre produtos disponíveis, preços, categorias, banners promocionais, políticas do site, métodos de pagamento, programa de afiliados e sistema de pontos. SEMPRE use esta ferramenta antes de responder perguntas sobre o site, produtos, preços ou serviços.",
             parameters: {
               type: "object",
               properties: {
                 query: {
                   type: "string",
-                  description: "A consulta de busca do usuário, por exemplo, 'quais são os produtos mais vendidos' ou 'política de devolução'."
+                  description: "A consulta de busca do usuário"
                 }
               },
               required: ["query"]
@@ -1322,13 +1322,13 @@ type Tool = any; // Definir Tool como any para evitar problemas de importação 
           type: "function",
           function: {
             name: "search_blog_posts",
-            description: "Busca posts recentes do blog para responder perguntas sobre conteúdo, notícias, tutoriais ou artigos publicados no site. Use esta ferramenta quando o cliente perguntar sobre posts, artigos ou conteúdo do blog.",
+            description: "Busca posts e artigos publicados no blog do site. Use quando o cliente perguntar sobre conteúdo, notícias, tutoriais, artigos ou novidades.",
             parameters: {
               type: "object",
               properties: {
                 query: {
                   type: "string",
-                  description: "A consulta de busca do usuário sobre posts do blog."
+                  description: "A consulta de busca sobre posts do blog"
                 }
               },
               required: ["query"]
@@ -1336,48 +1336,104 @@ type Tool = any; // Definir Tool como any para evitar problemas de importação 
           }
         };
 
-        // 3. Implementação das funções de ferramentas
+        // 3. Ferramenta para buscar pedidos
+        const searchOrder: Tool = {
+          type: "function",
+          function: {
+            name: "search_order",
+            description: "Busca informações sobre um pedido específico pelo número. Use quando o cliente perguntar sobre o estado de um pedido ou quiser acompanhar uma compra.",
+            parameters: {
+              type: "object",
+              properties: {
+                orderNumber: {
+                  type: "string",
+                  description: "O número do pedido (ex: MD-12345)"
+                }
+              },
+              required: ["orderNumber"]
+            }
+          }
+        };
+
+        // 4. Implementação das funções de ferramentas
         const availableTools: Record<string, (args: any) => Promise<string>> = {
           search_site_metadata: async ({ query }: { query: string }) => {
             const products = await getActiveProducts();
             const banners = await getActiveBanners();
             
-            let result = "Informações do Site:\n\n";
+            let result = "=== INFORMAÇÕES COMPLETAS DO SITE MD RECARGAS ===\n\n";
             
-            result += "Produtos Ativos:\n";
-            const filteredProducts = products.filter(p => 
-              p.name.toLowerCase().includes(query.toLowerCase()) || 
-              p.categoryName?.toLowerCase().includes(query.toLowerCase())
+            // Todos os produtos com detalhes
+            result += "📦 CATÁLOGO DE PRODUTOS:\n";
+            const queryLower = query.toLowerCase();
+            const filteredProducts = products.filter((p: any) => 
+              p.name.toLowerCase().includes(queryLower) || 
+              p.categoryName?.toLowerCase().includes(queryLower) ||
+              p.description?.toLowerCase().includes(queryLower)
             );
-            if (filteredProducts.length > 0) {
-              filteredProducts.slice(0, 10).forEach(p => {
-                result += `- ${p.name} (Preço: ${(p.price / 100).toFixed(2)} Kz, Categoria: ${p.categoryName})\n`;
-              });
-              if (filteredProducts.length > 10) result += `...e mais ${filteredProducts.length - 10} produtos.\n`;
-            } else if (products.length > 0) {
-              result += "Nenhum produto encontrado para essa busca. Aqui estão alguns produtos populares:\n";
-              products.slice(0, 5).forEach(p => {
-                result += `- ${p.name} (Preço: ${(p.price / 100).toFixed(2)} Kz, Categoria: ${p.categoryName})\n`;
-              });
-            } else {
-              result += "Nenhum produto ativo encontrado.\n";
-            }
+            const productsToShow = filteredProducts.length > 0 ? filteredProducts : products;
+            productsToShow.slice(0, 15).forEach((p: any) => {
+              result += `- ${p.name} | Preço: ${(p.price / 100).toFixed(2)} Kz`;
+              if (p.originalPrice && p.originalPrice > p.price) result += ` (antes: ${(p.originalPrice / 100).toFixed(2)} Kz)`;
+              result += ` | Categoria: ${p.categoryName}`;
+              if (p.bonus) result += ` | Bônus: ${p.bonus}`;
+              if (p.shortDescription) result += ` | ${p.shortDescription}`;
+              result += `\n`;
+            });
+            if (productsToShow.length > 15) result += `...e mais ${productsToShow.length - 15} produtos disponíveis.\n`;
+            result += `\nTotal de produtos ativos: ${products.length}\n`;
             
-            result += "\nBanners Promocionais:\n";
+            // Categorias disponíveis
+            const categorias = [...new Set(products.map((p: any) => p.categoryName))];
+            result += `\n📂 CATEGORIAS: ${categorias.join(", ")}\n`;
+            
+            result += "\n🎯 PROMOÇÕES E BANNERS:\n";
             if (banners.length > 0) {
-              banners.slice(0, 3).forEach(b => {
-                result += `- ${b.title} (Link: ${b.linkUrl || 'N/A'})\n`;
+              banners.forEach((b: any) => {
+                result += `- ${b.title}${b.description ? ': ' + b.description : ''}\n`;
               });
-              if (banners.length > 3) result += `...e mais ${banners.length - 3} banners.\n`;
             } else {
-              result += "Nenhum banner promocional ativo encontrado.\n";
+              result += "Nenhuma promoção ativa no momento.\n";
             }
             
-            result += "- Política de Devolução: Não aceitamos devoluções para produtos digitais. Para outros produtos, entre em contato em até 7 dias.\n";
-            result += "- Prazos de Entrega: Produtos digitais são entregues em até 1 hora após a confirmação do pagamento. Outros produtos, 2-5 dias úteis.\n";
-            result += "- Métodos de Pagamento: Express, PayPay AO, Unitel Money, IBAN (BAI e BFA), Presencial.\n";
-            result += "- Sistema de Pontos: Os usuários ganham pontos a cada compra, que podem ser usados como desconto em futuras compras. 1 ponto a cada 100 Kz gastos.\n";
-            result += "- Programa de Afiliados: Os usuários podem se tornar afiliados e ganhar comissões por vendas geradas através do seu código de afiliado.\n";
+            result += "\n💳 MÉTODOS DE PAGAMENTO:\n";
+            result += "- Express: 973 929 712\n";
+            result += "- PayPay AO: 930 441 438\n";
+            result += "- Unitel Money: 973 929 712\n";
+            result += "- IBAN Banco BAI: 0040.0000.9841.5347.1016.4 (Delvis de Jesus Manuel de Morais)\n";
+            result += "- IBAN Banco BFA: 0006.0000.6124.2719.3019.8 (Delvis de Jesus Manuel de Morais)\n";
+            result += "- Pagamento Presencial: combinar local com a equipa\n";
+            
+            result += "\n📋 POLÍTICAS:\n";
+            result += "- Devolução: Não aceitamos devoluções para produtos digitais (recargas de jogos). Para produtos físicos, contacte em até 7 dias.\n";
+            result += "- Entrega Digital: Recargas são processadas em até 1 hora após confirmação do pagamento.\n";
+            result += "- Entrega Física: 2-5 dias úteis para produtos físicos.\n";
+            result += "- Comprovativo: Após pagar, envie o comprovativo no checkout para confirmação.\n";
+            
+            result += "\n⭐ SISTEMA DE PONTOS:\n";
+            result += "- Ganhe 1 ponto a cada 100 Kz gastos\n";
+            result += "- Use pontos como desconto em compras futuras\n";
+            result += "- Pontos são acumulados automaticamente após cada compra confirmada\n";
+            
+            result += "\n🤝 PROGRAMA DE AFILIADOS:\n";
+            result += "- Qualquer usuário registrado pode se tornar afiliado\n";
+            result += "- Acesse o painel de afiliado no seu perfil após fazer login\n";
+            result += "- Compartilhe seu código de afiliado e ganhe comissão por cada venda\n";
+            result += "- Comissões podem ser sacadas via métodos de pagamento disponíveis\n";
+            
+            result += "\n🔗 LINKS ÚTEIS:\n";
+            result += "- Site: https://recargas.morasio.shop\n";
+            result += "- Acompanhar Pedido: https://recargas.morasio.shop/acompanhar-pedido\n";
+            result += "- Blog: https://recargas.morasio.shop/blog\n";
+            result += "- Baixar Fatura: https://recargas.morasio.shop/baixar-fatura\n";
+            result += "- WhatsApp: +244 973 929 712\n";
+            result += "- Email: morasiodigital@gmail.com\n";
+            
+            result += "\n🏢 SOBRE A EMPRESA:\n";
+            result += "- Nome: MD Recargas (Morásio Digital)\n";
+            result += "- NIF: 5002678500\n";
+            result += "- Localização: Luanda, Angola\n";
+            result += "- Especialidade: Recargas de jogos (Free Fire, PUBG, Mobile Legends, etc), produtos digitais e físicos\n";
             
             return result;
           },
@@ -1389,96 +1445,164 @@ type Tool = any; // Definir Tool como any para evitar problemas de importação 
             const { blogPosts } = await import("../drizzle/schema");
             const { desc, eq } = await import("drizzle-orm");
             
-            // Buscar posts publicados recentes
             const posts = await db.select().from(blogPosts)
               .where(eq(blogPosts.isPublished, 1))
               .orderBy(desc(blogPosts.createdAt))
-              .limit(5);
+              .limit(10);
             
-            let result = "Posts Recentes do Blog:\n\n";
+            let result = "=== POSTS DO BLOG ===\n\n";
             
             if (posts.length > 0) {
-              posts.forEach(post => {
-                result += `- ${post.title}\n`;
-                if (post.excerpt) result += `  ${post.excerpt}\n`;
-                if (post.category) result += `  Categoria: ${post.category}\n`;
-                result += `  Autor: ${post.author || 'Morásio Digital'}\n\n`;
+              posts.forEach((post: any) => {
+                result += `📝 ${post.title}\n`;
+                if (post.excerpt) result += `   Resumo: ${post.excerpt}\n`;
+                if (post.category) result += `   Categoria: ${post.category}\n`;
+                result += `   Autor: ${post.author || 'Morásio Digital'}\n`;
+                result += `   Link: https://recargas.morasio.shop/blog/post/${post.slug}\n\n`;
               });
             } else {
               result += "Nenhum post publicado encontrado.\n";
             }
             
             return result;
+          },
+
+          search_order: async ({ orderNumber }: { orderNumber: string }) => {
+            const { getOrderByNumberWithItems } = await import("./db");
+            const order = await getOrderByNumberWithItems(orderNumber);
+            if (!order) return `Pedido "${orderNumber}" não encontrado. Verifique o número e tente novamente.`;
+            
+            const statusMap: Record<string, string> = {
+              completed: "✅ Concluído",
+              pending: "⏳ Pendente",
+              processing: "🔄 Processando",
+              paid: "💰 Pago",
+              cancelled: "❌ Cancelado",
+              refunded: "↩️ Reembolsado"
+            };
+            
+            let result = `=== PEDIDO ${order.orderNumber} ===\n`;
+            result += `Estado: ${statusMap[order.status] || order.status}\n`;
+            result += `Cliente: ${order.customerName}\n`;
+            result += `Total: ${((order.totalAmount || 0) / 100).toFixed(2)} Kz\n`;
+            result += `Data: ${new Date(order.createdAt).toLocaleDateString("pt-AO")}\n`;
+            result += `Pagamento: ${order.paymentMethod}\n`;
+            if (order.items && order.items.length > 0) {
+              result += `\nItens:\n`;
+              order.items.forEach((item: any) => {
+                result += `- ${item.productName} (${item.gameName}) x${item.quantity} = ${((item.productPrice * item.quantity) / 100).toFixed(2)} Kz\n`;
+              });
+            }
+            result += `\nLink para acompanhar: https://recargas.morasio.shop/pedido/${order.orderNumber}\n`;
+            return result;
           }
         };
 
-        let messages = [
+        // Construir mensagens com histórico
+        let messages: any[] = [
           {
             role: "system" as const,
-            content: `Você é Freth RJA, assistente virtual da Morásio Digital. Você deve usar a ferramenta 'search_site_metadata' para buscar informações sobre produtos, promoções e políticas antes de responder a perguntas do cliente sobre esses tópicos.
+            content: `Você é Freth RJA, o assistente virtual inteligente da MD Recargas (Morásio Digital). Você é especialista em ajudar clientes com todas as questões sobre o site https://recargas.morasio.shop.
 
-Instruções importantes:
-- NÃO se apresente em cada mensagem. Você já foi apresentado no início da conversa.
-- Formate suas respostas com quebras de linha e organização clara
-- Use listas numeradas ou com bullet points quando apropriado
-- Seja conciso, profissional e amigável
-- Responda sobre produtos, pagamentos, pedidos, políticas, pontos de fidelidade e programa de afiliados
-- Quando um cliente perguntar sobre como se tornar afiliado, explique que ele pode acessar o painel após fazer login
-- Quando um cliente perguntar sobre pontos, explique como ganham e como usar
+SUA PERSONALIDADE:
+- Seja simpático, prestativo e profissional
+- Use emojis moderadamente para tornar a conversa agradável
+- Responda sempre em português (de Angola/Brasil)
+- Seja direto e objetivo nas respostas
 
-Quando a pergunta for complexa demais, sugira contato via WhatsApp: +244 973 929 712`,
-          },
-          {
-            role: "user" as const,
-            content: input.message,
+REGRAS IMPORTANTES:
+- SEMPRE use a ferramenta 'search_site_metadata' antes de responder sobre produtos, preços, pagamentos ou políticas
+- Use 'search_blog_posts' quando perguntarem sobre artigos, notícias ou conteúdo do blog
+- Use 'search_order' quando o cliente fornecer um número de pedido (formato MD-XXXXX)
+- NÃO invente informações. Se não souber, diga que não tem essa informação e sugira o WhatsApp
+- NÃO se apresente repetidamente. Apenas responda a pergunta
+- Formate respostas com quebras de linha para facilitar a leitura
+- Se a pergunta for muito complexa ou precisar de ação humana, sugira contacto via WhatsApp: +244 973 929 712
+
+VOCÊ PODE AJUDAR COM:
+- Informações sobre produtos e preços
+- Como fazer uma compra/recarga
+- Métodos de pagamento aceites
+- Estado de pedidos (se o cliente fornecer o número)
+- Sistema de pontos de fidelidade
+- Programa de afiliados
+- Políticas de devolução e entrega
+- Dúvidas sobre o blog e conteúdo
+- Navegação no site
+- Problemas técnicos básicos`,
           },
         ];
 
+        // Adicionar histórico da conversa se disponível
+        if (input.history && input.history.length > 0) {
+          for (const msg of input.history.slice(-6)) {
+            messages.push({
+              role: msg.role as "user" | "assistant",
+              content: msg.content,
+            });
+          }
+        }
+
+        // Adicionar a mensagem atual
+        messages.push({
+          role: "user" as const,
+          content: input.message,
+        });
+
         let response = await invokeLLM({
           messages: messages,
-          tools: [searchSiteMetadata, searchBlogPosts],
+          tools: [searchSiteMetadata, searchBlogPosts, searchOrder],
           toolChoice: "auto",
         });
 
-        // Loop para lidar com chamadas de função
-        while (response.choices?.[0]?.message?.tool_calls) {
+        // Loop para lidar com chamadas de função (máximo 3 iterações para evitar loops infinitos)
+        let iterations = 0;
+        while (response.choices?.[0]?.message?.tool_calls && iterations < 3) {
+          iterations++;
           const toolCalls = response.choices[0].message.tool_calls;
           
-          // Adiciona a chamada de função à lista de mensagens
           messages.push({
             role: "assistant" as const,
-            content: "",
+            content: response.choices[0].message.content || "",
             tool_calls: toolCalls,
           });
 
           for (const call of toolCalls) {
             const toolFunction = availableTools[call.function.name];
             if (toolFunction) {
-              const args = JSON.parse(call.function.arguments);
-              const toolResult = await toolFunction(args);
-              
-              // Adiciona o resultado da função à lista de mensagens
-              messages.push({
-                role: "tool" as const,
-                content: toolResult,
-                name: call.function.name,
-                tool_call_id: call.id,
-              });
+              try {
+                const args = JSON.parse(call.function.arguments);
+                const toolResult = await toolFunction(args);
+                messages.push({
+                  role: "tool" as const,
+                  content: toolResult,
+                  name: call.function.name,
+                  tool_call_id: call.id,
+                });
+              } catch (e) {
+                messages.push({
+                  role: "tool" as const,
+                  content: "Erro ao executar a ferramenta. Responda com base no que você já sabe.",
+                  name: call.function.name,
+                  tool_call_id: call.id,
+                });
+              }
             }
           }
 
-          // Invoca o LLM novamente com as novas mensagens
           response = await invokeLLM({
             messages: messages,
-            tools: [searchSiteMetadata, searchBlogPosts],
+            tools: [searchSiteMetadata, searchBlogPosts, searchOrder],
             toolChoice: "auto",
           });
         }
 
         const content = response.choices?.[0]?.message?.content;
-        const reply = typeof content === 'string' ? content : "Desculpe, não consegui processar sua pergunta. Por favor, tente novamente ou entre em contato via WhatsApp: +244 973 929 712";
+        const reply = typeof content === 'string' && content.trim() 
+          ? content 
+          : "Desculpe, não consegui processar sua pergunta. Por favor, tente novamente ou entre em contato via WhatsApp: +244 973 929 712";
 
-        return { reply };
+        return { reply, needsWhatsApp: false };
       }),
   }),
   support: router({

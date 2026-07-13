@@ -60,6 +60,7 @@ export default function AIChatAssistant() {
 
       const response = await chatMutation.mutateAsync({
         message: inputValue,
+        history: conversationHistory as any,
       });
 
       const assistantMessage: Message = {
