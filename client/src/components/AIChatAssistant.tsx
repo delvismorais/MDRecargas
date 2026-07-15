@@ -18,7 +18,7 @@ export default function AIChatAssistant() {
     {
       id: "1",
       type: "assistant",
-      content: "Olá! Sou Freth RJA, seu assistente virtual. Como posso ajudá-lo hoje?",
+      content: "Olá! Sou MD, seu assistente de suporte. Como posso ajudá-lo hoje?",
       timestamp: new Date(),
     },
   ]);
@@ -111,7 +111,7 @@ export default function AIChatAssistant() {
             ) : (
               <div className="flex items-center gap-2">
                 <MessageCircle className="h-6 w-6" />
-                <span className="text-sm font-semibold hidden sm:inline">Freth RJA</span>
+                <span className="text-sm font-semibold hidden sm:inline">Suporte MD</span>
               </div>
             )}
           </div>
@@ -131,7 +131,7 @@ export default function AIChatAssistant() {
           {/* Header */}
           <div className="bg-primary text-primary-foreground p-4 rounded-t-lg flex items-center justify-between">
             <div>
-              <h3 className="font-bold text-lg">Freth RJA</h3>
+              <h3 className="font-bold text-lg">Suporte MD</h3>
               <p className="text-xs opacity-80">Assistente Virtual</p>
             </div>
             <button

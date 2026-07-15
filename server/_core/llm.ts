@@ -278,8 +278,11 @@ function toInvokeResult(geminiResult: any): InvokeResult {
 
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   if (!ENV.geminiApiKey) {
-    throw new Error("GEMINI_API_KEY is not configured.");
+    console.error("[LLM] ERRO CRÍTICO: GEMINI_API_KEY não está configurada no ambiente!");
+    console.error("[LLM] Verifique se a variável de ambiente GEMINI_API_KEY está definida no Render.");
+    throw new Error("GEMINI_API_KEY is not configured. Please set the GEMINI_API_KEY environment variable in Render.");
   }
+  console.log("[LLM] Iniciando invocação Gemini com modelo: gemini-2.5-flash");
 
   const ai = new GoogleGenAI({ apiKey: ENV.geminiApiKey });
 
@@ -324,9 +327,10 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
 
     return toInvokeResult(response);
   } catch (error: any) {
-    console.error("Gemini LLM invoke failed:", error?.message || error);
+    console.error("[LLM] ERRO ao invocar Gemini:", error?.message || error);
+    console.error("[LLM] Stack trace:", error?.stack);
     // Retornar uma resposta de fallback em vez de crashar
-    return {
+      return {
       id: "error",
       created: Math.floor(Date.now() / 1000),
       model: "gemini-2.5-flash",
@@ -334,7 +338,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
         index: 0,
         message: {
           role: "assistant",
-          content: "Desculpe, estou com dificuldades técnicas no momento. Por favor, tente novamente em alguns instantes ou entre em contato via WhatsApp: +244 973 929 712",
+          content: "Desculpe, estou com dificuldades técnicas no momento. Por favor, tente novamente em alguns instantes ou entre em contato via WhatsApp: +244 973 929 712. [Erro: " + (error?.message?.substring(0, 50) || "desconhecido") + "]",
           tool_calls: undefined,
         },
         finish_reason: "error",

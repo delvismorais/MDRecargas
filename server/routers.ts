@@ -1294,9 +1294,11 @@ export const appRouter = router({
         })).optional(),
       }))
       .mutation(async ({ input }) => {
+        console.log("[CHAT] Recebida mensagem do cliente:", input.message.substring(0, 100));
         const { invokeLLM } = await import("./_core/llm");
         type Tool = any;
         const { getActiveProducts, getActiveBanners, getDb } = await import("./db");
+        console.log("[CHAT] Carregando ferramentas de busca...");
 
         // 1. Ferramenta para buscar metadados do site
         const searchSiteMetadata: Tool = {
@@ -1502,7 +1504,7 @@ export const appRouter = router({
         let messages: any[] = [
           {
             role: "system" as const,
-            content: `Você é Freth RJA, o assistente virtual inteligente da MD Recargas (Morásio Digital). Você é especialista em ajudar clientes com todas as questões sobre o site https://recargas.morasio.shop.
+            content: `Você é MD, o assistente de suporte inteligente da MD Recargas (Morásio Digital). Você é especialista em ajudar clientes com todas as questões sobre o site https://recargas.morasio.shop.
 
 SUA PERSONALIDADE:
 - Seja simpático, prestativo e profissional
@@ -1510,14 +1512,15 @@ SUA PERSONALIDADE:
 - Responda sempre em português (de Angola/Brasil)
 - Seja direto e objetivo nas respostas
 
-REGRAS IMPORTANTES:
-- SEMPRE use a ferramenta 'search_site_metadata' antes de responder sobre produtos, preços, pagamentos ou políticas
+REGRAS CRÍTICAS:
+- SEMPRE use a ferramenta 'search_site_metadata' ANTES de responder sobre produtos, preços, pagamentos ou políticas
 - Use 'search_blog_posts' quando perguntarem sobre artigos, notícias ou conteúdo do blog
 - Use 'search_order' quando o cliente fornecer um número de pedido (formato MD-XXXXX)
-- NÃO invente informações. Se não souber, diga que não tem essa informação e sugira o WhatsApp
+- NUNCA invente informações. Se não souber, diga que não tem essa informação e sugira o WhatsApp
 - NÃO se apresente repetidamente. Apenas responda a pergunta
 - Formate respostas com quebras de linha para facilitar a leitura
 - Se a pergunta for muito complexa ou precisar de ação humana, sugira contacto via WhatsApp: +244 973 929 712
+- Sempre consulte as ferramentas para ter informações atualizadas antes de responder
 
 VOCÊ PODE AJUDAR COM:
 - Informações sobre produtos e preços
@@ -1549,11 +1552,13 @@ VOCÊ PODE AJUDAR COM:
           content: input.message,
         });
 
+        console.log("[CHAT] Invocando LLM com", messages.length, "mensagens e 3 ferramentas");
         let response = await invokeLLM({
           messages: messages,
           tools: [searchSiteMetadata, searchBlogPosts, searchOrder],
           toolChoice: "auto",
         });
+        console.log("[CHAT] Resposta do LLM recebida. Tool calls:", response.choices?.[0]?.message?.tool_calls?.length || 0);
 
         // Loop para lidar com chamadas de função (máximo 3 iterações para evitar loops infinitos)
         let iterations = 0;
@@ -1601,7 +1606,8 @@ VOCÊ PODE AJUDAR COM:
         const reply = typeof content === 'string' && content.trim() 
           ? content 
           : "Desculpe, não consegui processar sua pergunta. Por favor, tente novamente ou entre em contato via WhatsApp: +244 973 929 712";
-
+        
+        console.log("[CHAT] Resposta final enviada ao cliente. Comprimento:", reply.length);
         return { reply, needsWhatsApp: false };
       }),
   }),
