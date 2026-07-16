@@ -208,7 +208,7 @@ function toInvokeResult(geminiResult: any): InvokeResult {
     return {
       id: "0",
       created: Math.floor(Date.now() / 1000),
-      model: "gemini-1.5-flash",
+      model: "models/gemini-1.5-flash",
       choices: [{
         index: 0,
         message: {
@@ -256,7 +256,7 @@ function toInvokeResult(geminiResult: any): InvokeResult {
   return {
     id: String(candidate.index || "0"),
     created: Math.floor(Date.now() / 1000),
-    model: "gemini-1.5-flash",
+    model: "models/gemini-1.5-flash",
     choices: [{
       index: 0,
       message: {
@@ -282,7 +282,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     console.error("[LLM] Verifique se a variável de ambiente GEMINI_API_KEY está definida no Render.");
     throw new Error("GEMINI_API_KEY is not configured. Please set the GEMINI_API_KEY environment variable in Render.");
   }
-  console.log("[LLM] Iniciando invocação Gemini com modelo: gemini-1.5-flash");
+  console.log("[LLM] Iniciando invocação Gemini com modelo: models/gemini-1.5-flash");
 
   const ai = new GoogleGenAI({ apiKey: ENV.geminiApiKey });
 
@@ -316,7 +316,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
 
   try {
     const response = await ai.models.generateContent({
-      model: "gemini-1.5-flash",
+      model: "models/gemini-1.5-flash",
       contents: filteredMessages,
       config: {
         maxOutputTokens: tokenLimit,
@@ -333,7 +333,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
       return {
       id: "error",
       created: Math.floor(Date.now() / 1000),
-      model: "gemini-1.5-flash",
+      model: "models/gemini-1.5-flash",
       choices: [{
         index: 0,
         message: {
