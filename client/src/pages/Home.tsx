@@ -48,14 +48,24 @@ export default function Home() {
       
       <main className="flex-1">
         {/* Hero Section - SEMPRE VISÍVEL */}
-        <section className="bg-gradient-to-br from-primary via-primary/90 to-primary/80 text-primary-foreground py-20">
-          <div className="container">
-            <div className="max-w-3xl">
+        <section className="relative bg-gradient-to-br from-primary via-primary/90 to-primary/80 text-primary-foreground py-16 md:py-24 overflow-hidden">
+          {/* Animated background pattern */}
+          <div className="absolute inset-0 opacity-10" style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E\")" }} />
+          {/* Glow orbs */}
+          <div className="absolute top-0 right-0 w-96 h-96 bg-accent/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
+          <div className="absolute bottom-0 left-0 w-64 h-64 bg-primary-foreground/10 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2 pointer-events-none" />
+          <div className="container relative">
+            <motion.div
+              className="max-w-3xl"
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+            >
               <Badge className="mb-4 bg-accent text-accent-foreground">
                 <Zap className="h-3 w-3 mr-1" />
                 Promoção Relâmpago
               </Badge>
-              <h1 className="text-4xl md:text-6xl font-bold mb-6">
+              <h1 className="text-4xl md:text-6xl font-bold mb-6 leading-tight">
                 Recarga de Jogos Rápida e Segura
               </h1>
               <p className="text-xl md:text-2xl mb-8 text-primary-foreground/90">
@@ -79,31 +89,41 @@ export default function Home() {
               <div className="mb-6">
                 <SalesCounter className="text-primary-foreground" />
               </div>
-            </div>
+            </motion.div>
           </div>
         </section>
 
         {/* Features */}
         <section className="py-8 bg-muted/30 border-y border-border">
           <div className="container">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="flex items-center gap-3 justify-center">
-                <Zap className="h-6 w-6 text-primary" />
-                <span className="text-sm font-medium">Entrega Instantânea</span>
-              </div>
-              <div className="flex items-center gap-3 justify-center">
-                <Shield className="h-6 w-6 text-primary" />
-                <span className="text-sm font-medium">100% Seguro</span>
-              </div>
-              <div className="flex items-center gap-3 justify-center">
-                <Clock className="h-6 w-6 text-primary" />
-                <span className="text-sm font-medium">Suporte 24/7</span>
-              </div>
-              <div className="flex items-center gap-3 justify-center">
-                <Headphones className="h-6 w-6 text-primary" />
-                <span className="text-sm font-medium">Atendimento WhatsApp</span>
-              </div>
-            </div>
+            <motion.div
+              className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4"
+              initial="hidden"
+              whileInView="show"
+              viewport={{ once: true }}
+              variants={{ hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.08 } } }}
+            >
+              {[
+                { icon: Zap, label: "Entrega Instantânea", desc: "Receba em minutos" },
+                { icon: Shield, label: "100% Seguro", desc: "Pagamento protegido" },
+                { icon: Clock, label: "Suporte 24/7", desc: "Sempre disponível" },
+                { icon: Headphones, label: "WhatsApp", desc: "Atendimento rápido" },
+              ].map(({ icon: Icon, label, desc }) => (
+                <motion.div
+                  key={label}
+                  variants={{ hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0, transition: { duration: 0.35 } } }}
+                  className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 justify-center p-3 rounded-xl bg-card border border-border/50 hover:border-primary/30 hover:shadow-md transition-all duration-300 group"
+                >
+                  <div className="p-2 rounded-lg bg-primary/10 group-hover:bg-primary/20 transition-colors">
+                    <Icon className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="text-center sm:text-left">
+                    <p className="text-xs sm:text-sm font-semibold">{label}</p>
+                    <p className="text-[10px] text-muted-foreground hidden sm:block">{desc}</p>
+                  </div>
+                </motion.div>
+              ))}
+            </motion.div>
           </div>
         </section>
 
