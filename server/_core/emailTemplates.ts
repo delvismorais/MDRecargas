@@ -16,6 +16,9 @@ export interface EmailTemplateData {
     productPrice: number;
     playerId?: string;
     playerNickname?: string;
+    /** Tipo de produto para determinar o rótulo do campo de identificação */
+    productSubtype?: "digital_game" | "digital_other" | "physical" | null;
+    categoryType?: "digital" | "physical" | null;
   }>;
   paymentMethod?: string;
   customerEmail?: string;
@@ -32,14 +35,14 @@ const STORE_EMAIL = "morasiodigital@gmail.com";
 const STORE_WHATSAPP = "244973929712";
 
 // Paleta de Cores da Marca
-const BG_BLACK = "#121212";        // Fundo principal escuro
-const CARD_BLACK = "#1e1e1e";      // Fundo dos cartões
-const TEXT_WHITE = "#ffffff";      // Texto principal
-const TEXT_MUTED = "#a1a1aa";      // Texto secundário
-const BRAND_BLUE = "#0056b3";      // Azul da marca (Cabeçalho e botões)
-const BRAND_YELLOW = "#facc15";    // Amarelo da marca (Destaques e links)
-const SUCCESS_GREEN = "#10b981";   // Verde para sucessos
-const DANGER_RED = "#ef4444";      // Vermelho para cancelamentos
+const BG_BLACK = "#121212";
+const CARD_BLACK = "#1e1e1e";
+const TEXT_WHITE = "#ffffff";
+const TEXT_MUTED = "#a1a1aa";
+const BRAND_BLUE = "#0056b3";
+const BRAND_YELLOW = "#facc15";
+const SUCCESS_GREEN = "#10b981";
+const DANGER_RED = "#ef4444";
 
 const statusConfig: Record<string, { title: string; subtitle: string; alertBox?: string; color: string }> = {
   pending: {
@@ -76,8 +79,27 @@ const statusConfig: Record<string, { title: string; subtitle: string; alertBox?:
 };
 
 function formatPrice(cents: number): string {
-  // Converte de cêntimos para Kwanza e formata
   return `${(cents / 100).toFixed(2).replace(".", ",")} Kz`;
+}
+
+/**
+ * Retorna o rótulo correto para o campo de identificação do item.
+ * Mesma lógica do invoiceHelpers.ts no cliente.
+ */
+function getItemIdLabel(
+  productSubtype?: string | null,
+  categoryType?: string | null
+): string {
+  if (categoryType === "physical" || productSubtype === "physical") {
+    return "Endereço de Entrega";
+  }
+  if (productSubtype === "digital_other") {
+    return "Email / Conta";
+  }
+  if (productSubtype === "digital_game") {
+    return "ID do Jogador";
+  }
+  return "Referência";
 }
 
 export function generateEmailSubject(status: EmailTemplateData["status"], orderNumber: string): string {
@@ -98,7 +120,11 @@ export function generateEmailHTML(data: EmailTemplateData): string {
   const whatsappLink = `https://wa.me/${STORE_WHATSAPP}?text=Olá! Gostaria de enviar o comprovativo do pedido #${data.orderNumber}`;
 
   // Gera as linhas dos itens para a tabela HTML
-  const itemsHTML = data.items.map(item => `
+  const itemsHTML = data.items.map(item => {
+    const idLabel = getItemIdLabel(item.productSubtype, item.categoryType);
+    const showNickname = (item.productSubtype === "digital_game" || (!item.productSubtype && item.categoryType === "digital")) && item.playerNickname;
+
+    return `
     <tr>
       <td style="padding: 12px 0; border-bottom: 1px solid #333333; color: ${TEXT_WHITE}; font-size: 14px;">
         <span style="color: ${BRAND_YELLOW}; font-weight: bold;">${item.quantity}x</span> ${item.productName}
@@ -109,17 +135,31 @@ export function generateEmailHTML(data: EmailTemplateData): string {
     </tr>
     ${item.playerId ? `
     <tr>
-      <td style="padding: 8px 0; color: ${TEXT_MUTED}; font-size: 13px;">ID do Jogador:</td>
+      <td style="padding: 8px 0; color: ${TEXT_MUTED}; font-size: 13px;">${idLabel}:</td>
       <td style="padding: 8px 0; text-align: right; color: ${TEXT_WHITE}; font-weight: bold; font-size: 13px;">${item.playerId}</td>
     </tr>` : ''}
-    ${item.playerNickname ? `
+    ${showNickname ? `
     <tr>
       <td style="padding: 8px 0; border-bottom: 1px solid #333333; color: ${TEXT_MUTED}; font-size: 13px;">Nickname:</td>
       <td style="padding: 8px 0; border-bottom: 1px solid #333333; text-align: right; color: ${TEXT_WHITE}; font-weight: bold; font-size: 13px;">${item.playerNickname}</td>
     </tr>` : ''}
-  `).join('');
+    <tr>
+      <td style="padding: 4px 0; color: ${TEXT_MUTED}; font-size: 12px;">Valor:</td>
+      <td style="padding: 4px 0; border-bottom: 1px dashed #444; text-align: right; color: ${BRAND_YELLOW}; font-size: 12px;">${formatPrice(item.productPrice * item.quantity)}</td>
+    </tr>
+  `;
+  }).join('');
 
-  // Retorna o HTML completo e formatado
+  // Barra de progresso do status
+  const progressWidth = {
+    pending: "25%",
+    paid: "50%",
+    processing: "75%",
+    completed: "100%",
+    cancelled: "100%",
+    refunded: "100%",
+  }[data.status] || "25%";
+
   return `
 <!DOCTYPE html>
 <html lang="pt-PT">
@@ -132,6 +172,7 @@ export function generateEmailHTML(data: EmailTemplateData): string {
   <center style="width: 100%; background-color: ${BG_BLACK};">
     <table width="100%" border="0" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: 0 auto; background-color: ${BG_BLACK};">
       
+      <!-- CABEÇALHO -->
       <tr>
         <td align="center" style="background-color: ${BRAND_BLUE}; border-bottom: 4px solid ${BRAND_YELLOW}; padding: 40px 20px;">
           <img src="${STORE_LOGO}" alt="${STORE_NAME}" style="max-height: 120px; width: auto; margin-bottom: 20px; display: block;">
@@ -139,6 +180,7 @@ export function generateEmailHTML(data: EmailTemplateData): string {
         </td>
       </tr>
 
+      <!-- CORPO PRINCIPAL -->
       <tr>
         <td style="padding: 30px 20px;">
           <p style="color: ${TEXT_WHITE}; font-size: 18px; font-weight: bold; margin: 0 0 15px 0;">Olá, ${data.customerName}! 👋</p>
@@ -154,16 +196,19 @@ export function generateEmailHTML(data: EmailTemplateData): string {
             </tr>
           </table>` : ''}
 
+          <!-- Número do Pedido -->
           <h2 style="color: ${TEXT_WHITE}; font-size: 20px; margin: 0 0 15px 0;">Pedido Nº <span style="color: ${BRAND_YELLOW};">#${data.orderNumber}</span></h2>
           
+          <!-- Barra de Progresso -->
           <table width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #333333; height: 6px; border-radius: 3px; margin-bottom: 25px;">
             <tr>
-              <td width="${data.status === 'pending' ? '25%' : data.status === 'paid' ? '50%' : data.status === 'processing' ? '75%' : '100%'}" style="background-color: ${statusInfo.color}; height: 6px; border-radius: 3px;"></td>
+              <td width="${progressWidth}" style="background-color: ${statusInfo.color}; height: 6px; border-radius: 3px;"></td>
               <td></td>
             </tr>
           </table>
 
-          <table width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: ${CARD_BLACK}; border: 1px solid #333333; border-radius: 8px; margin-bottom: 30px;">
+          <!-- Resumo da Compra -->
+          <table width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: ${CARD_BLACK}; border: 1px solid #333333; border-radius: 8px; margin-bottom: 20px;">
             <tr>
               <td style="padding: 20px;">
                 <h3 style="color: ${BRAND_YELLOW}; font-size: 16px; margin: 0 0 15px 0; text-transform: uppercase;">📦 Resumo da Compra</h3>
@@ -182,6 +227,30 @@ export function generateEmailHTML(data: EmailTemplateData): string {
             </tr>
           </table>
 
+          ${data.deliveryAddress ? `
+          <!-- Endereço de Entrega -->
+          <table width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: ${CARD_BLACK}; border: 1px solid #333333; border-radius: 8px; margin-bottom: 20px;">
+            <tr>
+              <td style="padding: 15px 20px;">
+                <h3 style="color: ${BRAND_YELLOW}; font-size: 14px; margin: 0 0 8px 0; text-transform: uppercase;">📍 Endereço de Entrega</h3>
+                <p style="color: ${TEXT_WHITE}; font-size: 14px; margin: 0; line-height: 1.6;">${data.deliveryAddress}</p>
+                ${data.deliveryDate ? `<p style="color: ${TEXT_MUTED}; font-size: 13px; margin: 6px 0 0 0;">Data preferida: ${data.deliveryDate}</p>` : ''}
+              </td>
+            </tr>
+          </table>` : ''}
+
+          ${data.notes ? `
+          <!-- Observações -->
+          <table width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: ${CARD_BLACK}; border: 1px solid #444; border-left: 3px solid ${BRAND_BLUE}; border-radius: 6px; margin-bottom: 20px;">
+            <tr>
+              <td style="padding: 12px 15px;">
+                <p style="color: ${TEXT_MUTED}; font-size: 13px; margin: 0 0 4px 0; text-transform: uppercase; font-weight: bold;">Observações</p>
+                <p style="color: ${TEXT_WHITE}; font-size: 14px; margin: 0; line-height: 1.5;">${data.notes}</p>
+              </td>
+            </tr>
+          </table>` : ''}
+
+          <!-- Botões de Ação -->
           <table width="100%" border="0" cellpadding="0" cellspacing="0">
             <tr>
               <td align="center" style="padding-bottom: 15px;">
@@ -199,6 +268,7 @@ export function generateEmailHTML(data: EmailTemplateData): string {
         </td>
       </tr>
 
+      <!-- RODAPÉ -->
       <tr>
         <td align="center" style="padding: 30px 20px; border-top: 1px solid #333333; background-color: ${CARD_BLACK};">
           <img src="${STORE_LOGO}" alt="Logo Footer" style="max-height: 40px; margin-bottom: 15px; opacity: 0.8;">
@@ -221,9 +291,15 @@ export function generateEmailHTML(data: EmailTemplateData): string {
   `;
 }
 
-// Mantemos a função de texto simples como um 'fallback' seguro (necessário para filtros de SPAM)
+// Texto simples como fallback (necessário para filtros de SPAM)
 export function generateEmailText(data: EmailTemplateData): string {
-  const itemsText = data.items.map(i => `${i.quantity}x ${i.productName} (${i.gameName})`).join('\n');
+  const itemsText = data.items.map(i => {
+    const idLabel = getItemIdLabel(i.productSubtype, i.categoryType);
+    const idLine = i.playerId ? `\n  ${idLabel}: ${i.playerId}` : '';
+    const nickLine = i.playerNickname && (i.productSubtype === 'digital_game' || (!i.productSubtype && i.categoryType === 'digital')) ? `\n  Nickname: ${i.playerNickname}` : '';
+    return `${i.quantity}x ${i.productName} (${i.gameName})${idLine}${nickLine}`;
+  }).join('\n');
+
   return `
 MD Recargas - ${statusConfig[data.status].title}
 Pedido #${data.orderNumber}

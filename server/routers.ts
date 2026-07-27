@@ -490,14 +490,16 @@ export const appRouter = router({
 		                  status: fullOrder.status as any,
 		                  totalAmount: fullOrder.totalAmount,
 		                  paymentMethod: fullOrder.paymentMethod,
-		                  items: fullOrder.items.map((item: any) => ({
-		                    productName: item.productName,
-		                    productPrice: item.productPrice,
-		                    quantity: item.quantity,
-		                    gameName: item.gameName,
-		                    playerId: item.playerId,
-		                    playerNickname: item.playerNickname,
-		                  })),
+			                  items: fullOrder.items.map((item: any) => ({
+			                    productName: item.productName,
+			                    productPrice: item.productPrice,
+			                    quantity: item.quantity,
+			                    gameName: item.gameName,
+			                    playerId: item.playerId,
+			                    playerNickname: item.playerNickname,
+			                    productSubtype: item.productSubtype,
+			                    categoryType: item.categoryType,
+			                  })),
 		                };
 
 		                const subject = generateEmailSubject(emailData.status, emailData.orderNumber);
@@ -1049,14 +1051,16 @@ export const appRouter = router({
 			                  status: input.status as any,
 			                  totalAmount: order.totalAmount,
 			                  paymentMethod: order.paymentMethod,
-			                  items: order.items.map((item: any) => ({
-			                    productName: item.productName,
-			                    productPrice: item.productPrice,
-			                    quantity: item.quantity,
-			                    gameName: item.gameName,
-			                    playerId: item.playerId,
-			                    playerNickname: item.playerNickname,
-			                  })),
+				                  items: order.items.map((item: any) => ({
+				                    productName: item.productName,
+				                    productPrice: item.productPrice,
+				                    quantity: item.quantity,
+				                    gameName: item.gameName,
+				                    playerId: item.playerId,
+				                    playerNickname: item.playerNickname,
+				                    productSubtype: item.productSubtype,
+				                    categoryType: item.categoryType,
+				                  })),
 			                };
 			                tasks.push(sendEmail({
 			                  to: order.customerEmail as string,
