@@ -1,10 +1,12 @@
 import { Link } from "wouter";
-import { ShoppingCart, Star, TrendingUp } from "lucide-react";
+import { ShoppingCart, Star, TrendingUp, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatPrice } from "@/const";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { trpc } from "@/lib/trpc";
+import VariantSelector, { ProductVariant } from "@/components/VariantSelector";
 
 interface ProductCardProps {
   id: number;
@@ -17,6 +19,9 @@ interface ProductCardProps {
   shortDescription?: string | null;
   categoryName?: string;
   isFeatured?: boolean | number;
+  salesCount?: number;
+  /** Pass pre-fetched variants to avoid extra requests (optional) */
+  variants?: ProductVariant[];
 }
 
 export default function ProductCard({
@@ -30,47 +35,75 @@ export default function ProductCard({
   shortDescription,
   categoryName,
   isFeatured,
+  salesCount,
+  variants: propVariants,
 }: ProductCardProps) {
   const [isLoaded, setIsLoaded] = useState(false);
-  
-  const discount = originalPrice && originalPrice > price
-    ? Math.round(((originalPrice - price) / originalPrice) * 100)
-    : 0;
+  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
+
+  // Fetch variants only if not passed as props
+  const { data: fetchedVariants } = trpc.products.getVariants.useQuery(id, {
+    enabled: propVariants === undefined,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const variants = propVariants ?? fetchedVariants ?? [];
+  const activeVariants = variants.filter((v) => v.isActive === 1);
+  const hasVariants = activeVariants.length > 0;
+
+  // Auto-select first variant when variants load
+  useEffect(() => {
+    if (hasVariants && !selectedVariant) {
+      setSelectedVariant(activeVariants[0]);
+    }
+  }, [hasVariants, activeVariants.length]);
+
+  // Effective price/originalPrice: use selected variant if available
+  const effectivePrice = selectedVariant ? selectedVariant.price : price;
+  const effectiveOriginalPrice = selectedVariant
+    ? selectedVariant.originalPrice
+    : originalPrice;
+
+  const discount =
+    effectiveOriginalPrice && effectiveOriginalPrice > effectivePrice
+      ? Math.round(
+          ((effectiveOriginalPrice - effectivePrice) / effectiveOriginalPrice) * 100
+        )
+      : 0;
 
   return (
     <Link href={`/produto/${slug}`}>
-      <motion.div 
-        whileHover={{ y: -8 }}
-        transition={{ type: "spring", stiffness: 300, damping: 20 }}
+      <motion.div
+        whileHover={{ y: -6 }}
+        transition={{ type: "spring", stiffness: 300, damping: 22 }}
         className="group bg-card rounded-xl border border-border/50 overflow-hidden hover:shadow-2xl hover:shadow-primary/10 transition-shadow duration-500 h-full flex flex-col"
       >
         {/* Image container */}
-        <div className="relative aspect-square overflow-hidden bg-muted">
-          {/* Skeleton/Placeholder background */}
+        <div className="relative aspect-[4/3] overflow-hidden bg-muted">
           {!isLoaded && (
             <div className="absolute inset-0 animate-pulse bg-muted-foreground/10" />
           )}
-          
+
           <motion.img
             src={imageUrl || "/placeholder-product.png"}
             alt={name}
             loading="lazy"
             onLoad={() => setIsLoaded(true)}
-            whileHover={{ scale: 1.1 }}
-            transition={{ duration: 0.6, ease: [0.33, 1, 0.68, 1] }}
-            className={`w-full h-full object-cover ${
+            whileHover={{ scale: 1.08 }}
+            transition={{ duration: 0.5, ease: [0.33, 1, 0.68, 1] }}
+            className={`w-full h-full object-cover transition-opacity duration-300 ${
               isLoaded ? "opacity-100" : "opacity-0"
             }`}
           />
-          
+
           {/* Badges */}
-          <div className="absolute top-3 left-3 flex flex-col gap-1.5 z-10">
+          <div className="absolute top-2.5 left-2.5 flex flex-col gap-1.5 z-10">
             <AnimatePresence>
               {discount > 0 && (
                 <motion.div
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
-                  className="bg-destructive text-white text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center shadow-sm"
+                  className="bg-destructive text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm"
                 >
                   -{discount}%
                 </motion.div>
@@ -86,15 +119,26 @@ export default function ProductCard({
                   Popular
                 </motion.div>
               )}
+              {hasVariants && (
+                <motion.div
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.15 }}
+                  className="bg-accent/90 text-accent-foreground text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center shadow-sm"
+                >
+                  <Layers className="h-3 w-3 mr-1" />
+                  {activeVariants.length} opções
+                </motion.div>
+              )}
             </AnimatePresence>
           </div>
 
-          {/* Add to cart button overlay */}
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
+          {/* Hover overlay button */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
             whileHover={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-            className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex items-end justify-center pointer-events-none"
+            transition={{ duration: 0.25 }}
+            className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex items-end justify-center pointer-events-none"
           >
             <Button
               className="w-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg pointer-events-auto transform translate-y-2 group-hover:translate-y-0 transition-transform duration-300"
@@ -106,13 +150,13 @@ export default function ProductCard({
               }}
             >
               <ShoppingCart className="h-4 w-4 mr-2" />
-              Comprar Agora
+              {hasVariants ? "Escolher Opção" : "Comprar Agora"}
             </Button>
           </motion.div>
         </div>
 
         {/* Content */}
-        <div className="p-4 flex-1 flex flex-col bg-card">
+        <div className="p-3.5 flex-1 flex flex-col bg-card">
           {categoryName && (
             <p className="text-[10px] text-primary font-bold mb-1 uppercase tracking-widest">
               {categoryName}
@@ -121,32 +165,62 @@ export default function ProductCard({
           <h3 className="font-semibold text-foreground line-clamp-2 group-hover:text-primary transition-colors mb-2 text-sm md:text-base leading-snug">
             {name}
           </h3>
-          
+
           {bonus && (
-            <Badge variant="secondary" className="mb-2 w-fit bg-accent/10 text-accent-foreground border-none text-[10px]">
+            <Badge
+              variant="secondary"
+              className="mb-2 w-fit bg-accent/10 text-accent-foreground border-none text-[10px]"
+            >
               <Star className="h-3 w-3 mr-1 fill-current" />
               {bonus}
             </Badge>
           )}
-          
-          {shortDescription && (
-            <p className="text-xs text-muted-foreground line-clamp-2 mb-4 flex-1">
+
+          {/* Variant selector (compact mode) */}
+          {hasVariants && (
+            <div
+              className="mb-2"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+            >
+              <VariantSelector
+                variants={activeVariants}
+                selectedVariantId={selectedVariant?.id ?? null}
+                onSelect={setSelectedVariant}
+                compact
+              />
+            </div>
+          )}
+
+          {!hasVariants && shortDescription && (
+            <p className="text-xs text-muted-foreground line-clamp-2 mb-3 flex-1">
               {shortDescription}
             </p>
           )}
-          
+
           <div className="mt-auto flex items-center justify-between">
             <div className="flex flex-col">
-              {originalPrice && originalPrice > price && (
+              {effectiveOriginalPrice && effectiveOriginalPrice > effectivePrice && (
                 <span className="text-[10px] text-muted-foreground line-through decoration-destructive/50">
-                  {formatPrice(originalPrice)}
+                  {formatPrice(effectiveOriginalPrice)}
                 </span>
               )}
-              <span className="text-lg font-bold text-primary tracking-tight">
-                {formatPrice(price)}
-              </span>
+              <AnimatePresence mode="wait">
+                <motion.span
+                  key={effectivePrice}
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 6 }}
+                  transition={{ duration: 0.18 }}
+                  className="text-lg font-bold text-primary tracking-tight"
+                >
+                  {formatPrice(effectivePrice)}
+                </motion.span>
+              </AnimatePresence>
             </div>
-            
+
             <motion.div
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}

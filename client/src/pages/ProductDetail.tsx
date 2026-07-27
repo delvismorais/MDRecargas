@@ -10,9 +10,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { trpc } from "@/lib/trpc";
 import { formatPrice, APP_TITLE } from "@/const";
 import { useCart } from "@/contexts/CartContext";
-import { ArrowLeft, ShoppingCart, Star, Check, Truck, Package, Shield, RotateCcw, ChevronLeft, ChevronRight, Minus, Plus } from "lucide-react";
+import { ArrowLeft, ShoppingCart, Star, Check, Truck, Package, Shield, RotateCcw, ChevronLeft, ChevronRight, Minus, Plus, Layers } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
+import VariantSelector, { ProductVariant } from "@/components/VariantSelector";
 
 export default function ProductDetail() {
   const { slug } = useParams();
@@ -25,6 +26,22 @@ export default function ProductDetail() {
   
   const { data: product, isLoading } = trpc.products.getBySlug.useQuery(slug || "");
   const { data: categories } = trpc.categories.list.useQuery();
+  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
+
+  // Fetch variants for this product
+  const { data: variants = [] } = trpc.products.getVariants.useQuery(
+    product?.id ?? 0,
+    { enabled: !!product?.id }
+  );
+  const activeVariants = variants.filter((v: ProductVariant) => v.isActive === 1);
+  const hasVariants = activeVariants.length > 0;
+
+  // Auto-select first variant when variants load
+  useEffect(() => {
+    if (hasVariants && !selectedVariant) {
+      setSelectedVariant(activeVariants[0]);
+    }
+  }, [hasVariants, activeVariants.length]);
 
   const allImages = product ? [
     product.imageUrl,
@@ -107,10 +124,18 @@ export default function ProductDetail() {
     
     const categoryName = categories?.find((c: any) => c.id === product.categoryId)?.name || "Jogo";
     
+    // Use variant data if a variant is selected, otherwise use product data
+    const effectiveName = hasVariants && selectedVariant
+      ? `${product.name} — ${selectedVariant.name}`
+      : product.name;
+    const effectivePrice = hasVariants && selectedVariant
+      ? selectedVariant.price
+      : product.price;
+    
     addItem({
       productId: product.id,
-      productName: product.name,
-      productPrice: product.price,
+      productName: effectiveName,
+      productPrice: effectivePrice,
       productImage: product.imageUrl || undefined,
       gameName: categoryName,
       categoryType: product.categoryType,
@@ -120,7 +145,7 @@ export default function ProductDetail() {
     });
     
     toast.success("Produto adicionado ao carrinho!", {
-      description: `${quantity}x ${product.name}`,
+      description: `${quantity}x ${effectiveName}`,
     });
   };
 
@@ -200,8 +225,13 @@ export default function ProductDetail() {
   const isFreeShipping = product.shippingCost === 0;
   const videoEmbedUrl = product.videoUrl ? getYouTubeEmbedUrl(product.videoUrl) : null;
   const category = categories?.find((c: any) => c.id === product.categoryId);
-  const discount = product.originalPrice && product.originalPrice > product.price 
-    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) 
+
+  // Effective price: use selected variant if available
+  const effectivePrice = hasVariants && selectedVariant ? selectedVariant.price : product.price;
+  const effectiveOriginalPrice = hasVariants && selectedVariant ? selectedVariant.originalPrice : product.originalPrice;
+
+  const discount = effectiveOriginalPrice && effectiveOriginalPrice > effectivePrice 
+    ? Math.round(((effectiveOriginalPrice - effectivePrice) / effectiveOriginalPrice) * 100) 
     : 0;
 
   return (
@@ -368,14 +398,35 @@ export default function ProductDetail() {
               {/* Price */}
               <div className="flex items-baseline gap-2 sm:gap-3 mb-4 sm:mb-6">
                 <span className="text-2xl sm:text-3xl font-bold text-primary">
-                  {formatPrice(product.price)}
+                  {formatPrice(effectivePrice)}
                 </span>
-                {product.originalPrice && product.originalPrice > product.price && (
+                {effectiveOriginalPrice && effectiveOriginalPrice > effectivePrice && (
                   <span className="text-base sm:text-lg text-muted-foreground line-through">
-                    {formatPrice(product.originalPrice)}
+                    {formatPrice(effectiveOriginalPrice)}
                   </span>
                 )}
               </div>
+
+              {/* Variant Selector */}
+              {hasVariants && (
+                <div className="mb-4 sm:mb-6">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Layers className="h-4 w-4 text-primary" />
+                    <label className="text-sm font-semibold text-foreground">Escolha uma opção:</label>
+                  </div>
+                  <VariantSelector
+                    variants={activeVariants}
+                    selectedVariantId={selectedVariant?.id ?? null}
+                    onSelect={setSelectedVariant}
+                  />
+                  {selectedVariant?.description && (
+                    <p className="mt-2 text-xs text-muted-foreground">{selectedVariant.description}</p>
+                  )}
+                  {selectedVariant?.sku && (
+                    <p className="mt-1 text-xs text-muted-foreground">SKU: <span className="font-mono">{selectedVariant.sku}</span></p>
+                  )}
+                </div>
+              )}
 
               {/* Bonus Badge */}
               {product.bonus && (

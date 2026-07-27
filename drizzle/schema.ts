@@ -449,3 +449,26 @@ export const socialLinks = mysqlTable("socialLinks", {
 
 export type SocialLink = typeof socialLinks.$inferSelect;
 export type InsertSocialLink = typeof socialLinks.$inferInsert;
+
+/**
+ * Product Variants table for dynamic products (e.g., Free Fire 100/310/520 Diamonds)
+ * Each variant belongs to a parent product and overrides price, name, SKU and description.
+ */
+export const productVariants = mysqlTable("productVariants", {
+  id: int("id").autoincrement().primaryKey(),
+  productId: int("productId").notNull(),
+  name: varchar("name", { length: 200 }).notNull(),       // e.g. "100 Diamantes"
+  sku: varchar("sku", { length: 100 }),                   // optional SKU / code
+  price: int("price").notNull(),                           // price in Kwanzas (cents)
+  originalPrice: int("originalPrice"),                     // original price for discounts
+  description: text("description"),                        // optional variant description
+  isActive: int("isActive", { unsigned: true }).default(1).notNull(),
+  sortOrder: int("sortOrder").default(0).notNull(),        // display order
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  productIdIdx: index("pv_productId_idx").on(table.productId),
+}));
+
+export type ProductVariant = typeof productVariants.$inferSelect;
+export type InsertProductVariant = typeof productVariants.$inferInsert;

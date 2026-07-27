@@ -321,6 +321,21 @@ export const appRouter = router({
         const { getProductBySlug } = await import("./db");
         return getProductBySlug(input);
       }),
+
+    getVariants: publicProcedure
+      .input(z.number())
+      .query(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const { productVariants } = await import("../drizzle/schema");
+        const { eq, asc } = await import("drizzle-orm");
+        const db = await getDb();
+        if (!db) return [];
+        return db
+          .select()
+          .from(productVariants)
+          .where(eq(productVariants.productId, input))
+          .orderBy(asc(productVariants.sortOrder), asc(productVariants.id));
+      }),
   }),
 
   orders: router({
@@ -765,6 +780,80 @@ export const appRouter = router({
 	          const { url } = await storagePut(fileKey, buffer, input.mimeType);
 	          return { url, fileKey };
 	        }),
+    }),
+
+    // Product Variants management
+    variants: router({
+      listByProduct: protectedProcedure
+        .input(z.number())
+        .query(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { getDb } = await import("./db");
+          const { productVariants } = await import("../drizzle/schema");
+          const { eq, asc } = await import("drizzle-orm");
+          const db = await getDb();
+          if (!db) return [];
+          return db
+            .select()
+            .from(productVariants)
+            .where(eq(productVariants.productId, input))
+            .orderBy(asc(productVariants.sortOrder), asc(productVariants.id));
+        }),
+
+      create: protectedProcedure
+        .input(z.object({
+          productId: z.number(),
+          name: z.string(),
+          sku: z.string().optional(),
+          price: z.number(),
+          originalPrice: z.number().optional(),
+          description: z.string().optional(),
+          isActive: z.number().default(1),
+          sortOrder: z.number().default(0),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { getDb } = await import("./db");
+          const { productVariants } = await import("../drizzle/schema");
+          const db = await getDb();
+          if (!db) throw new Error("Database not available");
+          return db.insert(productVariants).values(input);
+        }),
+
+      update: protectedProcedure
+        .input(z.object({
+          id: z.number(),
+          data: z.object({
+            name: z.string().optional(),
+            sku: z.string().optional(),
+            price: z.number().optional(),
+            originalPrice: z.number().optional(),
+            description: z.string().optional(),
+            isActive: z.number().optional(),
+            sortOrder: z.number().optional(),
+          }),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { getDb } = await import("./db");
+          const { productVariants } = await import("../drizzle/schema");
+          const { eq } = await import("drizzle-orm");
+          const db = await getDb();
+          if (!db) throw new Error("Database not available");
+          return db.update(productVariants).set(input.data).where(eq(productVariants.id, input.id));
+        }),
+
+      delete: protectedProcedure
+        .input(z.number())
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { getDb } = await import("./db");
+          const { productVariants } = await import("../drizzle/schema");
+          const { eq } = await import("drizzle-orm");
+          const db = await getDb();
+          if (!db) throw new Error("Database not available");
+          return db.delete(productVariants).where(eq(productVariants.id, input));
+        }),
     }),
     
     // Categories management

@@ -8,6 +8,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { Loader2, Upload, X } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
+import ProductVariantsManager from "@/components/admin/ProductVariantsManager";
 
 interface ProductFormProps {
   product?: any;
@@ -567,6 +569,20 @@ export default function ProductForm({ product, categories, onSuccess }: ProductF
           {product ? "Atualizar Produto" : "Criar Produto"}
         </Button>
       </div>
+
+      {/* Variants Manager — only shown when editing an existing product */}
+      {product?.id && (
+        <>
+          <Separator className="my-2" />
+          <ProductVariantsManager productId={product.id} />
+        </>
+      )}
+
+      {!product && (
+        <p className="text-xs text-muted-foreground text-center pb-2">
+          Salve o produto primeiro para adicionar opções/variantes.
+        </p>
+      )}
     </form>
   );
 }
