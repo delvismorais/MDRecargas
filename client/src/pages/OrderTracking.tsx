@@ -15,6 +15,7 @@ import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
+import { getItemIdLabel, getItemIdValue } from "@/lib/invoiceHelpers";
 const statusIcons: Record<string, any> = {
   pending: Clock,
   paid: CheckCircle,
@@ -187,15 +188,19 @@ export default function OrderTracking() {
       const tableData = (order as any).items?.map((item: any) => [
         "",
         `${item.productName}\n${item.gameName}`,
-        item.playerId,
+        getItemIdValue(item),
         item.quantity.toString(),
         formatPrice(item.productPrice),
         formatPrice(item.productPrice * item.quantity)
       ]) || [];
 
+      // Campo de identificação dinâmico
+      const firstItemPdf = (order as any).items?.[0];
+      const idLabel = getItemIdLabel(firstItemPdf?.productSubtype, firstItemPdf?.categoryType);
+
       autoTable(doc, {
         startY: 95,
-        head: [["", "Produto", "ID Jogador", "Qtd", "Pre\u00e7o Unit.", "Total"]],
+        head: [["", "Produto", idLabel, "Qtd", "Preço Unit.", "Total"]],
         body: tableData,
         headStyles: { fillColor: primaryColor, textColor: [255, 255, 255] },
         columnStyles: { 0: { cellWidth: 20 } },
@@ -457,9 +462,10 @@ export default function OrderTracking() {
                               <div className="flex-1">
                                 <p className="font-medium">{item.gameName}</p>
                                 <p className="text-sm text-muted-foreground">{item.productName}</p>
-                                <p className="text-xs text-muted-foreground mt-1">ID: {item.playerId}</p>
-                                {item.playerNickname && (
-                                  <p className="text-xs text-muted-foreground">Nick: {item.playerNickname}</p>
+                                {item.playerId && (
+                                  <p className="text-xs text-muted-foreground mt-1">
+                                    <span className="font-medium">{getItemIdLabel(item.productSubtype, item.categoryType)}:</span> {getItemIdValue(item)}
+                                  </p>
                                 )}
                               </div>
                               <div className="text-right">

@@ -12,6 +12,7 @@ import { FileText, Loader2, Search, Mail, MessageSquare, Eye, Download, Upload, 
 import { formatPrice } from "@/const";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import { getItemIdLabel, getItemIdValue } from "@/lib/invoiceHelpers";
 
 /**
  * Função auxiliar para converter imagem para JPEG com qualidade reduzida
@@ -236,10 +237,14 @@ export default function AdminInvoices() {
       const estadoTraduzido = STATUS_MAP[orderStatus] || orderStatus;
       doc.text(`Estado: ${estadoTraduzido.toUpperCase()}`, 130, 77);
 
+      // Campo de identificação dinâmico por tipo de produto
+      const firstItem = order.items[0] as any;
+      const idLabel = getItemIdLabel(firstItem?.productSubtype, firstItem?.categoryType);
+
       const tableData = order.items.map((item: any) => [
         "",
         `${item.productName}\n${item.gameName}`,
-        item.playerId,
+        getItemIdValue(item),
         item.quantity,
         formatPrice(item.productPrice),
         formatPrice(item.productPrice * item.quantity)
@@ -247,7 +252,7 @@ export default function AdminInvoices() {
 
       autoTable(doc, {
         startY: 95,
-        head: [["", "Produto", "ID Jogador", "Qtd", "Preço Unit.", "Total"]],
+        head: [["", "Produto", idLabel, "Qtd", "Preço Unit.", "Total"]],
         body: tableData,
         headStyles: { fillColor: primaryColor, textColor: [255, 255, 255] },
         columnStyles: { 0: { cellWidth: 20 } },
@@ -533,6 +538,11 @@ export default function AdminInvoices() {
                               <div>
                                 <p className="font-medium">{item.productName}</p>
                                 <p className="text-xs text-slate-500">{item.gameName}</p>
+                                {item.playerId && (
+                                  <p className="text-xs text-slate-400">
+                                    <span className="font-medium">{getItemIdLabel(item.productSubtype, item.categoryType)}:</span> {getItemIdValue(item)}
+                                  </p>
+                                )}
                               </div>
                             </td>
                             <td className="p-2 text-center">{item.quantity}</td>

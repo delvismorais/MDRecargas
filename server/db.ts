@@ -257,6 +257,8 @@ export async function getOrderByNumberWithItems(orderNumber: string) {
     playerNickname: orderItems.playerNickname,
     status: orderItems.status,
     productImage: products.imageUrl,
+    productSubtype: products.productSubtype,
+    categoryType: products.categoryType,
   })
   .from(orderItems)
   .leftJoin(products, eq(orderItems.productId, products.id))

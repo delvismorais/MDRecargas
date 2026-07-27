@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
+import { getItemIdLabel, getItemIdValue } from "@/lib/invoiceHelpers";
 
 const STATUS_MAP: Record<string, string> = {
   completed: "Concluído",
@@ -166,11 +167,14 @@ export default function PublicInvoiceDownload() {
       const estadoTraduzido = STATUS_MAP[order.status] || order.status;
       doc.text(`Estado: ${estadoTraduzido.toUpperCase()}`, 130, 77);
 
-      // Tabela de itens (com coluna de imagem igual ao admin)
+      // Tabela de itens com campo de identificação dinâmico
+      const firstItem = order.items[0] as any;
+      const idLabel = getItemIdLabel(firstItem?.productSubtype, firstItem?.categoryType);
+
       const tableData = order.items.map((item: any) => [
         "",
         `${item.productName}\n${item.gameName}`,
-        item.playerId,
+        getItemIdValue(item),
         item.quantity.toString(),
         formatPrice(item.productPrice),
         formatPrice(item.productPrice * item.quantity)
@@ -178,7 +182,7 @@ export default function PublicInvoiceDownload() {
 
       autoTable(doc, {
         startY: 95,
-        head: [["", "Produto", "ID Jogador", "Qtd", "Preço Unit.", "Total"]],
+        head: [["", "Produto", idLabel, "Qtd", "Preço Unit.", "Total"]],
         body: tableData,
         headStyles: { fillColor: primaryColor, textColor: [255, 255, 255] },
         columnStyles: { 0: { cellWidth: 20 } },
@@ -365,7 +369,11 @@ export default function PublicInvoiceDownload() {
                                 <div>
                                   <p className="font-medium">{item.productName}</p>
                                   <p className="text-xs text-muted-foreground">{item.gameName}</p>
-                                  <p className="text-xs text-muted-foreground">ID: {item.playerId}</p>
+                                  {item.playerId && (
+                                    <p className="text-xs text-muted-foreground">
+                                      <span className="font-medium">{getItemIdLabel(item.productSubtype, item.categoryType)}:</span> {getItemIdValue(item)}
+                                    </p>
+                                  )}
                                 </div>
                               </td>
                               <td className="px-4 py-3 text-center">{item.quantity}</td>
