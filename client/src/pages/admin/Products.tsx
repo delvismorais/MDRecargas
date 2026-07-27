@@ -56,11 +56,11 @@ export default function AdminProducts() {
   };
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold mb-2">Gerenciar Produtos</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-xl sm:text-2xl font-bold mb-1">Gerenciar Produtos</h1>
+          <p className="text-sm text-muted-foreground">
             Adicione, edite ou remova produtos do seu catálogo
           </p>
         </div>
@@ -68,13 +68,14 @@ export default function AdminProducts() {
           <DialogTrigger asChild>
             <Button
               onClick={() => setEditingProduct(null)}
-              className="gap-2"
+              className="gap-2 self-start sm:self-auto"
+              size="sm"
             >
               <Plus className="h-4 w-4" />
               Novo Produto
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>
                 {editingProduct ? "Editar Produto" : "Novo Produto"}
@@ -186,7 +187,7 @@ export default function AdminProducts() {
                                   <Edit2 className="h-4 w-4" />
                                 </Button>
                               </DialogTrigger>
-                              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                              <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto">
                                 <DialogHeader>
                                   <DialogTitle>Editar Produto</DialogTitle>
                                 </DialogHeader>

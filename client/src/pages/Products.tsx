@@ -70,10 +70,10 @@ export default function Products() {
       
       <main className="flex-1">
         {/* Page Header with Search */}
-        <section className="bg-gradient-to-br from-primary/10 via-primary/5 to-transparent py-12 border-b">
+        <section className="bg-gradient-to-br from-primary/10 via-primary/5 to-transparent py-8 sm:py-12 border-b">
           <div className="container">
-            <h1 className="text-4xl font-bold mb-4">Nossos Produtos</h1>
-            <p className="text-lg text-muted-foreground mb-6">
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-2 sm:mb-4">Nossos Produtos</h1>
+            <p className="text-sm sm:text-base md:text-lg text-muted-foreground mb-4 sm:mb-6">
               Escolha entre centenas de opções de recarga para seus jogos favoritos
             </p>
             
@@ -85,20 +85,20 @@ export default function Products() {
         </section>
 
         {/* Filters */}
-        <section className="py-8 border-b">
+        <section className="py-4 sm:py-6 border-b bg-muted/20">
           <div className="container">
-            <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
+            <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
               <div className="flex items-center gap-2">
-                <Filter className="h-5 w-5 text-muted-foreground" />
-                <span className="font-medium">Filtros:</span>
+                <Filter className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm font-semibold">Filtros</span>
               </div>
               
-              <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
+              <div className="flex flex-row gap-2 w-full sm:w-auto">
                 <Select
                   value={selectedCategory?.toString() || "all"}
                   onValueChange={(value) => setSelectedCategory(value === "all" ? undefined : Number(value))}
                 >
-                  <SelectTrigger className="w-full sm:w-[200px]">
+                  <SelectTrigger className="flex-1 sm:w-[180px] h-9 text-sm">
                     <SelectValue placeholder="Categoria" />
                   </SelectTrigger>
                   <SelectContent>
@@ -112,8 +112,8 @@ export default function Products() {
                 </Select>
 
                 <Select value={sortBy} onValueChange={setSortBy}>
-                  <SelectTrigger className="w-full sm:w-[200px]">
-                    <SelectValue placeholder="Ordenar por" />
+                  <SelectTrigger className="flex-1 sm:w-[160px] h-9 text-sm">
+                    <SelectValue placeholder="Ordenar" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="featured">Em Destaque</SelectItem>
@@ -128,13 +128,13 @@ export default function Products() {
         </section>
 
         {/* Products Grid */}
-        <section className="py-12">
+        <section className="py-6 sm:py-10">
           <div className="container">
             {isLoading ? (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
                 {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
                   <div key={i} className="space-y-3">
-                    <Skeleton className="aspect-square rounded-lg" />
+                    <Skeleton className="aspect-[4/3] rounded-xl" />
                     <Skeleton className="h-4 w-3/4" />
                     <Skeleton className="h-4 w-1/2" />
                   </div>
@@ -142,10 +142,10 @@ export default function Products() {
               </div>
             ) : sortedProducts && sortedProducts.length > 0 ? (
               <>
-                <p className="text-sm text-muted-foreground mb-6">
+                <p className="text-xs sm:text-sm text-muted-foreground mb-4 sm:mb-6">
                   {sortedProducts.length} produto{sortedProducts.length !== 1 ? "s" : ""} encontrado{sortedProducts.length !== 1 ? "s" : ""}
                 </p>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
                   {sortedProducts.map((product) => {
                     const category = categories?.find(c => c.id === product.categoryId);
                     return (

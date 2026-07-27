@@ -461,10 +461,10 @@ export default function Checkout() {
     <div className="min-h-screen flex flex-col">
       <Header />
       <main className="flex-1 py-4 sm:py-8">
-        <div className="container px-4 sm:px-6">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold mb-4 sm:mb-8">Finalizar Compra</h1>
+        <div className="container">
+          <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold mb-4 sm:mb-8">Finalizar Compra</h1>
           <form onSubmit={handleSubmit}>
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
               <div className="lg:col-span-2 space-y-4 sm:space-y-6">
                 
                 <Card>
@@ -777,27 +777,34 @@ export default function Checkout() {
               </div>
 
               <div className="space-y-4 sm:space-y-6">
-                <Card className="sticky top-4">
+                <Card className="lg:sticky lg:top-4">
                   <CardHeader className="pb-2 sm:pb-4">
-                    <CardTitle className="text-base sm:text-lg">Resumo</CardTitle>
+                    <CardTitle className="text-base sm:text-lg">Resumo do Pedido</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <div className="space-y-2">
+                    <div className="space-y-2 max-h-48 overflow-y-auto">
                       {items.map((item) => (
-                        <div key={item.cartItemId} className="flex justify-between text-sm">
-                          <span className="text-muted-foreground truncate mr-2">{item.productName} x{item.quantity}</span>
-                          <span>{formatPrice(item.productPrice * item.quantity)}</span>
+                        <div key={item.cartItemId} className="flex justify-between text-sm gap-2">
+                          <span className="text-muted-foreground truncate flex-1 min-w-0">{item.productName} x{item.quantity}</span>
+                          <span className="flex-shrink-0 font-medium">{formatPrice(item.productPrice * item.quantity)}</span>
                         </div>
                       ))}
                     </div>
+                    {totalShippingCost > 0 && (
+                      <div className="flex justify-between text-sm border-t pt-2">
+                        <span className="text-muted-foreground">Frete</span>
+                        <span>{formatPrice(totalShippingCost)}</span>
+                      </div>
+                    )}
                     <div className="border-t pt-2">
-                      <div className="flex justify-between font-bold text-lg">
+                      <div className="flex justify-between font-bold text-base sm:text-lg">
                         <span>Total</span>
                         <span className="text-primary">{formatPrice(totalAmount + totalShippingCost)}</span>
                       </div>
                     </div>
                     <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
-                      {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirmar Pedido"}
+                      {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                      {isSubmitting ? "Processando..." : "Confirmar Pedido"}
                     </Button>
                   </CardContent>
                 </Card>
