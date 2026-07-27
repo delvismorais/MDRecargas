@@ -6,34 +6,43 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import { Input } from "@/components/ui/input";
 import { useCart } from "@/contexts/CartContext";
 import { formatPrice } from "@/const";
-import { Minus, Plus, Trash2, ShoppingBag, ArrowRight } from "lucide-react";
+import { Minus, Plus, Trash2, ShoppingBag, ArrowRight, Tag } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 
 export default function Cart() {
   const [, setLocation] = useLocation();
   const { items, removeItem, updateQuantity, totalAmount, clearCart } = useCart();
-  
+
   const totalShippingCost = items.reduce((acc, item) => {
-    return acc + (item.categoryType === 'physical' ? (item.shippingCost || 0) * item.quantity : 0);
+    return acc + (item.categoryType === "physical" ? (item.shippingCost || 0) * item.quantity : 0);
   }, 0);
-  
-  const hasPhysicalProduct = items.some(item => item.categoryType === 'physical');
+
+  const hasPhysicalProduct = items.some((item) => item.categoryType === "physical");
 
   if (items.length === 0) {
     return (
       <div className="min-h-screen flex flex-col">
         <Header />
-        <main className="flex-1 py-8 sm:py-12">
-          <div className="container px-4 sm:px-6">
-            <div className="max-w-2xl mx-auto text-center py-8 sm:py-12">
-              <ShoppingBag className="h-16 w-16 sm:h-24 sm:w-24 mx-auto text-muted-foreground mb-4 sm:mb-6" />
-              <h1 className="text-2xl sm:text-3xl font-bold mb-3 sm:mb-4">Seu carrinho está vazio</h1>
-              <p className="text-sm sm:text-base text-muted-foreground mb-6 sm:mb-8">
-                Adicione produtos ao carrinho para continuar com a compra
+        <main className="flex-1 py-8 sm:py-16">
+          <div className="container">
+            <motion.div
+              className="max-w-md mx-auto text-center py-12"
+              initial={{ opacity: 0, y: 32 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-muted flex items-center justify-center">
+                <ShoppingBag className="h-12 w-12 text-muted-foreground" />
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-bold mb-3">Carrinho vazio</h1>
+              <p className="text-sm sm:text-base text-muted-foreground mb-8">
+                Adicione produtos ao carrinho para continuar com a compra.
               </p>
-              <Button size="lg" onClick={() => setLocation("/produtos")}>
+              <Button size="lg" onClick={() => setLocation("/produtos")} className="gap-2">
                 Ver Produtos
+                <ArrowRight className="h-4 w-4" />
               </Button>
-            </div>
+            </motion.div>
           </div>
         </main>
         <Footer />
@@ -44,133 +53,226 @@ export default function Cart() {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      
-      <main className="flex-1 py-6 sm:py-12">
-        <div className="container px-4 sm:px-6">
-          <h1 className="text-2xl sm:text-4xl font-bold mb-4 sm:mb-8">Carrinho de Compras</h1>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-8">
+      <main className="flex-1 py-6 sm:py-10">
+        <div className="container">
+          <motion.h1
+            className="text-xl sm:text-2xl lg:text-3xl font-bold mb-6"
+            initial={{ opacity: 0, x: -16 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.4 }}
+          >
+            Carrinho de Compras
+            <span className="ml-2 text-base font-normal text-muted-foreground">
+              ({items.length} {items.length === 1 ? "item" : "itens"})
+            </span>
+          </motion.h1>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
             {/* Cart Items */}
-            <div className="lg:col-span-2 space-y-3 sm:space-y-4">
-              {items.map((item) => (
-                <Card key={item.cartItemId}>
-                  <CardContent className="p-3 sm:p-6">
-                    <div className="flex gap-3 sm:gap-4">
-                      {item.productImage && (
-                        <img
-                          src={item.productImage}
-                          alt={item.productName}
-                          className="w-16 h-16 sm:w-24 sm:h-24 object-cover rounded flex-shrink-0"
-                        />
-                      )}
-                      
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-bold text-sm sm:text-lg mb-0.5 sm:mb-1 truncate">{item.productName}</h3>
-                        <p className="text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3">{item.gameName}</p>
-                        
-                        {/* Mobile: stack vertically */}
-                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0">
-                          <div className="flex items-center gap-2">
-                            <Button
-                              size="icon"
-                              variant="outline"
-                              className="h-7 w-7 sm:h-8 sm:w-8"
-                              onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)}
-                            >
-                              <Minus className="h-3 w-3 sm:h-4 sm:w-4" />
-                            </Button>
-                            <Input
-                              type="number"
-                              min="1"
-                              value={item.quantity}
-                              onChange={(e) => updateQuantity(item.cartItemId, parseInt(e.target.value) || 1)}
-                              className="w-14 sm:w-16 text-center h-7 sm:h-8 text-sm"
+            <div className="lg:col-span-2 space-y-3">
+              <AnimatePresence initial={false}>
+                {items.map((item, index) => (
+                  <motion.div
+                    key={item.cartItemId}
+                    layout
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, x: -32, transition: { duration: 0.25 } }}
+                    transition={{ duration: 0.35, delay: index * 0.05 }}
+                  >
+                    <Card className="overflow-hidden hover:shadow-md transition-shadow duration-200">
+                      <CardContent className="p-3 sm:p-5">
+                        <div className="flex gap-3 sm:gap-4">
+                          {item.productImage ? (
+                            <img
+                              src={item.productImage}
+                              alt={item.productName}
+                              className="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-xl flex-shrink-0"
                             />
-                            <Button
-                              size="icon"
-                              variant="outline"
-                              className="h-7 w-7 sm:h-8 sm:w-8"
-                              onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)}
-                            >
-                              <Plus className="h-3 w-3 sm:h-4 sm:w-4" />
-                            </Button>
-                          </div>
+                          ) : (
+                            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-muted flex items-center justify-center flex-shrink-0">
+                              <ShoppingBag className="h-8 w-8 text-muted-foreground/40" />
+                            </div>
+                          )}
 
-                          <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-4">
-                            <p className="font-bold text-sm sm:text-lg">
-                              {formatPrice(item.productPrice * item.quantity)}
-                            </p>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="text-destructive hover:text-destructive h-7 w-7 sm:h-8 sm:w-8"
-                              onClick={() => removeItem(item.cartItemId)}
-                            >
-                              <Trash2 className="h-4 w-4 sm:h-5 sm:w-5" />
-                            </Button>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-start justify-between gap-2 mb-1">
+                              <div className="min-w-0">
+                                <h3 className="font-semibold text-sm sm:text-base truncate">
+                                  {item.productName}
+                                </h3>
+                                {item.gameName && (
+                                  <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                                    <Tag className="h-3 w-3" />
+                                    {item.gameName}
+                                  </p>
+                                )}
+                              </div>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                className="text-muted-foreground hover:text-destructive h-7 w-7 flex-shrink-0 -mt-0.5"
+                                onClick={() => removeItem(item.cartItemId)}
+                                title="Remover item"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
+                              {/* Quantity Controls */}
+                              <div className="flex items-center gap-1.5 bg-muted rounded-lg p-0.5">
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-7 w-7 rounded-md hover:bg-background"
+                                  onClick={() =>
+                                    updateQuantity(item.cartItemId, item.quantity - 1)
+                                  }
+                                >
+                                  <Minus className="h-3 w-3" />
+                                </Button>
+                                <Input
+                                  type="number"
+                                  min="1"
+                                  value={item.quantity}
+                                  onChange={(e) =>
+                                    updateQuantity(
+                                      item.cartItemId,
+                                      parseInt(e.target.value) || 1
+                                    )
+                                  }
+                                  className="w-10 text-center h-7 text-sm border-0 bg-transparent p-0 focus-visible:ring-0"
+                                />
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-7 w-7 rounded-md hover:bg-background"
+                                  onClick={() =>
+                                    updateQuantity(item.cartItemId, item.quantity + 1)
+                                  }
+                                >
+                                  <Plus className="h-3 w-3" />
+                                </Button>
+                              </div>
+
+                              {/* Price */}
+                              <motion.p
+                                key={item.productPrice * item.quantity}
+                                className="font-bold text-sm sm:text-base text-primary"
+                                initial={{ scale: 1.1 }}
+                                animate={{ scale: 1 }}
+                                transition={{ duration: 0.2 }}
+                              >
+                                {formatPrice(item.productPrice * item.quantity)}
+                              </motion.p>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+                      </CardContent>
+                    </Card>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
 
               <Button
                 variant="outline"
-                className="w-full"
+                size="sm"
+                className="w-full text-muted-foreground hover:text-destructive hover:border-destructive/50 transition-colors"
                 onClick={clearCart}
               >
+                <Trash2 className="h-3.5 w-3.5 mr-2" />
                 Limpar Carrinho
               </Button>
             </div>
 
             {/* Order Summary */}
-            <div>
-              <Card className="sticky top-20 sm:top-24">
-                <CardHeader className="pb-2 sm:pb-4">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.15 }}
+            >
+              <Card className="lg:sticky lg:top-20">
+                <CardHeader className="pb-3">
                   <CardTitle className="text-base sm:text-lg">Resumo do Pedido</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-3 sm:space-y-4">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Subtotal</span>
-                    <span className="font-medium">{formatPrice(totalAmount)}</span>
+                <CardContent className="space-y-3">
+                  <div className="space-y-2">
+                    {items.map((item) => (
+                      <div
+                        key={item.cartItemId}
+                        className="flex justify-between text-sm gap-2"
+                      >
+                        <span className="text-muted-foreground truncate flex-1 min-w-0">
+                          {item.productName}
+                          {item.quantity > 1 && (
+                            <span className="text-xs ml-1">×{item.quantity}</span>
+                          )}
+                        </span>
+                        <span className="flex-shrink-0 font-medium">
+                          {formatPrice(item.productPrice * item.quantity)}
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Taxa de entrega</span>
-                    <span className={`font-medium ${hasPhysicalProduct && totalShippingCost > 0 ? '' : 'text-green-600'}`}>
-                      {hasPhysicalProduct && totalShippingCost > 0 ? formatPrice(totalShippingCost) : 'Grátis'}
-                    </span>
-                  </div>
-                  <div className="border-t pt-3 sm:pt-4">
-                    <div className="flex justify-between">
-                      <span className="font-bold text-base sm:text-lg">Total</span>
-                      <span className="font-bold text-base sm:text-lg text-primary">
-                        {formatPrice(totalAmount + totalShippingCost)}
+
+                  <div className="border-t pt-3 space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Subtotal</span>
+                      <span className="font-medium">{formatPrice(totalAmount)}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Entrega</span>
+                      <span
+                        className={
+                          hasPhysicalProduct && totalShippingCost > 0
+                            ? "font-medium"
+                            : "font-medium text-green-600"
+                        }
+                      >
+                        {hasPhysicalProduct && totalShippingCost > 0
+                          ? formatPrice(totalShippingCost)
+                          : "Grátis"}
                       </span>
                     </div>
                   </div>
+
+                  <div className="border-t pt-3">
+                    <div className="flex justify-between">
+                      <span className="font-bold text-base sm:text-lg">Total</span>
+                      <motion.span
+                        key={totalAmount + totalShippingCost}
+                        className="font-bold text-base sm:text-lg text-primary"
+                        initial={{ scale: 1.05 }}
+                        animate={{ scale: 1 }}
+                        transition={{ duration: 0.2 }}
+                      >
+                        {formatPrice(totalAmount + totalShippingCost)}
+                      </motion.span>
+                    </div>
+                  </div>
                 </CardContent>
-                <CardFooter className="flex-col gap-2">
+                <CardFooter className="flex-col gap-2 pt-0">
                   <Button
                     size="lg"
                     className="w-full gap-2"
                     onClick={() => setLocation("/checkout")}
                   >
                     Finalizar Compra
-                    <ArrowRight className="h-5 w-5" />
+                    <ArrowRight className="h-4 w-4" />
                   </Button>
                   <Button
-                    size="lg"
-                    variant="outline"
-                    className="w-full"
+                    size="sm"
+                    variant="ghost"
+                    className="w-full text-muted-foreground"
                     onClick={() => setLocation("/produtos")}
                   >
                     Continuar Comprando
                   </Button>
                 </CardFooter>
               </Card>
-            </div>
+            </motion.div>
           </div>
         </div>
       </main>

@@ -14,7 +14,7 @@ import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { toast } from "sonner";
-
+import { motion } from "framer-motion";
 const statusIcons: Record<string, any> = {
   pending: Clock,
   paid: CheckCircle,
@@ -266,15 +266,27 @@ export default function OrderTracking() {
     <div className="min-h-screen flex flex-col">
       <Header />
       
-      <main className="flex-1 py-12">
+      <main className="flex-1 py-8 sm:py-12">
         <div className="container max-w-3xl">
-          <h1 className="text-4xl font-bold mb-2 text-center">Acompanhar Pedido</h1>
-          <p className="text-center text-muted-foreground mb-8">
-            Digite o número do seu pedido para acompanhar o status
-          </p>
+          <motion.div
+            className="text-center mb-6 sm:mb-8"
+            initial={{ opacity: 0, y: -16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+          >
+            <h1 className="text-2xl sm:text-4xl font-bold mb-2">Acompanhar Pedido</h1>
+            <p className="text-sm sm:text-base text-muted-foreground">
+              Digite o número do seu pedido para acompanhar o status
+            </p>
+          </motion.div>
 
           {/* Search Form */}
-          <Card className="mb-8">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15, duration: 0.4 }}
+          >
+          <Card className="mb-6 sm:mb-8">
             <CardContent className="pt-6">
               <form onSubmit={handleSearch} className="space-y-4">
                 <div>
@@ -294,6 +306,7 @@ export default function OrderTracking() {
               </form>
             </CardContent>
           </Card>
+          </motion.div>
 
           {/* Order Details */}
           {searchNumber && (
