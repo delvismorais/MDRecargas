@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { trpc } from "@/lib/trpc";
 import { formatPrice, APP_TITLE } from "@/const";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { Star, Filter, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
@@ -25,18 +25,27 @@ export default function Products() {
   const { data: products, isLoading } = trpc.products.list.useQuery({});
   const { data: categories } = trpc.categories.list.useQuery();
 
+  // useSearch() reacts to URL changes in SPA navigation (wouter 3.x)
+  const searchString = useSearch();
+
   // Read ?categoria= URL param and auto-select the matching category
   useEffect(() => {
     if (!categories) return;
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(searchString || window.location.search);
     const slug = params.get("categoria");
     if (slug) {
       const cat = categories.find((c: any) => c.slug === slug);
       if (cat) {
         setSelectedCategory(cat.id);
+      } else {
+        // Slug not found — clear selection
+        setSelectedCategory(undefined);
       }
+    } else {
+      // No categoria param — clear selection (e.g. user navigated back)
+      setSelectedCategory(undefined);
     }
-  }, [categories]);
+  }, [categories, searchString]);
 
   useEffect(() => {
     const categoryName = selectedCategory && categories 
