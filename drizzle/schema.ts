@@ -84,6 +84,7 @@ export const products = mysqlTable("products", {
   additionalImages: json("additionalImages").$type<string[]>(), // Array de URLs de imagens
   videoUrl: text("videoUrl"),
   
+  isDynamic: int("isDynamic", { unsigned: true }).default(0).notNull(), // 1 = produto dinâmico (preço vem das variantes)
   isActive: int("isActive", { unsigned: true }).default(1).notNull(),
   isFeatured: int("isFeatured", { unsigned: true }).default(0).notNull(),
   salesCount: int("salesCount").default(0).notNull(),

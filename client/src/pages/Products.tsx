@@ -20,10 +20,23 @@ export default function Products() {
   const [selectedSubCategory, setSelectedSubCategory] = useState<string | undefined>();
   const [sortBy, setSortBy] = useState<string>("featured");
 
-  const { data: products, isLoading } = trpc.products.list.useQuery({
-    categoryId: selectedCategory,
-  });
+  // Fetch all products (no categoryId filter — we handle filtering client-side
+  // so that products from other categories appear as suggestions below)
+  const { data: products, isLoading } = trpc.products.list.useQuery({});
   const { data: categories } = trpc.categories.list.useQuery();
+
+  // Read ?categoria= URL param and auto-select the matching category
+  useEffect(() => {
+    if (!categories) return;
+    const params = new URLSearchParams(window.location.search);
+    const slug = params.get("categoria");
+    if (slug) {
+      const cat = categories.find((c: any) => c.slug === slug);
+      if (cat) {
+        setSelectedCategory(cat.id);
+      }
+    }
+  }, [categories]);
 
   useEffect(() => {
     const categoryName = selectedCategory && categories 
@@ -56,10 +69,10 @@ export default function Products() {
 
   // Filtrar e ordenar produtos com lógica inteligente
   const processedProducts = useMemo(() => {
-    if (!products) return [];
+    if (!products) return { primary: [] as any[], suggestions: [] as any[], total: 0 };
     
     // 1. Filtrar por subcategoria se selecionada
-    let filtered = selectedSubCategory 
+    const filtered = selectedSubCategory 
       ? products.filter((p: any) => p.subCategory === selectedSubCategory)
       : products;
 
@@ -81,7 +94,7 @@ export default function Products() {
 
     // 3. Ordenar cada grupo
     const sortProducts = (prods: any[]) => {
-      let sorted = [...prods];
+      const sorted = [...prods];
       switch (sortBy) {
         case "price-asc":
           sorted.sort((a, b) => a.price - b.price);
@@ -100,11 +113,10 @@ export default function Products() {
       return sorted;
     };
 
-    const sortedMatched = sortProducts(categoryMatched);
-    const sortedOthers = sortProducts(others);
+    const primary = sortProducts(categoryMatched);
+    const suggestions = sortProducts(others);
 
-    // 4. Combinar: categoria selecionada primeiro, depois outros
-    return [...sortedMatched, ...sortedOthers];
+    return { primary, suggestions, total: primary.length + suggestions.length };
   }, [products, selectedCategory, selectedSubCategory, sortBy]);
 
   const handleClearFilters = () => {
@@ -114,6 +126,32 @@ export default function Products() {
   };
 
   const hasActiveFilters = selectedCategory !== undefined || selectedSubCategory !== undefined || sortBy !== "featured";
+
+  // Helper to render a product card
+  const renderProductCard = (product: any, index: number) => {
+    const category = categories?.find((c: any) => c.id === product.categoryId);
+    return (
+      <motion.div
+        key={product.id}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: Math.min(index * 0.05, 0.3) }}
+      >
+        <ProductCard
+          id={product.id}
+          name={product.name}
+          slug={product.slug}
+          price={product.price}
+          originalPrice={product.originalPrice}
+          imageUrl={product.imageUrl}
+          bonus={product.bonus}
+          shortDescription={product.shortDescription}
+          categoryName={category?.name}
+          isFeatured={product.isFeatured}
+        />
+      </motion.div>
+    );
+  };
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -263,50 +301,48 @@ export default function Products() {
                   </div>
                 ))}
               </div>
-            ) : processedProducts && processedProducts.length > 0 ? (
+            ) : processedProducts && processedProducts.total > 0 ? (
               <>
                 <div className="flex items-center justify-between mb-4 sm:mb-6">
                   <p className="text-xs sm:text-sm text-muted-foreground">
-                    {processedProducts.length} produto{processedProducts.length !== 1 ? "s" : ""} encontrado{processedProducts.length !== 1 ? "s" : ""}
+                    {processedProducts.total} produto{processedProducts.total !== 1 ? "s" : ""} encontrado{processedProducts.total !== 1 ? "s" : ""}
+                    {selectedCategory && processedProducts.primary.length > 0 && (
+                      <span className="ml-2 text-primary font-medium">
+                        ({processedProducts.primary.length} nesta categoria)
+                      </span>
+                    )}
                   </p>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
-                  {processedProducts.map((product, index) => {
-                    const category = categories?.find(c => c.id === product.categoryId);
-                    const isFromSelectedCategory = selectedCategory && product.categoryId === selectedCategory;
-                    
-                    return (
-                      <motion.div
-                        key={product.id}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: Math.min(index * 0.05, 0.3) }}
-                      >
-                        <ProductCard
-                          id={product.id}
-                          name={product.name}
-                          slug={product.slug}
-                          price={product.price}
-                          originalPrice={product.originalPrice}
-                          imageUrl={product.imageUrl}
-                          bonus={product.bonus}
-                          shortDescription={product.shortDescription}
-                          categoryName={category?.name}
-                          isFeatured={product.isFeatured}
-                        />
-                      </motion.div>
-                    );
-                  })}
-                </div>
 
-                {/* Separator for suggestions if there are products from other categories */}
-                {selectedCategory && processedProducts.some((p: any) => p.categoryId !== selectedCategory) && (
-                  <div className="my-8 sm:my-12">
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className="flex-1 h-px bg-border" />
-                      <span className="text-xs sm:text-sm text-muted-foreground font-medium">Sugestões de Outros Produtos</span>
-                      <div className="flex-1 h-px bg-border" />
+                {/* Primary products — from selected category */}
+                {processedProducts.primary.length > 0 && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
+                    {processedProducts.primary.map((product, index) => renderProductCard(product, index))}
+                  </div>
+                )}
+
+                {/* Separator + suggestions from other categories */}
+                {selectedCategory && processedProducts.suggestions.length > 0 && (
+                  <>
+                    <div className="my-8 sm:my-12">
+                      <div className="flex items-center gap-3">
+                        <div className="flex-1 h-px bg-border" />
+                        <span className="text-xs sm:text-sm text-muted-foreground font-semibold px-3 py-1 bg-muted rounded-full">
+                          Outros Produtos que Podem Interessar
+                        </span>
+                        <div className="flex-1 h-px bg-border" />
+                      </div>
                     </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 md:gap-6 opacity-90">
+                      {processedProducts.suggestions.map((product, index) => renderProductCard(product, processedProducts.primary.length + index))}
+                    </div>
+                  </>
+                )}
+
+                {/* No category selected — show all products */}
+                {!selectedCategory && processedProducts.primary.length === 0 && processedProducts.suggestions.length === 0 && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
+                    {(products || []).map((product: any, index: number) => renderProductCard(product, index))}
                   </div>
                 )}
               </>

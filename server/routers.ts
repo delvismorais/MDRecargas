@@ -681,6 +681,7 @@ export const appRouter = router({
           bonus: z.string().optional(),
           isActive: z.number().default(1),
           isFeatured: z.number().default(0),
+          isDynamic: z.number().default(0),
           // Novos campos
           categoryType: z.enum(["digital", "physical"]).default("digital"),
           productSubtype: z.enum(["physical", "digital_game", "digital_other"]).default("digital_game"),
@@ -713,6 +714,7 @@ export const appRouter = router({
             bonus: z.string().optional(),
             isActive: z.number().optional(),
             isFeatured: z.number().optional(),
+            isDynamic: z.number().optional(),
             // Novos campos
             categoryType: z.enum(["digital", "physical"]).optional(),
             productSubtype: z.enum(["physical", "digital_game", "digital_other"]).optional(),
@@ -855,6 +857,57 @@ export const appRouter = router({
           const db = await getDb();
           if (!db) throw new Error("Database not available");
           return db.delete(productVariants).where(eq(productVariants.id, input));
+        }),
+
+      createBatch: protectedProcedure
+        .input(z.object({
+          productId: z.number(),
+          variants: z.array(z.object({
+            name: z.string(),
+            sku: z.string().optional(),
+            price: z.number(),
+            originalPrice: z.number().optional(),
+            description: z.string().optional(),
+            isActive: z.number().default(1),
+            sortOrder: z.number().default(0),
+          })),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { getDb } = await import("./db");
+          const { productVariants } = await import("../drizzle/schema");
+          const db = await getDb();
+          if (!db) throw new Error("Database not available");
+          const rows = input.variants.map((v) => ({ ...v, productId: input.productId }));
+          if (rows.length === 0) return { count: 0 };
+          await db.insert(productVariants).values(rows);
+          return { count: rows.length };
+        }),
+
+      deleteByProduct: protectedProcedure
+        .input(z.number())
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { getDb } = await import("./db");
+          const { productVariants } = await import("../drizzle/schema");
+          const { eq } = await import("drizzle-orm");
+          const db = await getDb();
+          if (!db) throw new Error("Database not available");
+          return db.delete(productVariants).where(eq(productVariants.productId, input));
+        }),
+
+      deleteMany: protectedProcedure
+        .input(z.array(z.number()))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          if (input.length === 0) return { count: 0 };
+          const { getDb } = await import("./db");
+          const { productVariants } = await import("../drizzle/schema");
+          const { inArray } = await import("drizzle-orm");
+          const db = await getDb();
+          if (!db) throw new Error("Database not available");
+          await db.delete(productVariants).where(inArray(productVariants.id, input));
+          return { count: input.length };
         }),
     }),
     

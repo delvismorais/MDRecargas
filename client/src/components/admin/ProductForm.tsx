@@ -36,6 +36,7 @@ export default function ProductForm({ product, categories, onSuccess }: ProductF
     bonus: product?.bonus || "",
     isActive: product?.isActive === 1,
     isFeatured: product?.isFeatured === 1,
+    isDynamic: product?.isDynamic === 1,
     categoryType: product?.categoryType || "digital",
     productSubtype: product?.productSubtype || "digital_game",
     subCategory: product?.subCategory || "",
@@ -183,11 +184,13 @@ export default function ProductForm({ product, categories, onSuccess }: ProductF
         shortDescription: formData.shortDescription || undefined,
         description: formData.description || undefined,
         imageUrl: formData.imageUrl || undefined,
-        price: Math.round(Number(formData.price) * 100),
+        // For dynamic products, price can be 0 (will be derived from variants)
+        price: formData.isDynamic && !formData.price ? 0 : Math.round(Number(formData.price) * 100),
         originalPrice: formData.originalPrice ? Math.round(Number(formData.originalPrice) * 100) : undefined,
         bonus: formData.bonus || undefined,
         isActive: formData.isActive ? 1 : 0,
         isFeatured: formData.isFeatured ? 1 : 0,
+        isDynamic: formData.isDynamic ? 1 : 0,
         categoryType: formData.categoryType as "digital" | "physical",
         productSubtype: formData.productSubtype as "physical" | "digital_game" | "digital_other",
         subCategory: formData.subCategory || undefined,
@@ -474,19 +477,48 @@ export default function ProductForm({ product, categories, onSuccess }: ProductF
         />
       </div>
 
+      {/* Tipo de Produto: Simples vs Dinâmico — Etapa 2 */}
+      <div className="rounded-lg border border-border p-4 space-y-3 bg-muted/30">
+        <div className="flex items-start gap-3">
+          <Checkbox
+            id="isDynamic"
+            checked={formData.isDynamic}
+            onCheckedChange={(checked) =>
+              setFormData({ ...formData, isDynamic: checked as boolean })
+            }
+          />
+          <div>
+            <Label htmlFor="isDynamic" className="font-semibold cursor-pointer">
+              Produto Dinâmico (com Variantes)
+            </Label>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Ative se este produto tem múltiplas opções de preço (ex: 100, 200, 500 Diamantes).
+              O preço será definido pelas variantes abaixo. O campo "Preço" torna-se opcional.
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* Preço */}
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <Label htmlFor="price">Preço (Kz) *</Label>
+          <Label htmlFor="price">
+            Preço (Kz){formData.isDynamic ? " (opcional para produtos dinâmicos)" : " *"}
+          </Label>
           <Input
             id="price"
             type="number"
-            required
+            required={!formData.isDynamic}
             step="0.01"
             value={formData.price}
             onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-            placeholder="0.00"
+            placeholder={formData.isDynamic ? "Deixe em branco (preço vem das variantes)" : "0.00"}
           />
+          {formData.isDynamic && (
+            <p className="text-xs text-muted-foreground mt-1">
+              Para produtos dinâmicos, o preço exibido será o menor preço das variantes.
+            </p>
+          )}
         </div>
         <div>
           <Label htmlFor="originalPrice">Preço Original (Kz)</Label>

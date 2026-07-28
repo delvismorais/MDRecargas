@@ -3,10 +3,21 @@ import { ShoppingCart, Star, TrendingUp, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatPrice } from "@/const";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { trpc } from "@/lib/trpc";
-import VariantSelector, { ProductVariant } from "@/components/VariantSelector";
+
+export interface ProductVariant {
+  id: number;
+  productId: number;
+  name: string;
+  sku?: string | null;
+  price: number;
+  originalPrice?: number | null;
+  description?: string | null;
+  isActive: number;
+  sortOrder: number;
+}
 
 interface ProductCardProps {
   id: number;
@@ -39,9 +50,8 @@ export default function ProductCard({
   variants: propVariants,
 }: ProductCardProps) {
   const [isLoaded, setIsLoaded] = useState(false);
-  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
 
-  // Fetch variants only if not passed as props
+  // Fetch variants only if not passed as props — used to determine "A partir de" price
   const { data: fetchedVariants } = trpc.products.getVariants.useQuery(id, {
     enabled: propVariants === undefined,
     staleTime: 5 * 60 * 1000,
@@ -51,24 +61,21 @@ export default function ProductCard({
   const activeVariants = variants.filter((v) => v.isActive === 1);
   const hasVariants = activeVariants.length > 0;
 
-  // Auto-select first variant when variants load
-  useEffect(() => {
-    if (hasVariants && !selectedVariant) {
-      setSelectedVariant(activeVariants[0]);
-    }
-  }, [hasVariants, activeVariants.length]);
+  // Effective price for display: lowest variant price or product price
+  const displayPrice = hasVariants
+    ? Math.min(...activeVariants.map((v) => v.price))
+    : price;
 
-  // Effective price/originalPrice: use selected variant if available
-  const effectivePrice = selectedVariant ? selectedVariant.price : price;
-  const effectiveOriginalPrice = selectedVariant
-    ? selectedVariant.originalPrice
+  const displayOriginalPrice = hasVariants
+    ? (() => {
+        const minVariant = activeVariants.reduce((min, v) => v.price < min.price ? v : min, activeVariants[0]);
+        return minVariant?.originalPrice ?? null;
+      })()
     : originalPrice;
 
   const discount =
-    effectiveOriginalPrice && effectiveOriginalPrice > effectivePrice
-      ? Math.round(
-          ((effectiveOriginalPrice - effectivePrice) / effectiveOriginalPrice) * 100
-        )
+    displayOriginalPrice && displayOriginalPrice > displayPrice
+      ? Math.round(((displayOriginalPrice - displayPrice) / displayOriginalPrice) * 100)
       : 0;
 
   return (
@@ -76,7 +83,7 @@ export default function ProductCard({
       <motion.div
         whileHover={{ y: -6 }}
         transition={{ type: "spring", stiffness: 300, damping: 22 }}
-        className="group bg-card rounded-xl border border-border/50 overflow-hidden hover:shadow-2xl hover:shadow-primary/10 transition-shadow duration-500 h-full flex flex-col"
+        className="group bg-card rounded-xl border border-border/50 overflow-hidden hover:shadow-2xl hover:shadow-primary/10 transition-shadow duration-500 h-full flex flex-col cursor-pointer"
       >
         {/* Image container */}
         <div className="relative aspect-[4/3] overflow-hidden bg-muted">
@@ -176,47 +183,36 @@ export default function ProductCard({
             </Badge>
           )}
 
-          {/* Variant selector (compact mode) */}
-          {hasVariants && (
-            <div
-              className="mb-2"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-              }}
-            >
-              <VariantSelector
-                variants={activeVariants}
-                selectedVariantId={selectedVariant?.id ?? null}
-                onSelect={setSelectedVariant}
-                compact
-              />
-            </div>
-          )}
-
+          {/* Short description — only shown when no variants */}
           {!hasVariants && shortDescription && (
             <p className="text-xs text-muted-foreground line-clamp-2 mb-3 flex-1">
               {shortDescription}
             </p>
           )}
 
+          {/* Spacer to push price to bottom when no description */}
+          {(hasVariants || !shortDescription) && <div className="flex-1" />}
+
           <div className="mt-auto flex items-center justify-between">
             <div className="flex flex-col">
-              {effectiveOriginalPrice && effectiveOriginalPrice > effectivePrice && (
+              {displayOriginalPrice && displayOriginalPrice > displayPrice && (
                 <span className="text-[10px] text-muted-foreground line-through decoration-destructive/50">
-                  {formatPrice(effectiveOriginalPrice)}
+                  {formatPrice(displayOriginalPrice)}
                 </span>
               )}
               <AnimatePresence mode="wait">
                 <motion.span
-                  key={effectivePrice}
+                  key={displayPrice}
                   initial={{ opacity: 0, y: -6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 6 }}
                   transition={{ duration: 0.18 }}
                   className="text-lg font-bold text-primary tracking-tight"
                 >
-                  {formatPrice(effectivePrice)}
+                  {hasVariants && (
+                    <span className="text-xs font-normal text-muted-foreground mr-1">A partir de</span>
+                  )}
+                  {formatPrice(displayPrice)}
                 </motion.span>
               </AnimatePresence>
             </div>
