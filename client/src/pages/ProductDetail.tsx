@@ -14,6 +14,7 @@ import { ArrowLeft, ShoppingCart, Star, Check, Truck, Package, Shield, RotateCcw
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import VariantSelector, { ProductVariant } from "@/components/VariantSelector";
+import VariantSelectorGGMAX from "@/components/VariantSelectorGGMAX";
 
 export default function ProductDetail() {
   const { slug } = useParams();
@@ -414,10 +415,21 @@ export default function ProductDetail() {
                     <Layers className="h-4 w-4 text-primary" />
                     <label className="text-sm font-semibold text-foreground">Escolha uma opção:</label>
                   </div>
-                  <VariantSelector
-                    variants={activeVariants}
-                    selectedVariantId={selectedVariant?.id ?? null}
-                    onSelect={setSelectedVariant}
+                  <VariantSelectorGGMAX
+                    variants={activeVariants.map((v: any) => ({
+                      id: v.id,
+                      name: v.name,
+                      sku: v.sku,
+                      price: v.price,
+                      originalPrice: v.originalPrice,
+                      description: v.description,
+                    }))}
+                    selectedVariantId={selectedVariant?.id ?? undefined}
+                    onSelectVariant={(variant) => {
+                      const fullVariant = activeVariants.find((v: any) => v.id === variant.id);
+                      setSelectedVariant(fullVariant);
+                    }}
+                    productName={product.name}
                   />
                   {selectedVariant?.description && (
                     <p className="mt-2 text-xs text-muted-foreground">{selectedVariant.description}</p>
