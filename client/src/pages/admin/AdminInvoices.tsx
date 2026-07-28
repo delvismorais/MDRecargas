@@ -15,6 +15,43 @@ import autoTable from "jspdf-autotable";
 import { getItemIdLabel, getItemIdValue } from "@/lib/invoiceHelpers";
 
 /**
+ * Normaliza texto para ser compatível com a fonte Helvetica do jsPDF.
+ * Remove acentos e caracteres especiais que causam corrompimento no PDF.
+ */
+function safeText(text: string | null | undefined): string {
+  if (!text) return "";
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "") // Remove diacríticos
+    .replace(/[\u2014\u2013]/g, "-") // Em dash / en dash -> hífen
+    .replace(/[\u2018\u2019]/g, "'") // Aspas curvas simples
+    .replace(/[\u201C\u201D]/g, '"') // Aspas curvas duplas
+    .replace(/[^\x00-\x7F]/g, "?"); // Qualquer outro char não-ASCII
+}
+
+/**
+ * Separa o productName em produto base e variante.
+ * Ex: "JOGOS PS4/PS5 \u2014 Battlefield 6" -> { base: "JOGOS PS4/PS5", variant: "Battlefield 6" }
+ */
+function splitProductName(productName: string): { base: string; variant: string | null } {
+  const dashIdx = productName.indexOf(" \u2014 ");
+  if (dashIdx !== -1) {
+    return {
+      base: productName.substring(0, dashIdx).trim(),
+      variant: productName.substring(dashIdx + 3).trim(),
+    };
+  }
+  const hyphenIdx = productName.indexOf(" - ");
+  if (hyphenIdx !== -1) {
+    return {
+      base: productName.substring(0, hyphenIdx).trim(),
+      variant: productName.substring(hyphenIdx + 3).trim(),
+    };
+  }
+  return { base: productName, variant: null };
+}
+
+/**
  * Função auxiliar para converter imagem para JPEG com qualidade reduzida
  * Reduz significativamente o tamanho do arquivo PDF
  */
@@ -205,28 +242,28 @@ export default function AdminInvoices() {
 
       doc.setFontSize(10);
       doc.setTextColor(107, 114, 128);
-      doc.text(company.name, 50, 15);
-      doc.text(`NIF: ${company.nif}`, 50, 20);
-      doc.text(company.email, 50, 25);
-      doc.text(company.phone, 50, 30);
-      doc.text(company.address, 50, 35);
+      doc.text(safeText(company.name), 50, 15);
+      doc.text(`NIF: ${safeText(company.nif)}`, 50, 20);
+      doc.text(safeText(company.email), 50, 25);
+      doc.text(safeText(company.phone), 50, 30);
+      doc.text(safeText(company.address), 50, 35);
       doc.text("Site: https://recargas.morasio.shop", 50, 40);
 
       doc.setFontSize(20);
       doc.setTextColor(31, 41, 55);
       doc.text("FATURA", 150, 25);
       doc.setFontSize(10);
-      doc.text(`Nº ${order.orderNumber}`, 150, 32);
+      doc.text(`N ${order.orderNumber}`, 150, 32);
 
       doc.setFontSize(10);
       doc.setFont("helvetica", "bold");
       doc.text("DADOS DO CLIENTE", 20, 65);
       doc.setFont("helvetica", "normal");
-      doc.text(`Nome: ${order.customerName}`, 20, 72);
-      doc.text(`Telefone: ${order.customerPhone}`, 20, 77);
+      doc.text(`Nome: ${safeText(order.customerName)}`, 20, 72);
+      doc.text(`Telefone: ${safeText(order.customerPhone)}`, 20, 77);
 
       if (order.customerEmail) {
-        doc.text(`Email: ${order.customerEmail}`, 20, 82);
+        doc.text(`Email: ${safeText(order.customerEmail)}`, 20, 82);
       }
 
       doc.setFont("helvetica", "bold");
@@ -235,28 +272,42 @@ export default function AdminInvoices() {
       doc.text(`Data: ${new Date(order.createdAt).toLocaleDateString("pt-AO")}`, 130, 72);
 
       const estadoTraduzido = STATUS_MAP[orderStatus] || orderStatus;
-      doc.text(`Estado: ${estadoTraduzido.toUpperCase()}`, 130, 77);
+      doc.text(`Estado: ${safeText(estadoTraduzido).toUpperCase()}`, 130, 77);
 
-      // Campo de identificação dinâmico por tipo de produto
+      // Tabela de itens - separar produto base de variante para exibicao limpa
       const firstItem = order.items[0] as any;
       const idLabel = getItemIdLabel(firstItem?.productSubtype, firstItem?.categoryType);
 
-      const tableData = order.items.map((item: any) => [
-        "",
-        `${item.productName}\n${item.gameName}`,
-        getItemIdValue(item),
-        item.quantity,
-        formatPrice(item.productPrice),
-        formatPrice(item.productPrice * item.quantity)
-      ]);
+      const tableData = order.items.map((item: any) => {
+        const { base, variant } = splitProductName(item.productName || "");
+        const productCell = variant
+          ? `${safeText(base)}\n  > ${safeText(variant)}`
+          : safeText(base);
+        return [
+          "",
+          productCell,
+          safeText(getItemIdValue(item)),
+          item.quantity,
+          formatPrice(item.productPrice),
+          formatPrice(item.productPrice * item.quantity)
+        ];
+      });
 
       autoTable(doc, {
         startY: 95,
-        head: [["", "Produto", idLabel, "Qtd", "Preço Unit.", "Total"]],
+        head: [["", "Produto / Variedade", safeText(idLabel), "Qtd", "Preco Unit.", "Total"]],
         body: tableData,
-        headStyles: { fillColor: primaryColor, textColor: [255, 255, 255] },
-        columnStyles: { 0: { cellWidth: 20 } },
-        bodyStyles: { minCellHeight: 22, valign: "middle" }
+        headStyles: { fillColor: primaryColor, textColor: [255, 255, 255], fontSize: 9 },
+        columnStyles: {
+          0: { cellWidth: 18 },
+          1: { cellWidth: 70 },
+          2: { cellWidth: 35 },
+          3: { cellWidth: 12, halign: "center" },
+          4: { cellWidth: 28, halign: "right" },
+          5: { cellWidth: 28, halign: "right" },
+        },
+        bodyStyles: { minCellHeight: 22, valign: "middle", fontSize: 9, overflow: "linebreak" },
+        styles: { font: "helvetica", cellPadding: 3 },
       });
 
       const table = (doc as any).lastAutoTable;
