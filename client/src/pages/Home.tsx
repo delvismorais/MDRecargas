@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { trpc } from "@/lib/trpc";
 import { formatPrice, APP_TITLE } from "@/const";
 import { Link } from "wouter";
-import { ArrowRight, Zap, Shield, Clock, Headphones, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, Zap, Shield, Clock, Headphones, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import AnnouncementPopup from "@/components/AnnouncementPopup";
 import BannerCarousel from "@/components/BannerCarousel";
@@ -47,57 +47,81 @@ export default function Home() {
       <Header />
       
       <main className="flex-1">
-        {/* Hero Section - SEMPRE VISÍVEL */}
-        <section className="relative text-white py-16 md:py-24 overflow-hidden hero-cyberpunk">
-          {/* Cyberpunk grid lines */}
-          <div className="absolute inset-0 pointer-events-none hero-grid" />
-          {/* Animated neon glow orbs */}
-          <div className="absolute pointer-events-none hero-orb hero-orb-1" />
-          <div className="absolute pointer-events-none hero-orb hero-orb-2" />
-          <div className="absolute pointer-events-none hero-orb hero-orb-3" />
-          {/* Neon scan line */}
-          <div className="absolute left-0 right-0 h-px pointer-events-none hero-scanline" />
-          <div className="container relative">
+        {/* Hero Section - Gaming Style */}
+        <section className="relative text-white py-0 md:py-0 overflow-hidden min-h-[500px] md:min-h-[600px] flex items-center bg-slate-900">
+          {/* Background Overlay Gradients */}
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-900 to-transparent z-10" />
+          <div className="absolute inset-0 bg-gradient-to-t from-red-600/30 via-transparent to-blue-600/20 z-10" />
+          
+          {/* Hero Content */}
+          <div className="container relative z-20">
             <motion.div
-              className="max-w-3xl"
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              className="max-w-2xl"
+              initial={{ opacity: 0, x: -30 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
             >
-              <Badge className="mb-4 bg-accent text-accent-foreground">
-                <Zap className="h-3 w-3 mr-1" />
-                Promoção Relâmpago
-              </Badge>
-              <h1 className="text-4xl md:text-6xl font-bold mb-6 leading-tight">
-                Recarga de Jogos Rápida e Segura
+              <h1 className="text-5xl md:text-7xl font-black mb-6 leading-tight tracking-tight text-white">
+                WELCOME<br />HOME
               </h1>
-              <p className="text-xl md:text-2xl mb-8 text-primary-foreground/90">
-                Free Fire, Delta Force, Black Clover e muito mais. Entrega instantânea!
+              <p className="text-lg md:text-xl mb-8 text-red-400 font-bold uppercase tracking-wide leading-relaxed">
+                Recarga de Jogos com Melhor Preço<br />
+                Entrega Instantânea e Segura<br />
+                Suporte 24/7 Disponível<br />
+                Jogue Agora, Pague Depois
               </p>
-              <div className="flex flex-wrap gap-4 mb-6">
+              <div className="flex flex-wrap gap-4 mb-8">
                 <Link href="/produtos">
-                  <Button size="lg" variant="secondary" className="gap-2">
-                    Fazer Recarga Agora
-                    <ArrowRight className="h-5 w-5" />
+                  <Button size="lg" className="bg-black hover:bg-slate-800 text-white font-bold gap-2 rounded-lg border border-red-600">
+                    <Download className="h-5 w-5" />
+                    Começar Agora
                   </Button>
                 </Link>
                 <Link href="/blog">
-                  <Button size="lg" variant="outline" className="bg-transparent border-primary-foreground text-primary-foreground hover:bg-primary-foreground/10">
-                    Acessar Blog ou Dicas de Jogo
+                  <Button size="lg" className="bg-transparent hover:bg-slate-800 text-white font-bold gap-2 rounded-lg border border-red-600">
+                    Saiba Mais
                   </Button>
                 </Link>
-              </div>
-              
-              {/* Sales Counter */}
-              <div className="mb-6">
-                <SalesCounter className="text-primary-foreground" />
               </div>
             </motion.div>
           </div>
         </section>
 
+        {/* Platform Section */}
+        <section className="py-12 md:py-16 bg-slate-950 border-t border-slate-800">
+          <div className="container">
+            <motion.div
+              className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6"
+              initial="hidden"
+              whileInView="show"
+              viewport={{ once: true }}
+              variants={{ hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.1 } } }}
+            >
+              {[
+                { label: "PC", icon: "🖥️", link: "/produtos" },
+                { label: "MOBILE", icon: "📱", link: "/produtos" },
+                { label: "XBOX", icon: "🎮", link: "/produtos" },
+                { label: "PS4", icon: "🎮", link: "/produtos" },
+              ].map(({ label, icon, link }) => (
+                <motion.div
+                  key={label}
+                  variants={{ hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0, transition: { duration: 0.35 } } }}
+                >
+                  <Link href={link}>
+                    <div className="flex flex-col items-center justify-center p-6 rounded-lg bg-slate-900 border border-slate-800 hover:border-red-600 transition-all duration-300 cursor-pointer group">
+                      <span className="text-4xl mb-3">{icon}</span>
+                      <p className="text-sm font-bold text-slate-300 mb-2">{label}</p>
+                      <p className="text-red-500 font-bold text-xs hover:text-red-400 transition">VIEW GAMES</p>
+                    </div>
+                  </Link>
+                </motion.div>
+              ))}
+            </motion.div>
+          </div>
+        </section>
+
         {/* Features */}
-        <section className="py-8 bg-muted/30 border-y border-border">
+        <section className="py-8 bg-slate-900 border-y border-slate-800">
           <div className="container">
             <motion.div
               className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4"
@@ -115,14 +139,14 @@ export default function Home() {
                 <motion.div
                   key={label}
                   variants={{ hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0, transition: { duration: 0.35 } } }}
-                  className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 justify-center p-3 rounded-xl bg-card border border-border/50 hover:border-primary/30 hover:shadow-md transition-all duration-300 group"
+                  className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 justify-center p-3 rounded-xl bg-slate-800 border border-slate-700 hover:border-red-600 hover:shadow-md transition-all duration-300 group"
                 >
-                  <div className="p-2 rounded-lg bg-primary/10 group-hover:bg-primary/20 transition-colors">
-                    <Icon className="h-5 w-5 text-primary" />
+                  <div className="p-2 rounded-lg bg-red-600/20 group-hover:bg-red-600/30 transition-colors">
+                    <Icon className="h-5 w-5 text-red-500" />
                   </div>
                   <div className="text-center sm:text-left">
-                    <p className="text-xs sm:text-sm font-semibold">{label}</p>
-                    <p className="text-[10px] text-muted-foreground hidden sm:block">{desc}</p>
+                    <p className="text-xs sm:text-sm font-semibold text-slate-200">{label}</p>
+                    <p className="text-[10px] text-slate-400 hidden sm:block">{desc}</p>
                   </div>
                 </motion.div>
               ))}
