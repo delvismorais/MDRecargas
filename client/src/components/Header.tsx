@@ -1,6 +1,6 @@
 import { APP_LOGO, APP_TITLE, CONTACT_PHONE } from "@/const";
 import { Button } from "@/components/ui/button";
-import { Menu, Phone, ShoppingCart, User, LogOut, ChevronDown, Moon, Sun, X } from "lucide-react";
+import { Menu, Phone, ShoppingCart, User, LogOut, ChevronDown, Moon, Sun, X, Download } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { Link, useLocation } from "wouter";
 import { useState } from "react";
@@ -70,7 +70,7 @@ export default function Header() {
 
       {/* Main Header */}
       <header className="sticky top-0 z-50 w-full bg-slate-900 border-b border-red-600/30 shadow-lg">
-        <div className="flex h-16 items-center justify-between gap-4">
+        <div className="container mx-auto px-4 flex h-16 items-center justify-between gap-4">
           {/* Logo - GAME */}
           <Link href="/" className="flex items-center gap-2 flex-shrink-0">
             <span className="font-black text-xl tracking-wider text-red-500">
@@ -199,8 +199,7 @@ export default function Header() {
             </motion.div>
           )}
         </AnimatePresence>
-      </div>
-    </header>
+      </header>
     </>
   );
 }
