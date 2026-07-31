@@ -47,11 +47,24 @@ export default function Home() {
       <Header />
       
       <main className="flex-1">
-        {/* Hero Section - Gaming Style */}
-        <section className="relative text-white py-0 md:py-0 overflow-hidden min-h-[500px] md:min-h-[600px] flex items-center bg-slate-900">
+        {/* Hero Section - Gaming Style with Background Image */}
+        <section className="relative text-white py-0 md:py-0 overflow-hidden min-h-[500px] md:min-h-[700px] flex items-center bg-slate-900">
+          {/* Background Image */}
+          <div className="absolute inset-0 z-0">
+            <div 
+              className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+              style={{
+                backgroundImage: sortedProducts?.[0]?.imageUrl 
+                  ? `url('${sortedProducts[0].imageUrl}')`
+                  : 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
+                filter: 'brightness(0.4) saturate(1.2)',
+              }}
+            />
+          </div>
+          
           {/* Background Overlay Gradients */}
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-900 to-transparent z-10" />
-          <div className="absolute inset-0 bg-gradient-to-t from-red-600/30 via-transparent to-blue-600/20 z-10" />
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-900/80 to-transparent z-10" />
+          <div className="absolute inset-0 bg-gradient-to-t from-red-600/40 via-transparent to-blue-600/20 z-10" />
           
           {/* Hero Content */}
           <div className="container relative z-20">
@@ -64,9 +77,9 @@ export default function Home() {
               <h1 className="text-5xl md:text-7xl font-black mb-6 leading-tight tracking-tight text-white">
                 WELCOME<br />HOME
               </h1>
-              <p className="text-lg md:text-xl mb-8 text-red-400 font-bold uppercase tracking-wide leading-relaxed">
-                Recarga de Jogos com Melhor Preço<br />
-                Entrega Instantânea e Segura<br />
+              <p className="text-lg md:text-xl mb-8 text-red-400 font-bold uppercase tracking-wide leading-relaxed max-w-xl">
+                Recarga de Jogos com Melhor Preço em Angola<br />
+                Entrega Instantânea e 100% Segura<br />
                 Suporte 24/7 Disponível<br />
                 Jogue Agora, Pague Depois
               </p>
@@ -220,20 +233,33 @@ export default function Home() {
           </section>
         )}
 
+        {/* ALL GAMES Separator */}
+        <section className="py-8 bg-slate-950 border-t border-slate-800">
+          <div className="container">
+            <div className="flex items-center justify-center gap-4">
+              <div className="flex-1 h-px bg-gradient-to-r from-transparent to-red-600" />
+              <h2 className="text-2xl font-black text-red-500 uppercase tracking-wider whitespace-nowrap">
+                ALL GAMES
+              </h2>
+              <div className="flex-1 h-px bg-gradient-to-l from-transparent to-red-600" />
+            </div>
+          </div>
+        </section>
+
         {/* Featured Products */}
-        <section className="py-12 bg-muted/30">
+        <section className="py-12 bg-slate-950">
           <div className="container">
             <div className="flex items-center justify-between mb-8">
               <div>
-                <h2 className="text-3xl font-bold text-foreground mb-2">
+                <h2 className="text-3xl font-bold text-white mb-2">
                   Produtos em Destaque
                 </h2>
-                <p className="text-muted-foreground">
+                <p className="text-slate-400">
                   Os mais vendidos e amados pelos nossos clientes
                 </p>
               </div>
               <Link href="/produtos">
-                <Button variant="outline" className="hidden md:flex border-primary text-primary hover:bg-primary hover:text-primary-foreground">
+                <Button className="hidden md:flex bg-red-600 hover:bg-red-700 text-white font-bold">
                   Ver Todos
                 </Button>
               </Link>
@@ -299,36 +325,73 @@ export default function Home() {
           </div>
         </section>
 
+
+        {/* Giveaways Section */}
+        <section className="py-12 md:py-16 bg-slate-950 border-t border-slate-800">
+          <div className="container">
+            <motion.div
+              className="grid grid-cols-1 md:grid-cols-2 gap-6"
+              initial="hidden"
+              whileInView="show"
+              viewport={{ once: true }}
+              variants={{ hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.15 } } }}
+            >
+              {[
+                {
+                  title: "FREE GIVEAWAY",
+                  description: "Get a free game every thursday. Download on your mobile and console. Available on Android, iOS and iPad in the EU",
+                  image: sortedProducts?.[1]?.imageUrl || "https://images.unsplash.com/photo-1538481143235-c8f91f5b8c30?w=600&h=400&fit=crop",
+                },
+                {
+                  title: "FREE GIVEAWAY",
+                  description: "Get a free game every thursday. Download on your mobile and console. Available on Android, iOS and iPad in the EU",
+                  image: sortedProducts?.[2]?.imageUrl || "https://images.unsplash.com/photo-1538481143235-c8f91f5b8c30?w=600&h=400&fit=crop",
+                },
+              ].map((giveaway, idx) => (
+                <motion.div
+                  key={idx}
+                  variants={{ hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0, transition: { duration: 0.5 } } }}
+                  className="group relative aspect-video rounded-lg overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300"
+                >
+                  <div 
+                    className="absolute inset-0 bg-cover bg-center"
+                    style={{
+                      backgroundImage: `url('${giveaway.image}')`,
+                      filter: 'brightness(0.5) saturate(1.3)',
+                    }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-r from-slate-900/90 via-slate-900/70 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-red-600/30 via-transparent to-blue-600/20" />
+                  <div className="absolute inset-0 flex flex-col justify-center p-6 md:p-8 z-10">
+                    <h3 className="text-2xl md:text-3xl font-black text-white mb-3 uppercase tracking-wider">
+                      {giveaway.title}
+                    </h3>
+                    <p className="text-sm md:text-base text-slate-200 leading-relaxed max-w-md">
+                      {giveaway.description}
+                    </p>
+                  </div>
+                </motion.div>
+              ))}
+            </motion.div>
+          </div>
+        </section>
+
         {/* CTA Section */}
-        <section className="py-20 bg-primary text-primary-foreground relative overflow-hidden">
-          {/* Background Image with Blur */}
-          {ctaBannerImage?.imageUrl && (
-            <div className="absolute inset-0 opacity-20">
-              <img
-                src={ctaBannerImage.imageUrl}
-                alt="Banner Background"
-                className="w-full h-full object-cover blur-md"
-              />
-            </div>
-          )}
+        <section className="py-20 bg-gradient-to-r from-slate-900 to-slate-800 text-white relative overflow-hidden border-t border-slate-700">
+          <div className="absolute inset-0 bg-gradient-to-r from-red-600/20 via-transparent to-blue-600/20 z-0" />
           
-          {/* Fallback gradient pattern */}
-          {!ctaBannerImage?.imageUrl && (
-            <div className="absolute inset-0 hero-grid opacity-20" />
-          )}
-          
-          <div className="container text-center relative">
-            <Badge className="mb-4 bg-accent text-accent-foreground text-lg px-4 py-1">
+          <div className="container text-center relative z-10">
+            <Badge className="mb-4 bg-red-600 text-white text-lg px-4 py-1">
               Pronto para começar?
             </Badge>
-            <h2 className="text-4xl md:text-5xl font-bold mb-4">
+            <h2 className="text-4xl md:text-5xl font-black mb-4 uppercase tracking-wider">
               Faça sua Recarga Agora
             </h2>
-            <p className="text-xl text-primary-foreground/90 mb-8 max-w-2xl mx-auto">
+            <p className="text-xl text-slate-200 mb-8 max-w-2xl mx-auto">
               Escolha seu jogo favorito e receba seus diamantes ou moedas instantaneamente!
             </p>
             <Link href="/produtos">
-              <Button size="lg" variant="secondary" className="gap-2">
+              <Button size="lg" className="bg-red-600 hover:bg-red-700 text-white font-bold gap-2">
                 Ver Todos os Produtos
                 <ArrowRight className="h-5 w-5" />
               </Button>
