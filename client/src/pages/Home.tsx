@@ -75,19 +75,19 @@ export default function Home() {
               transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
             >
               <h1 className="text-5xl md:text-7xl font-black mb-6 leading-tight tracking-tight text-white">
-                WELCOME<br />HOME
+                MD<br />RECARGAS
               </h1>
               <p className="text-lg md:text-xl mb-8 text-red-400 font-bold uppercase tracking-wide leading-relaxed max-w-xl">
                 Recarga de Jogos com Melhor Preço em Angola<br />
                 Entrega Instantânea e 100% Segura<br />
                 Suporte 24/7 Disponível<br />
-                Jogue Agora, Pague Depois
+                Compre e Jogue
               </p>
               <div className="flex flex-wrap gap-4 mb-8">
                 <Link href="/produtos">
-                  <Button size="lg" className="bg-black hover:bg-slate-800 text-white font-bold gap-2 rounded-lg border border-red-600">
-                    <Download className="h-5 w-5" />
-                    Começar Agora
+                  <Button size="lg" className="bg-red-600 hover:bg-red-700 text-white font-bold gap-2 rounded-lg">
+                    <ShoppingCart className="h-5 w-5" />
+                    Comprar Agora
                   </Button>
                 </Link>
                 <Link href="/blog">
@@ -114,7 +114,7 @@ export default function Home() {
                 { label: "PC", icon: "🖥️", link: "/produtos" },
                 { label: "MOBILE", icon: "📱", link: "/produtos" },
                 { label: "XBOX", icon: "🎮", link: "/produtos" },
-                { label: "PS4", icon: "🎮", link: "/produtos" },
+                { label: "PLAYSTATION", icon: "🎮", link: "/produtos" },
               ].map(({ label, icon, link }) => (
                 <motion.div
                   key={label}
@@ -124,7 +124,7 @@ export default function Home() {
                     <div className="flex flex-col items-center justify-center p-6 rounded-lg bg-slate-900 border border-slate-800 hover:border-red-600 transition-all duration-300 cursor-pointer group">
                       <span className="text-4xl mb-3">{icon}</span>
                       <p className="text-sm font-bold text-slate-300 mb-2">{label}</p>
-                      <p className="text-red-500 font-bold text-xs hover:text-red-400 transition">VIEW GAMES</p>
+                      <p className="text-red-500 font-bold text-xs hover:text-red-400 transition">VER JOGOS</p>
                     </div>
                   </Link>
                 </motion.div>
@@ -239,7 +239,7 @@ export default function Home() {
             <div className="flex items-center justify-center gap-4">
               <div className="flex-1 h-px bg-gradient-to-r from-transparent to-red-600" />
               <h2 className="text-2xl font-black text-red-500 uppercase tracking-wider whitespace-nowrap">
-                ALL GAMES
+                TODOS OS JOGOS
               </h2>
               <div className="flex-1 h-px bg-gradient-to-l from-transparent to-red-600" />
             </div>
@@ -252,10 +252,10 @@ export default function Home() {
             <div className="flex items-center justify-between mb-8">
               <div>
                 <h2 className="text-3xl font-bold text-white mb-2">
-                  Produtos em Destaque
+                  Recargas em Destaque
                 </h2>
                 <p className="text-slate-400">
-                  Os mais vendidos e amados pelos nossos clientes
+                  As mais vendidas e amadas pelos nossos clientes
                 </p>
               </div>
               <Link href="/produtos">
@@ -326,53 +326,54 @@ export default function Home() {
         </section>
 
 
-        {/* Giveaways Section */}
+        {/* Promotional Banner Section */}
         <section className="py-12 md:py-16 bg-slate-950 border-t border-slate-800">
           <div className="container">
-            <motion.div
-              className="grid grid-cols-1 md:grid-cols-2 gap-6"
-              initial="hidden"
-              whileInView="show"
-              viewport={{ once: true }}
-              variants={{ hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.15 } } }}
-            >
-              {[
-                {
-                  title: "FREE GIVEAWAY",
-                  description: "Get a free game every thursday. Download on your mobile and console. Available on Android, iOS and iPad in the EU",
-                  image: sortedProducts?.[1]?.imageUrl || "https://images.unsplash.com/photo-1538481143235-c8f91f5b8c30?w=600&h=400&fit=crop",
-                },
-                {
-                  title: "FREE GIVEAWAY",
-                  description: "Get a free game every thursday. Download on your mobile and console. Available on Android, iOS and iPad in the EU",
-                  image: sortedProducts?.[2]?.imageUrl || "https://images.unsplash.com/photo-1538481143235-c8f91f5b8c30?w=600&h=400&fit=crop",
-                },
-              ].map((giveaway, idx) => (
-                <motion.div
-                  key={idx}
-                  variants={{ hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0, transition: { duration: 0.5 } } }}
-                  className="group relative aspect-video rounded-lg overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300"
-                >
-                  <div 
-                    className="absolute inset-0 bg-cover bg-center"
-                    style={{
-                      backgroundImage: `url('${giveaway.image}')`,
-                      filter: 'brightness(0.5) saturate(1.3)',
-                    }}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-r from-slate-900/90 via-slate-900/70 to-transparent" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-red-600/30 via-transparent to-blue-600/20" />
-                  <div className="absolute inset-0 flex flex-col justify-center p-6 md:p-8 z-10">
-                    <h3 className="text-2xl md:text-3xl font-black text-white mb-3 uppercase tracking-wider">
-                      {giveaway.title}
-                    </h3>
-                    <p className="text-sm md:text-base text-slate-200 leading-relaxed max-w-md">
-                      {giveaway.description}
-                    </p>
-                  </div>
-                </motion.div>
-              ))}
-            </motion.div>
+            <h2 className="text-2xl md:text-3xl font-black text-white mb-8 text-center">
+              PROMOÇÕES E OFERTAS
+            </h2>
+            {sortedProducts && sortedProducts.length > 0 && (
+              <motion.div
+                className="grid grid-cols-1 md:grid-cols-2 gap-6"
+                initial="hidden"
+                whileInView="show"
+                viewport={{ once: true }}
+                variants={{ hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.15 } } }}
+              >
+                {sortedProducts.slice(0, 2).map((product, idx) => (
+                  <motion.div
+                    key={idx}
+                    variants={{ hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0, transition: { duration: 0.5 } } }}
+                    className="group relative aspect-video rounded-lg overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300"
+                  >
+                    <Link href={`/produto/${product.slug}`}>
+                      <div 
+                        className="absolute inset-0 bg-cover bg-center"
+                        style={{
+                          backgroundImage: `url('${product.imageUrl}')`,
+                          filter: 'brightness(0.5) saturate(1.3)',
+                        }}
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-r from-slate-900/90 via-slate-900/70 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-red-600/30 via-transparent to-blue-600/20" />
+                      <div className="absolute inset-0 flex flex-col justify-center p-6 md:p-8 z-10">
+                        <h3 className="text-2xl md:text-3xl font-black text-white mb-3 uppercase tracking-wider">
+                          {product.name}
+                        </h3>
+                        <p className="text-sm md:text-base text-slate-200 leading-relaxed max-w-md">
+                          {product.shortDescription || 'Recarga rápida e segura'}
+                        </p>
+                        <div className="mt-4">
+                          <span className="inline-block bg-red-600 text-white px-4 py-2 rounded font-bold text-sm">
+                            A partir de {formatPrice(product.price)}
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  </motion.div>
+                ))}
+              </motion.div>
+            )}
           </div>
         </section>
 
@@ -392,7 +393,7 @@ export default function Home() {
             </p>
             <Link href="/produtos">
               <Button size="lg" className="bg-red-600 hover:bg-red-700 text-white font-bold gap-2">
-                Ver Todos os Produtos
+                Ver Todas as Recargas
                 <ArrowRight className="h-5 w-5" />
               </Button>
             </Link>

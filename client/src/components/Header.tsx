@@ -18,10 +18,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 const NAV_LINKS = [
-  { href: "/", label: "GAME" },
-  { href: "/produtos", label: "STORE" },
-  { href: "/blog", label: "NEWS" },
-  { href: "/suporte", label: "SUPPORT" },
+  { href: "/", label: "INÍCIO" },
+  { href: "/produtos", label: "LOJA" },
+  { href: "/blog", label: "BLOG" },
+  { href: "/suporte", label: "SUPORTE" },
 ];
 
 export default function Header() {
@@ -62,8 +62,8 @@ export default function Header() {
               <a href="#" className="hover:text-red-500 transition">🎮</a>
             </div>
           </div>
-          <a href="mailto:info@mail.com" className="hover:text-red-500 transition">
-            info@mail.com
+          <a href="mailto:recargas@morasio.shop" className="hover:text-red-500 transition">
+            recargas@morasio.shop
           </a>
         </div>
       </div>
@@ -71,11 +71,13 @@ export default function Header() {
       {/* Main Header */}
       <header className="sticky top-0 z-50 w-full bg-slate-900 border-b border-red-600/30 shadow-lg">
         <div className="container mx-auto px-4 flex h-16 items-center justify-between gap-4">
-          {/* Logo - GAME */}
+          {/* Logo - MD Recargas */}
           <Link href="/" className="flex items-center gap-2 flex-shrink-0">
-            <span className="font-black text-xl tracking-wider text-red-500">
-              GAME
-            </span>
+            <img
+              src={APP_LOGO}
+              alt="MD Recargas"
+              className="h-10 w-auto object-contain"
+            />
           </Link>
 
           {/* Desktop Navigation */}
@@ -119,8 +121,8 @@ export default function Header() {
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem className="text-slate-300 hover:text-red-500">
-                    <Link href="/pedidos">
-                      <span>Meus Pedidos</span>
+                    <Link href="/acompanhar-pedido">
+                      <span>Acompanhar Pedido</span>
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="bg-slate-700" />
@@ -139,20 +141,24 @@ export default function Header() {
                   size="sm"
                   className="text-slate-300 hover:text-red-500 text-xs font-bold"
                 >
-                  LOGIN
+                  ENTRAR
                 </Button>
               </Link>
             )}
 
-            {/* Download Button */}
-            <Link href="/produtos">
+            {/* Shopping Cart Button */}
+            <Link href="/carrinho">
               <Button
                 size="sm"
-                className="bg-red-600 hover:bg-red-700 text-white text-xs font-bold gap-2 rounded-none"
+                className="bg-red-600 hover:bg-red-700 text-white text-xs font-bold gap-2 rounded-none relative"
               >
-                <Download className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">DOWNLOAD NOW</span>
-                <span className="sm:hidden">DOWNLOAD</span>
+                <ShoppingCart className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">CARRINHO</span>
+                {totalItems > 0 && (
+                  <span className="absolute -top-2 -right-2 bg-red-800 text-white text-[10px] font-bold rounded-full h-5 w-5 flex items-center justify-center">
+                    {totalItems > 9 ? '9+' : totalItems}
+                  </span>
+                )}
               </Button>
             </Link>
 
