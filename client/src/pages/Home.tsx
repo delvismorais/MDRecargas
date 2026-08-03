@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { trpc } from "@/lib/trpc";
 import { formatPrice, APP_TITLE } from "@/const";
 import { Link } from "wouter";
-import { ArrowRight, Zap, Shield, Clock, Headphones, ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { ArrowRight, Zap, Shield, Clock, Headphones, ChevronLeft, ChevronRight, Download, ShoppingCart } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import AnnouncementPopup from "@/components/AnnouncementPopup";
 import BannerCarousel from "@/components/BannerCarousel";
@@ -364,9 +364,11 @@ export default function Home() {
                           {product.shortDescription || 'Recarga rápida e segura'}
                         </p>
                         <div className="mt-4">
-                          <span className="inline-block bg-red-600 text-white px-4 py-2 rounded font-bold text-sm">
-                            A partir de {formatPrice(product.price)}
-                          </span>
+                          {product.price && (
+                            <span className="inline-block bg-red-600 text-white px-4 py-2 rounded font-bold text-sm">
+                              A partir de {formatPrice(product.price)}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </Link>
