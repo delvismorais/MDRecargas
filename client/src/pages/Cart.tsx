@@ -21,9 +21,9 @@ export default function Cart() {
 
   if (items.length === 0) {
     return (
-      <div className="min-h-screen flex flex-col">
+      <div className="min-h-screen flex flex-col bg-slate-950">
         <Header />
-        <main className="flex-1 py-8 sm:py-16">
+        <main className="flex-1 py-8 sm:py-16 bg-slate-950">
           <div className="container">
             <motion.div
               className="max-w-md mx-auto text-center py-12"
@@ -31,11 +31,11 @@ export default function Cart() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
             >
-              <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-muted flex items-center justify-center">
-                <ShoppingBag className="h-12 w-12 text-muted-foreground" />
+              <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center">
+                <ShoppingBag className="h-12 w-12 text-slate-500" />
               </div>
-              <h1 className="text-2xl sm:text-3xl font-bold mb-3">Carrinho vazio</h1>
-              <p className="text-sm sm:text-base text-muted-foreground mb-8">
+              <h1 className="text-2xl sm:text-3xl font-bold mb-3 text-white">Carrinho vazio</h1>
+              <p className="text-sm sm:text-base text-slate-400 mb-8">
                 Adicione produtos ao carrinho para continuar com a compra.
               </p>
               <Button size="lg" onClick={() => setLocation("/produtos")} className="gap-2">
@@ -51,19 +51,19 @@ export default function Cart() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-slate-950">
       <Header />
 
-      <main className="flex-1 py-6 sm:py-10">
+      <main className="flex-1 py-6 sm:py-10 bg-slate-950">
         <div className="container">
           <motion.h1
-            className="text-xl sm:text-2xl lg:text-3xl font-bold mb-6"
+            className="text-xl sm:text-2xl lg:text-3xl font-black mb-6 text-white uppercase tracking-wider"
             initial={{ opacity: 0, x: -16 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.4 }}
           >
             Carrinho de Compras
-            <span className="ml-2 text-base font-normal text-muted-foreground">
+            <span className="ml-2 text-base font-normal text-slate-400">
               ({items.length} {items.length === 1 ? "item" : "itens"})
             </span>
           </motion.h1>

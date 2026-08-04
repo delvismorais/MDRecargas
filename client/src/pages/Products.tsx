@@ -166,12 +166,12 @@ export default function Products() {
     <div className="min-h-screen flex flex-col">
       <Header />
       
-      <main className="flex-1">
+      <main className="flex-1 bg-slate-950">
         {/* Page Header with Search */}
-        <section className="bg-gradient-to-br from-primary/10 via-primary/5 to-transparent py-8 sm:py-12 border-b">
+        <section className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 py-8 sm:py-12 border-b border-slate-800">
           <div className="container">
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-2 sm:mb-4">Nossos Produtos</h1>
-            <p className="text-sm sm:text-base md:text-lg text-muted-foreground mb-4 sm:mb-6">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-black mb-2 sm:mb-4 text-white uppercase tracking-wider">Todos os Produtos</h1>
+            <p className="text-sm sm:text-base md:text-lg text-slate-300 mb-4 sm:mb-6">
               Escolha entre centenas de opções de recarga para seus jogos favoritos
             </p>
             
@@ -183,7 +183,7 @@ export default function Products() {
         </section>
 
         {/* Filters */}
-        <section className="py-4 sm:py-6 border-b bg-muted/20">
+        <section className="py-4 sm:py-6 border-b border-slate-800 bg-slate-900/50">
           <div className="container">
             <div className="flex flex-col gap-4">
               {/* First Row: Category, SubCategory, Sort */}
@@ -298,7 +298,7 @@ export default function Products() {
         </section>
 
         {/* Products Grid */}
-        <section className="py-6 sm:py-10">
+        <section className="py-6 sm:py-10 bg-slate-950">
           <div className="container">
             {isLoading ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
@@ -313,10 +313,10 @@ export default function Products() {
             ) : processedProducts && processedProducts.total > 0 ? (
               <>
                 <div className="flex items-center justify-between mb-4 sm:mb-6">
-                  <p className="text-xs sm:text-sm text-muted-foreground">
+                  <p className="text-xs sm:text-sm text-slate-300">
                     {processedProducts.total} produto{processedProducts.total !== 1 ? "s" : ""} encontrado{processedProducts.total !== 1 ? "s" : ""}
                     {selectedCategory && processedProducts.primary.length > 0 && (
-                      <span className="ml-2 text-primary font-medium">
+                      <span className="ml-2 text-red-500 font-medium">
                         ({processedProducts.primary.length} nesta categoria)
                       </span>
                     )}
@@ -335,11 +335,11 @@ export default function Products() {
                   <>
                     <div className="my-8 sm:my-12">
                       <div className="flex items-center gap-3">
-                        <div className="flex-1 h-px bg-border" />
-                        <span className="text-xs sm:text-sm text-muted-foreground font-semibold px-3 py-1 bg-muted rounded-full">
-                          Outros Produtos que Podem Interessar
+                        <div className="flex-1 h-px bg-gradient-to-r from-transparent to-red-600" />
+                        <span className="text-xs sm:text-sm text-red-500 font-bold px-3 py-1 bg-slate-900 rounded-full uppercase tracking-widest">
+                          Outros Produtos
                         </span>
-                        <div className="flex-1 h-px bg-border" />
+                        <div className="flex-1 h-px bg-gradient-to-l from-transparent to-red-600" />
                       </div>
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 md:gap-6 opacity-90">

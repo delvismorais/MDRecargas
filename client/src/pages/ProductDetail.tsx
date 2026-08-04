@@ -236,15 +236,15 @@ export default function ProductDetail() {
     : 0;
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-slate-950">
       <Header />
 
-      <main className="flex-1">
+      <main className="flex-1 bg-slate-950">
         <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8">
 
           {/* Breadcrumb */}
           <nav className="mb-4 sm:mb-6 overflow-x-auto">
-            <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-muted-foreground whitespace-nowrap">
+            <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-slate-400 whitespace-nowrap">
               <Link href="/"><span className="hover:text-foreground cursor-pointer">Início</span></Link>
               <span>/</span>
               <Link href="/produtos"><span className="hover:text-foreground cursor-pointer">Produtos</span></Link>
@@ -266,7 +266,7 @@ export default function ProductDetail() {
             {/* ========== Gallery with Auto-Carousel ========== */}
             <div className="space-y-3 sm:space-y-4">
               <div
-                className="relative aspect-square rounded-xl overflow-hidden bg-muted group"
+                className="relative aspect-square rounded-xl overflow-hidden bg-slate-900 border border-slate-800 group"
                 onTouchStart={handleTouchStart}
                 onTouchEnd={handleTouchEnd}
               >
@@ -285,14 +285,14 @@ export default function ProductDetail() {
                       <>
                         <button
                           onClick={prevImage}
-                          className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1.5 sm:p-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                          className="absolute left-2 top-1/2 -translate-y-1/2 bg-red-600/80 hover:bg-red-700 text-white rounded-full p-1.5 sm:p-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
                           aria-label="Imagem anterior"
                         >
                           <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
                         </button>
                         <button
                           onClick={nextImage}
-                          className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1.5 sm:p-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 bg-red-600/80 hover:bg-red-700 text-white rounded-full p-1.5 sm:p-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
                           aria-label="Próxima imagem"
                         >
                           <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />
