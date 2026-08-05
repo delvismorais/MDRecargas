@@ -390,19 +390,19 @@ export default function ProductDetail() {
                 </Link>
               )}
 
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold mb-2 sm:mb-3">{product.name}</h1>
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold mb-2 sm:mb-3 text-white">{product.name}</h1>
               
               {product.shortDescription && (
-                <p className="text-sm sm:text-base text-muted-foreground mb-4 sm:mb-6">{product.shortDescription}</p>
+                <p className="text-sm sm:text-base text-slate-300 mb-4 sm:mb-6">{product.shortDescription}</p>
               )}
 
               {/* Price */}
               <div className="flex items-baseline gap-2 sm:gap-3 mb-4 sm:mb-6">
-                <span className="text-2xl sm:text-3xl font-bold text-primary">
+                <span className="text-2xl sm:text-3xl font-bold text-red-500">
                   {formatPrice(effectivePrice)}
                 </span>
                 {effectiveOriginalPrice && effectiveOriginalPrice > effectivePrice && (
-                  <span className="text-base sm:text-lg text-muted-foreground line-through">
+                  <span className="text-base sm:text-lg text-slate-400 line-through">
                     {formatPrice(effectiveOriginalPrice)}
                   </span>
                 )}
@@ -483,29 +483,31 @@ export default function ProductDetail() {
               </div>
 
               {/* ========== IMPROVED ACTION BUTTONS ========== */}
-              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-6 sm:mb-8">
+              <div className="flex flex-col gap-3 mb-6 sm:mb-8">
                 <Button
                   size="lg"
-                  className="flex-1 h-14 sm:h-16 text-base sm:text-lg font-semibold rounded-xl
-                             shadow-lg shadow-primary/25
+                  className="w-full h-14 sm:h-16 text-base sm:text-lg font-bold rounded-lg
+                             bg-red-600 hover:bg-red-700 text-white
+                             shadow-lg shadow-red-600/25
                              transition-all duration-300 ease-out
-                             hover:scale-[1.02] hover:shadow-xl hover:shadow-primary/30
-                             active:scale-[0.98] active:shadow-md"
+                             hover:shadow-xl hover:shadow-red-600/40
+                             active:scale-[0.98] active:shadow-md
+                             uppercase tracking-wide"
                   onClick={handleBuyNow}
                 >
                   Comprar Agora
                 </Button>
                 <Button
                   size="lg"
-                  variant="outline"
-                  className="flex-1 h-14 sm:h-16 gap-2.5 text-base sm:text-lg font-semibold rounded-xl
-                             border-2
+                  className="w-full h-14 sm:h-16 gap-2.5 text-base sm:text-lg font-bold rounded-lg
+                             bg-slate-700 hover:bg-slate-600 text-white border-2 border-red-600
                              transition-all duration-300 ease-out
-                             hover:scale-[1.02] hover:shadow-lg hover:border-primary hover:text-primary
-                             active:scale-[0.98] active:shadow-sm"
+                             hover:shadow-lg hover:shadow-red-600/30
+                             active:scale-[0.98] active:shadow-sm
+                             uppercase tracking-wide"
                   onClick={handleAddToCart}
                 >
-                  <ShoppingCart className="h-5 w-5 sm:h-6 sm:w-6 transition-transform duration-300 group-hover:rotate-12" />
+                  <ShoppingCart className="h-5 w-5 sm:h-6 sm:w-6 transition-transform duration-300" />
                   Adicionar ao Carrinho
                 </Button>
               </div>

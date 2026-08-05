@@ -165,11 +165,11 @@ export default function ProductCard({
         {/* Content */}
         <div className="p-3.5 flex-1 flex flex-col bg-card">
           {categoryName && (
-            <p className="text-[10px] text-primary font-bold mb-1 uppercase tracking-widest">
+            <p className="text-[10px] text-red-500 font-bold mb-1 uppercase tracking-widest">
               {categoryName}
             </p>
           )}
-          <h3 className="font-semibold text-foreground line-clamp-2 group-hover:text-primary transition-colors mb-2 text-sm md:text-base leading-snug">
+          <h3 className="font-semibold text-white line-clamp-2 group-hover:text-red-400 transition-colors mb-2 text-sm md:text-base leading-snug">
             {name}
           </h3>
 
@@ -185,7 +185,7 @@ export default function ProductCard({
 
           {/* Short description — only shown when no variants */}
           {!hasVariants && shortDescription && (
-            <p className="text-xs text-muted-foreground line-clamp-2 mb-3 flex-1">
+            <p className="text-xs text-slate-300 line-clamp-2 mb-3 flex-1">
               {shortDescription}
             </p>
           )}
@@ -196,7 +196,7 @@ export default function ProductCard({
           <div className="mt-auto flex items-center justify-between">
             <div className="flex flex-col">
               {displayOriginalPrice && displayOriginalPrice > displayPrice && (
-                <span className="text-[10px] text-muted-foreground line-through decoration-destructive/50">
+                <span className="text-[10px] text-slate-400 line-through decoration-red-500/50">
                   {formatPrice(displayOriginalPrice)}
                 </span>
               )}

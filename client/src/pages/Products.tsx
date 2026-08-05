@@ -189,8 +189,8 @@ export default function Products() {
               {/* First Row: Category, SubCategory, Sort */}
               <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Filter className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm font-semibold">Filtros</span>
+                  <Filter className="h-4 w-4 text-red-500" />
+                  <span className="text-sm font-bold text-white uppercase tracking-wide">Filtros</span>
                 </div>
                 
                 <div className="flex flex-row gap-2 w-full sm:w-auto flex-wrap">

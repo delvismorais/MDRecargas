@@ -84,15 +84,15 @@
   --sidebar-primary: oklch(0.6 0.25 25);
   --sidebar-primary-foreground: oklch(0.98 0 0);
   --background: oklch(0.141 0.005 285.823);
-  --foreground: oklch(0.85 0.005 65);
+  --foreground: oklch(0.92 0.005 65);
   --card: oklch(0.21 0.006 285.885);
-  --card-foreground: oklch(0.85 0.005 65);
+  --card-foreground: oklch(0.92 0.005 65);
   --popover: oklch(0.21 0.006 285.885);
-  --popover-foreground: oklch(0.85 0.005 65);
+  --popover-foreground: oklch(0.92 0.005 65);
   --secondary: oklch(0.24 0.006 286.033);
-  --secondary-foreground: oklch(0.7 0.005 65);
+  --secondary-foreground: oklch(0.80 0.005 65);
   --muted: oklch(0.274 0.006 286.033);
-  --muted-foreground: oklch(0.705 0.015 286.067);
+  --muted-foreground: oklch(0.75 0.015 286.067);
   --accent: oklch(0.6 0.2 280);
   --accent-foreground:  oklch(0.98 0 0);
   --destructive: oklch(0.704 0.191 22.216);
@@ -590,17 +590,25 @@ html {
   .btn-secondary {
     padding: 1rem 1.5rem;
     font-size: 1rem;
-    min-height: 48px;
+    min-height: 52px;
     border-radius: 0.5rem;
+    width: 100%;
   }
 
   .btn-lg {
-    padding: 1.125rem 1.5rem;
-    font-size: 1rem;
+    padding: 1.25rem 1.5rem;
+    font-size: 1.125rem;
+    min-height: 56px;
+    width: 100%;
   }
 
   .btn-full-mobile {
     width: 100%;
+    min-height: 52px;
+  }
+
+  .btn-with-icon {
+    gap: 0.75rem;
   }
 }
 
