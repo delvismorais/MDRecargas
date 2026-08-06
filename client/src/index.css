@@ -62,7 +62,7 @@
   --secondary: oklch(0.96 0 0);
   --secondary-foreground: oklch(0.2 0 0);
   --muted: oklch(0.96 0 0);
-  --muted-foreground: oklch(0.5 0 0);
+  --muted-foreground: oklch(0.4 0 0);
   --accent: oklch(0.6 0.2 280); /* Cyberpunk Purple */
   --accent-foreground: oklch(0.98 0 0);
   --destructive: oklch(0.577 0.245 27.325);
@@ -76,6 +76,10 @@
   --sidebar-accent-foreground: oklch(0.2 0 0);
   --sidebar-border: oklch(0.9 0 0);
   --sidebar-ring: oklch(0.6 0.25 25);
+  /* Contraste automático para cards claros */
+  --card-text-primary: oklch(0.15 0 0);
+  --card-text-secondary: oklch(0.35 0 0);
+  --card-text-muted: oklch(0.5 0 0);
 }
 
 .dark {
@@ -90,9 +94,13 @@
   --popover: oklch(0.21 0.006 285.885);
   --popover-foreground: oklch(0.92 0.005 65);
   --secondary: oklch(0.24 0.006 286.033);
-  --secondary-foreground: oklch(0.80 0.005 65);
+  --secondary-foreground: oklch(0.85 0.005 65);
   --muted: oklch(0.274 0.006 286.033);
-  --muted-foreground: oklch(0.75 0.015 286.067);
+  --muted-foreground: oklch(0.78 0.015 286.067);
+  /* Contraste automático para cards escuros */
+  --card-text-primary: oklch(0.95 0.005 65);
+  --card-text-secondary: oklch(0.80 0.005 65);
+  --card-text-muted: oklch(0.65 0.015 286.067);
   --accent: oklch(0.6 0.2 280);
   --accent-foreground:  oklch(0.98 0 0);
   --destructive: oklch(0.704 0.191 22.216);

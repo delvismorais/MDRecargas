@@ -390,19 +390,19 @@ export default function ProductDetail() {
                 </Link>
               )}
 
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold mb-2 sm:mb-3 text-white">{product.name}</h1>
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold mb-2 sm:mb-3" style={{ color: 'var(--foreground)' }}>{product.name}</h1>
               
               {product.shortDescription && (
-                <p className="text-sm sm:text-base text-slate-300 mb-4 sm:mb-6">{product.shortDescription}</p>
+                <p className="text-sm sm:text-base mb-4 sm:mb-6" style={{ color: 'var(--muted-foreground)' }}>{product.shortDescription}</p>
               )}
 
               {/* Price */}
               <div className="flex items-baseline gap-2 sm:gap-3 mb-4 sm:mb-6">
-                <span className="text-2xl sm:text-3xl font-bold text-red-500">
+                <span className="text-2xl sm:text-3xl font-bold" style={{ color: 'var(--primary)' }}>
                   {formatPrice(effectivePrice)}
                 </span>
                 {effectiveOriginalPrice && effectiveOriginalPrice > effectivePrice && (
-                  <span className="text-base sm:text-lg text-slate-400 line-through">
+                  <span className="text-base sm:text-lg line-through" style={{ color: 'var(--muted-foreground)' }}>
                     {formatPrice(effectiveOriginalPrice)}
                   </span>
                 )}
@@ -412,8 +412,8 @@ export default function ProductDetail() {
               {hasVariants && (
                 <div className="mb-4 sm:mb-6">
                   <div className="flex items-center gap-2 mb-3">
-                    <Layers className="h-4 w-4 text-primary" />
-                    <label className="text-sm font-semibold text-foreground">Escolha uma opção:</label>
+                    <Layers className="h-4 w-4" style={{ color: 'var(--primary)' }} />
+                    <label className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>Escolha uma opção:</label>
                   </div>
                   <VariantSelectorGGMAX
                     variants={activeVariants.map((v: any) => ({

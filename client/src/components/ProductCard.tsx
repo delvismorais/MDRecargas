@@ -95,12 +95,14 @@ export default function ProductCard({
             src={imageUrl || "/placeholder-product.png"}
             alt={name}
             loading="lazy"
+            decoding="async"
             onLoad={() => setIsLoaded(true)}
             whileHover={{ scale: 1.08 }}
             transition={{ duration: 0.5, ease: [0.33, 1, 0.68, 1] }}
             className={`w-full h-full object-cover transition-opacity duration-300 ${
               isLoaded ? "opacity-100" : "opacity-0"
             }`}
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
           />
 
           {/* Badges */}
@@ -165,11 +167,11 @@ export default function ProductCard({
         {/* Content */}
         <div className="p-3.5 flex-1 flex flex-col bg-card">
           {categoryName && (
-            <p className="text-[10px] text-red-500 font-bold mb-1 uppercase tracking-widest">
+            <p className="text-[10px] font-bold mb-1 uppercase tracking-widest" style={{ color: 'var(--card-text-primary)' }}>
               {categoryName}
             </p>
           )}
-          <h3 className="font-semibold text-white line-clamp-2 group-hover:text-red-400 transition-colors mb-2 text-sm md:text-base leading-snug">
+          <h3 className="font-semibold line-clamp-2 transition-colors mb-2 text-sm md:text-base leading-snug" style={{ color: 'var(--card-text-primary)' }}>
             {name}
           </h3>
 
@@ -185,7 +187,7 @@ export default function ProductCard({
 
           {/* Short description — only shown when no variants */}
           {!hasVariants && shortDescription && (
-            <p className="text-xs text-slate-300 line-clamp-2 mb-3 flex-1">
+            <p className="text-xs line-clamp-2 mb-3 flex-1" style={{ color: 'var(--card-text-secondary)' }}>
               {shortDescription}
             </p>
           )}
@@ -196,7 +198,7 @@ export default function ProductCard({
           <div className="mt-auto flex items-center justify-between">
             <div className="flex flex-col">
               {displayOriginalPrice && displayOriginalPrice > displayPrice && (
-                <span className="text-[10px] text-slate-400 line-through decoration-red-500/50">
+                <span className="text-[10px] line-through" style={{ color: 'var(--card-text-muted)' }}>
                   {formatPrice(displayOriginalPrice)}
                 </span>
               )}
