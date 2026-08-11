@@ -635,9 +635,11 @@ export default function AdminNotifications() {
                       <CheckCircle2 className="w-5 h-5 text-green-600" />
                       SMTP configurado e acessível
                     </div>
-                    <p className="mt-2 text-sm">Servidor: {emailStatusQuery.data.host}:{emailStatusQuery.data.port}</p>
+                    <p className="mt-2 text-sm">Provedor: {emailStatusQuery.data.provider?.toUpperCase() || "SMTP"}</p>
+                    <p className="text-sm">Servidor: {emailStatusQuery.data.host}:{emailStatusQuery.data.port} ({emailStatusQuery.data.secure ? "SSL" : "TLS"})</p>
                     <p className="text-sm">Remetente: {emailStatusQuery.data.from}</p>
                     <p className="text-sm">Destino administrativo: {emailStatusQuery.data.adminEmail}</p>
+                    {emailStatusQuery.data.notice && <p className="mt-2 text-xs text-amber-800">Aviso: {emailStatusQuery.data.notice}</p>}
                   </div>
                 ) : (
                   <div className="rounded-md border border-red-200 bg-red-50 p-4 text-red-900">
@@ -646,7 +648,7 @@ export default function AdminNotifications() {
                       E-mail SMTP indisponível
                     </div>
                     <p className="mt-2 text-sm">{emailStatusQuery.data?.issue || "O servidor SMTP não aceitou a ligação."}</p>
-                    <p className="mt-2 text-sm">Configure EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAIL_PASS e EMAIL_FROM no ambiente de produção.</p>
+                    <p className="mt-2 text-sm">No Zoho Mail, confirme EMAIL_PROVIDER, EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAIL_PASS, EMAIL_FROM, EMAIL_SECURE e EMAIL_REQUIRE_TLS no ambiente de produção.</p>
                   </div>
                 )}
                 <Button variant="outline" onClick={() => emailStatusQuery.refetch()} disabled={emailStatusQuery.isFetching}>

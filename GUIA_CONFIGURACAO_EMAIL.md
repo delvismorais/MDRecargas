@@ -34,6 +34,29 @@ npx tsx test-email-improved.ts
 
 ## Configuração por Provedor
 
+### 🟩 Zoho Mail — MD Recargas
+
+Use Zoho Mail para os e-mails automáticos de pedidos e os envios manuais do administrador. Confira o host exato em **Zoho Mail → Configurações → Contas de e-mail → Detalhes das configurações do servidor**. Para uma organização paga com domínio próprio, use `smtppro.zoho.com`; para contas pessoais ou organizações gratuitas, use `smtp.zoho.com`.
+
+```env
+EMAIL_PROVIDER=zoho
+EMAIL_HOST=smtppro.zoho.com
+EMAIL_PORT=587
+EMAIL_SECURE=false
+EMAIL_REQUIRE_TLS=true
+EMAIL_USER=recargas@morasio.shop
+EMAIL_PASS=sua_senha_de_aplicativo_zoho
+EMAIL_FROM=recargas@morasio.shop
+EMAIL_REPLY_TO=recargas@morasio.shop
+ADMIN_EMAIL=recargas@morasio.shop
+```
+
+A porta `587` usa TLS. Para SSL na porta `465`, defina `EMAIL_SECURE=true` e `EMAIL_REQUIRE_TLS=false`. Gere uma senha de aplicativo em **Zoho Accounts → Segurança → Senhas de aplicativo** quando a autenticação de dois fatores estiver ativa. O endereço em `EMAIL_FROM` precisa ser a mesma caixa autenticada ou um alias validado; caso contrário, o Zoho pode recusar o envio com `Relay Disallowed`.[1]
+
+[1]: https://www.zoho.com/mail/help/zoho-smtp.html "Zoho Mail — SMTP Server Configuration"
+
+---
+
 ### 📧 Gmail (Google)
 
 **Pré-requisitos:**

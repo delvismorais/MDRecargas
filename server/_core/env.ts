@@ -14,6 +14,8 @@ export const ENV = {
   cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET ?? "",
   geminiApiKey: process.env.GEMINI_API_KEY ?? "",
   // Configurações de e-mail SMTP
+  // Use EMAIL_PROVIDER=zoho para ativar validações de host, porta e TLS do Zoho Mail.
+  emailProvider: process.env.EMAIL_PROVIDER?.trim().toLowerCase() || "smtp",
   emailHost: process.env.EMAIL_HOST?.trim() ?? "",
   emailPort: Number.parseInt(process.env.EMAIL_PORT ?? "587", 10),
   emailUser: process.env.EMAIL_USER?.trim() ?? "",

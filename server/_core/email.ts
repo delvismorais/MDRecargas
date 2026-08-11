@@ -10,62 +10,89 @@ type EmailInput = {
 
 export type EmailConfigStatus = {
   configured: boolean;
+  provider: string;
   host: string;
   port: number;
   secure: boolean;
+  requireTls: boolean;
   user: string;
   from: string;
   adminEmail: string;
   issue?: string;
+  notice?: string;
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ZOHO_HOSTS = new Set(["smtp.zoho.com", "smtppro.zoho.com"]);
 
 function normalizeRecipients(to: string | string[]): string[] {
-  return (Array.isArray(to) ? to : [to])
-    .map((recipient) => recipient.trim())
-    .filter(Boolean);
+  return (Array.isArray(to) ? to : [to]).map((recipient) => recipient.trim()).filter(Boolean);
 }
 
 function getConfigurationIssue(): string | undefined {
   if (!ENV.emailHost) return "EMAIL_HOST não está configurada.";
   if (!ENV.emailUser) return "EMAIL_USER não está configurada.";
   if (!ENV.emailPass) return "EMAIL_PASS não está configurada.";
-  if (!Number.isInteger(ENV.emailPort) || ENV.emailPort <= 0) {
-    return "EMAIL_PORT não é válida.";
-  }
+  if (!Number.isInteger(ENV.emailPort) || ENV.emailPort <= 0) return "EMAIL_PORT não é válida.";
   if (!(ENV.emailFrom || ENV.emailUser)) return "EMAIL_FROM ou EMAIL_USER não está configurada.";
+
+  if ((ENV.emailProvider || "smtp") === "zoho") {
+    if (!ZOHO_HOSTS.has(ENV.emailHost.toLowerCase())) {
+      return "Para EMAIL_PROVIDER=zoho, use smtp.zoho.com (plano gratuito/pessoal) ou smtppro.zoho.com (organização paga).";
+    }
+    if (![465, 587].includes(ENV.emailPort)) {
+      return "O Zoho Mail utiliza a porta 465 (SSL) ou 587 (TLS).";
+    }
+    if (ENV.emailPort === 465 && !ENV.emailSecure) {
+      return "No Zoho Mail com porta 465, EMAIL_SECURE deve ser true.";
+    }
+    if (ENV.emailPort === 587 && (ENV.emailSecure || !ENV.emailRequireTls)) {
+      return "No Zoho Mail com porta 587, use EMAIL_SECURE=false e EMAIL_REQUIRE_TLS=true.";
+    }
+  }
+
   return undefined;
+}
+
+function getConfigurationNotice(): string | undefined {
+  if ((ENV.emailProvider || "smtp") !== "zoho") return undefined;
+  if (ENV.emailFrom && ENV.emailFrom.toLowerCase() !== ENV.emailUser.toLowerCase()) {
+    return "No Zoho, EMAIL_FROM deve ser o mesmo endereço autenticado ou um alias validado nessa conta.";
+  }
+  return "Use uma senha de aplicativo do Zoho em EMAIL_PASS quando a autenticação em dois fatores estiver ativa.";
 }
 
 export function getEmailConfigStatus(): EmailConfigStatus {
   const issue = getConfigurationIssue();
   return {
     configured: !issue,
+    provider: ENV.emailProvider || "smtp",
     host: ENV.emailHost,
     port: ENV.emailPort,
     secure: ENV.emailSecure,
+    requireTls: ENV.emailRequireTls,
     user: ENV.emailUser,
     from: ENV.emailFrom || ENV.emailUser,
     adminEmail: ENV.adminEmail,
     ...(issue ? { issue } : {}),
+    ...(!issue && getConfigurationNotice() ? { notice: getConfigurationNotice() } : {}),
   };
 }
 
-/**
- * Cria um transporter novo com as configurações atuais do processo.
- * Os timeouts evitam que o painel fique preso indefinidamente quando o SMTP
- * está bloqueado ou quando a porta/host estão incorretos.
- */
+/** Cria o transporte SMTP com TLS moderno e timeouts seguros para o Render. */
 function createTransporter() {
   return nodemailer.createTransport({
     host: ENV.emailHost,
     port: ENV.emailPort,
     secure: ENV.emailSecure,
     requireTLS: ENV.emailRequireTls,
-    connectionTimeout: 10_000,
-    greetingTimeout: 10_000,
-    socketTimeout: 20_000,
+    connectionTimeout: 15_000,
+    greetingTimeout: 15_000,
+    socketTimeout: 30_000,
+    tls: {
+      minVersion: "TLSv1.2",
+      servername: ENV.emailHost,
+    },
     auth: {
       user: ENV.emailUser,
       pass: ENV.emailPass,
@@ -73,7 +100,17 @@ function createTransporter() {
   });
 }
 
-/** Verifica se o SMTP aceita conexão e autenticação. Não envia mensagem. */
+function formatFailure(error: any) {
+  return {
+    message: error?.message,
+    code: error?.code,
+    command: error?.command,
+    responseCode: error?.responseCode,
+    response: error?.response,
+  };
+}
+
+/** Verifica conexão e autenticação SMTP sem enviar mensagem. */
 export async function verifyEmailService(): Promise<boolean> {
   const issue = getConfigurationIssue();
   if (issue) {
@@ -84,23 +121,15 @@ export async function verifyEmailService(): Promise<boolean> {
   try {
     const transporter = createTransporter();
     await transporter.verify();
-    console.log(`[Email] Conexão SMTP verificada: ${ENV.emailHost}:${ENV.emailPort}`);
+    console.log(`[Email] Conexão ${(ENV.emailProvider || "smtp").toUpperCase()} verificada: ${ENV.emailHost}:${ENV.emailPort}`);
     return true;
   } catch (error: any) {
-    console.error("[Email] Falha na verificação SMTP:", {
-      message: error?.message,
-      code: error?.code,
-      command: error?.command,
-      responseCode: error?.responseCode,
-    });
+    console.error("[Email] Falha na verificação SMTP:", formatFailure(error));
     return false;
   }
 }
 
-/**
- * Envia um e-mail e retorna false apenas quando a configuração ou o transporte
- * falhar. O método mantém retorno booleano para não quebrar os chamadores atuais.
- */
+/** Envia e-mail e retorna false se houver falha de configuração ou transporte. */
 export async function sendEmail({ to, subject, text, html }: EmailInput): Promise<boolean> {
   const issue = getConfigurationIssue();
   if (issue) {
@@ -109,7 +138,7 @@ export async function sendEmail({ to, subject, text, html }: EmailInput): Promis
   }
 
   const recipients = normalizeRecipients(to);
-  if (recipients.length === 0 || recipients.some((recipient) => !EMAIL_PATTERN.test(recipient))) {
+  if (!recipients.length || recipients.some((recipient) => !EMAIL_PATTERN.test(recipient))) {
     console.error("[Email] Destinatário inválido.");
     return false;
   }
@@ -121,11 +150,11 @@ export async function sendEmail({ to, subject, text, html }: EmailInput): Promis
   try {
     const transporter = createTransporter();
     const plainText = text?.trim() || (html || "").replace(/<[^>]*>?/gm, "").trim();
-
-    console.log(`[Email] Enviando para: ${recipients.join(", ")}`);
+    const sender = ENV.emailFrom || ENV.emailUser;
+    console.log(`[Email] Enviando via ${(ENV.emailProvider || "smtp").toUpperCase()} para: ${recipients.join(", ")}`);
     const info = await transporter.sendMail({
-    from: ENV.emailFrom || ENV.emailUser,
-    replyTo: ENV.emailReplyTo || ENV.emailFrom || ENV.emailUser,
+      from: `MD Recargas <${sender}>`,
+      replyTo: ENV.emailReplyTo || sender,
       to: recipients.join(", "),
       subject: subject.trim(),
       text: plainText,
@@ -135,12 +164,7 @@ export async function sendEmail({ to, subject, text, html }: EmailInput): Promis
     console.log(`[Email] Enviado com sucesso. Message ID: ${info.messageId}`);
     return true;
   } catch (error: any) {
-    console.error("[Email] Erro no envio SMTP:", {
-      message: error?.message,
-      code: error?.code,
-      command: error?.command,
-      responseCode: error?.responseCode,
-    });
+    console.error("[Email] Erro no envio SMTP:", formatFailure(error));
     return false;
   }
 }
@@ -150,11 +174,5 @@ export async function sendAdminEmail({ subject, text, html }: Omit<EmailInput, "
     console.warn("[Email] ADMIN_EMAIL não está configurado.");
     return false;
   }
-
-  return sendEmail({
-    to: ENV.adminEmail,
-    subject: `[ADMIN] ${subject}`,
-    text,
-    html,
-  });
+  return sendEmail({ to: ENV.adminEmail, subject: `[ADMIN] ${subject}`, text, html });
 }
