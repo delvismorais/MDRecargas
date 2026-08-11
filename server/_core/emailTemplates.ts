@@ -31,7 +31,7 @@ export interface EmailTemplateData {
 
 const STORE_NAME = "MD Recargas";
 const STORE_LOGO = "https://i.postimg.cc/br7rzzVH/MD-Recargas.png";
-const STORE_EMAIL = "morasiodigital@gmail.com";
+const STORE_EMAIL = "recargas@morasio.shop";
 const STORE_WHATSAPP = "244973929712";
 
 // Paleta de Cores da Marca

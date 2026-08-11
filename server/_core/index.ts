@@ -9,6 +9,7 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { pool } from "../db";
+import { verifyEmailService } from "./email";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -64,6 +65,8 @@ async function startServer() {
 
   server.listen(port, () => {
     console.log(`Server running on http://localhost:${port}/`);
+    // Não bloquear o arranque: apenas registrar o estado do SMTP.
+    void verifyEmailService();
   });
 
   // Graceful shutdown

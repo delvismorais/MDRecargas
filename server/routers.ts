@@ -443,8 +443,8 @@ export const appRouter = router({
             }
           });
 
-		          // Enviar notificações de forma assíncrona para não bloquear a resposta
-		          (async () => {
+// Aguardar as notificações para evitar que um ambiente autoscaling encerre o processo antes do SMTP concluir.
+			          await (async () => {
 		            try {
 		              const order = await getOrderByNumber(orderNumber);
 		              if (!order) return;
@@ -579,6 +579,14 @@ export const appRouter = router({
           const { sendEmail } = await import("./_core/email");
           return sendEmail({ to: input.to, subject: input.subject, html: input.htmlBody });
         }),
+
+      getEmailStatus: protectedProcedure.query(async ({ ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+        const { getEmailConfigStatus, verifyEmailService } = await import("./_core/email");
+        const config = getEmailConfigStatus();
+        const smtpReachable = config.configured ? await verifyEmailService() : false;
+        return { ...config, smtpReachable };
+      }),
 
       getOrderData: protectedProcedure
         .input(z.object({
@@ -1082,8 +1090,8 @@ export const appRouter = router({
 	
 			          await updateOrderStatus(input.orderId, input.status, input.adminNotes);
 			          
-			          // Processamento assíncrono para notificações e comissões
-			          (async () => {
+			          // Aguardar notificações e comissões para garantir a execução antes da resposta.
+			          await (async () => {
 			            try {
 			              const order = await getOrderWithItems(input.orderId);
 			              if (!order) return;

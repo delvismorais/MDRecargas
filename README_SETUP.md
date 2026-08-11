@@ -46,7 +46,13 @@ EMAIL_HOST=smtp.exemplo.com
 EMAIL_PORT=587
 EMAIL_USER=seu_email@exemplo.com
 EMAIL_PASS=sua_senha_email
-ADMIN_EMAIL=admin@exemplo.com
+# Se omitido, usa EMAIL_USER como remetente
+EMAIL_FROM=recargas@morasio.shop
+EMAIL_REPLY_TO=recargas@morasio.shop
+# 587: false + TLS; 465: true + TLS implícito
+EMAIL_SECURE=false
+EMAIL_REQUIRE_TLS=true
+ADMIN_EMAIL=recargas@morasio.shop
 
 # WhatsApp (API Oficial da Meta)
 WHATSAPP_PHONE_NUMBER_ID=seu_phone_number_id

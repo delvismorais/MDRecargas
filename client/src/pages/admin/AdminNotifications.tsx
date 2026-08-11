@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Progress } from "@/components/ui/progress";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import { Bell, Loader2, Search, Mail, MessageSquare, Upload, AlertCircle } from "lucide-react";
+import { Bell, Loader2, Search, Mail, MessageSquare, Upload, AlertCircle, CheckCircle2, XCircle } from "lucide-react";
 
 const SMS_TEMPLATES = {
   order_status: "Olá {{nome}}, seu pedido #{{orderNumber}} está {{status}}. Acompanhe em nosso site.",
@@ -75,6 +75,7 @@ export default function AdminNotifications() {
   const getSmsConfigQuery = trpc.admin.notifications.getSmsConfig.useQuery();
   const saveSmsConfigMutation = trpc.admin.notifications.saveSmsConfig.useMutation();
   const checkSmsBalanceQuery = trpc.admin.notifications.checkSmsBalance.useQuery();
+  const emailStatusQuery = trpc.admin.notifications.getEmailStatus.useQuery();
   const utils = trpc.useUtils();
 
   useEffect(() => {
@@ -614,6 +615,47 @@ export default function AdminNotifications() {
 
           {/* TAB 3: CONFIGURAÇÕES */}
           <TabsContent value="config" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Mail className="w-5 h-5" />
+                  Estado do E-mail SMTP
+                </CardTitle>
+                <CardDescription>Diagnóstico da ligação usada pelos e-mails manuais e automáticos.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {emailStatusQuery.isLoading ? (
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    A verificar a ligação SMTP...
+                  </div>
+                ) : emailStatusQuery.data?.configured && emailStatusQuery.data.smtpReachable ? (
+                  <div className="rounded-md border border-green-200 bg-green-50 p-4 text-green-900">
+                    <div className="flex items-center gap-2 font-semibold">
+                      <CheckCircle2 className="w-5 h-5 text-green-600" />
+                      SMTP configurado e acessível
+                    </div>
+                    <p className="mt-2 text-sm">Servidor: {emailStatusQuery.data.host}:{emailStatusQuery.data.port}</p>
+                    <p className="text-sm">Remetente: {emailStatusQuery.data.from}</p>
+                    <p className="text-sm">Destino administrativo: {emailStatusQuery.data.adminEmail}</p>
+                  </div>
+                ) : (
+                  <div className="rounded-md border border-red-200 bg-red-50 p-4 text-red-900">
+                    <div className="flex items-center gap-2 font-semibold">
+                      <XCircle className="w-5 h-5 text-red-600" />
+                      E-mail SMTP indisponível
+                    </div>
+                    <p className="mt-2 text-sm">{emailStatusQuery.data?.issue || "O servidor SMTP não aceitou a ligação."}</p>
+                    <p className="mt-2 text-sm">Configure EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAIL_PASS e EMAIL_FROM no ambiente de produção.</p>
+                  </div>
+                )}
+                <Button variant="outline" onClick={() => emailStatusQuery.refetch()} disabled={emailStatusQuery.isFetching}>
+                  {emailStatusQuery.isFetching && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
+                  Testar ligação SMTP
+                </Button>
+              </CardContent>
+            </Card>
+
             <Card>
               <CardHeader>
                 <CardTitle>Configurações do Gateway SMS</CardTitle>

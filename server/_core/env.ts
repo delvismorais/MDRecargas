@@ -7,18 +7,27 @@ export const ENV = {
   isProduction: process.env.NODE_ENV === "production",
   // forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "", // Desativado, pois não está no Manus
   // forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "", // Desativado, pois não está no Manus
-  forgeApiUrl: "", // Manter a variável, mas vazia, para evitar erros de compilação/runtime em outros locais
-  forgeApiKey: "", // Manter a variável, mas vazia, para evitar erros de compilação/runtime em outros locais
+  forgeApiUrl: "",
+  forgeApiKey: "",
   cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME ?? "",
   cloudinaryApiKey: process.env.CLOUDINARY_API_KEY ?? "",
   cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET ?? "",
   geminiApiKey: process.env.GEMINI_API_KEY ?? "",
-  // Configurações de E-mail
-  emailHost: process.env.EMAIL_HOST ?? "",
-  emailPort: process.env.EMAIL_PORT ? parseInt(process.env.EMAIL_PORT) : 587,
-  emailUser: process.env.EMAIL_USER ?? "",
+  // Configurações de e-mail SMTP
+  emailHost: process.env.EMAIL_HOST?.trim() ?? "",
+  emailPort: Number.parseInt(process.env.EMAIL_PORT ?? "587", 10),
+  emailUser: process.env.EMAIL_USER?.trim() ?? "",
   emailPass: process.env.EMAIL_PASS ?? "",
-  adminEmail: process.env.ADMIN_EMAIL ?? "delvismorais7@gmail.com",
+  emailFrom: process.env.EMAIL_FROM?.trim() || process.env.EMAIL_USER?.trim() || "",
+  emailReplyTo: process.env.EMAIL_REPLY_TO?.trim() ?? "",
+  emailSecure: process.env.EMAIL_SECURE
+    ? process.env.EMAIL_SECURE.toLowerCase() === "true"
+    : process.env.EMAIL_PORT === "465",
+  emailRequireTls: process.env.EMAIL_REQUIRE_TLS
+    ? process.env.EMAIL_REQUIRE_TLS.toLowerCase() === "true"
+    : process.env.EMAIL_PORT !== "465",
+  // O destino administrativo padrão acompanha o endereço oficial da loja.
+  adminEmail: process.env.ADMIN_EMAIL?.trim() || "recargas@morasio.shop",
   // Configurações de WhatsApp (API Oficial da Meta)
   whatsappPhoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID ?? "",
   whatsappAccessToken: process.env.WHATSAPP_ACCESS_TOKEN ?? "",
