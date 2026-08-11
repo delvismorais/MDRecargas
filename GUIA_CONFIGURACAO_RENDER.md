@@ -10,21 +10,21 @@ As seguintes variáveis de ambiente **DEVEM** ser configuradas no seu painel do 
 | :--- | :--- | :--- |
 | `GEMINI_API_KEY` | Chave da API do Google Gemini para o assistente virtual. | `AIzaSy...` |
 | `EMAIL_PROVIDER` | Identifica o Zoho e ativa a validação específica. | `zoho` |
-| `EMAIL_HOST` | Host SMTP informado pela própria conta Zoho. | `smtppro.zoho.com` ou `smtp.zoho.com` |
-| `EMAIL_PORT` | Porta TLS/SSL do Zoho Mail. | `587` |
+| `EMAIL_HOST` | Host SMTP validado na conta MD Recargas. | `smtp.zoho.com` |
+| `EMAIL_PORT` | Porta TLS validada na conta MD Recargas. | `587` |
 | `EMAIL_SECURE` | `false` na porta 587; `true` na 465. | `false` |
 | `EMAIL_REQUIRE_TLS` | `true` na porta 587; `false` na 465. | `true` |
-| `EMAIL_USER` | Caixa Zoho usada para autenticação. | `recargas@morasio.shop` |
+| `EMAIL_USER` | Caixa Zoho usada para autenticação. | `mdrecargas@morasio.shop` |
 | `EMAIL_PASS` | Senha de aplicativo do Zoho, criada em Zoho Accounts. | `senha_de_aplicativo` |
-| `EMAIL_FROM` | Remetente; deve ser a própria caixa ou alias validado. | `recargas@morasio.shop` |
-| `EMAIL_REPLY_TO` | Endereço que recebe respostas dos clientes. | `recargas@morasio.shop` |
-| `ADMIN_EMAIL` | E-mail que recebe os avisos internos de novos pedidos. | `recargas@morasio.shop` |
+| `EMAIL_FROM` | Remetente; deve ser a própria caixa ou alias validado. | `mdrecargas@morasio.shop` |
+| `EMAIL_REPLY_TO` | Endereço que recebe respostas dos clientes. | `mdrecargas@morasio.shop` |
+| `ADMIN_EMAIL` | E-mail que recebe os avisos internos de novos pedidos. | `mdrecargas@morasio.shop` |
 | `WHATSAPP_API_URL` | URL da API de terceiros para envio de WhatsApp (ex: Twilio, MessageBird). | `https://api.twilio.com/2010-04-01/Accounts/...` |
 | `WHATSAPP_API_KEY` | Chave de autenticação da API de WhatsApp. | `seu_auth_token` |
 | `WHATSAPP_SENDER_NUMBER` | Número de telefone do remetente (com código do país). | `+244923000000` |
 | `ADMIN_WHATSAPP_NUMBER` | Número de WhatsApp do administrador para receber notificações. | `+244923111111` |
 
-**Guia recomendado:** use `GUIA_ZOHO_MAIL_RENDER.md` como instrução principal do Zoho Mail. Ele explica o valor de cada variável, onde encontrá-lo no Zoho e como testar depois do deploy.
+**Configuração comprovada:** use `smtp.zoho.com:587` com TLS (`EMAIL_SECURE=false` e `EMAIL_REQUIRE_TLS=true`). Essa combinação enviou uma mensagem de teste com sucesso para `mdrecargas@morasio.shop`. O host `smtppro.zoho.com` foi recusado por essa caixa.
 
 **Observação:** As variáveis `BUILT_IN_FORGE_API_URL` e `BUILT_IN_FORGE_API_KEY` foram desativadas no código, mas mantidas como strings vazias (`""`) para evitar erros de compilação. Você **NÃO** precisa configurá-las no Render.
 
