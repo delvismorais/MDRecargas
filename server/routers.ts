@@ -1449,6 +1449,16 @@ export const appRouter = router({
       }))
       .mutation(async ({ input }) => {
         console.log("[CHAT] Recebida mensagem do cliente:", input.message.substring(0, 100));
+        const { ENV } = await import("./_core/env");
+        const { getAssistantFallbackReply } = await import("./_core/assistantFallback");
+
+        // O assistente continua útil mesmo sem chave Gemini configurada no Render.
+        // As respostas de fallback consultam o catálogo e o blog no momento da pergunta.
+        if (!ENV.geminiApiKey) {
+          const fallback = await getAssistantFallbackReply(input.message);
+          return { reply: fallback.reply, needsWhatsApp: false, source: fallback.source, aiAvailable: false };
+        }
+
         const { invokeLLM } = await import("./_core/llm");
         type Tool = any;
         const { getActiveProducts, getActiveBanners, getDb } = await import("./db");
@@ -1639,10 +1649,8 @@ export const appRouter = router({
             
             let result = `=== PEDIDO ${order.orderNumber} ===\n`;
             result += `Estado: ${statusMap[order.status] || order.status}\n`;
-            result += `Cliente: ${order.customerName}\n`;
-            result += `Total: ${((order.totalAmount || 0) / 100).toFixed(2)} Kz\n`;
-            result += `Data: ${new Date(order.createdAt).toLocaleDateString("pt-AO")}\n`;
-            result += `Pagamento: ${order.paymentMethod}\n`;
+            result += `Data do pedido: ${new Date(order.createdAt).toLocaleDateString("pt-AO")}\n`;
+            result += `Por segurança, detalhes pessoais e comprovativos devem ser consultados na página de acompanhamento.\n`;
             if (order.items && order.items.length > 0) {
               result += `\nItens:\n`;
               order.items.forEach((item: any) => {
@@ -1763,12 +1771,15 @@ PODE AJUDAR COM:
         }
 
         const content = response.choices?.[0]?.message?.content;
-        const reply = typeof content === 'string' && content.trim() 
-          ? content 
-          : "Desculpe, não consegui processar sua pergunta. Por favor, tente novamente ou entre em contato via WhatsApp: +244 973 929 712";
-        
+        const generationFailed = response.choices?.[0]?.finish_reason === "error";
+        if (generationFailed || typeof content !== "string" || !content.trim()) {
+          const fallback = await getAssistantFallbackReply(input.message);
+          return { reply: fallback.reply, needsWhatsApp: false, source: fallback.source, aiAvailable: false };
+        }
+
+        const reply = content;
         console.log("[CHAT] Resposta final enviada ao cliente. Comprimento:", reply.length);
-        return { reply, needsWhatsApp: false };
+        return { reply, needsWhatsApp: false, source: "ai", aiAvailable: true };
       }),
   }),
   support: router({

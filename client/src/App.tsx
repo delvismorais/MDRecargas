@@ -56,6 +56,7 @@ import AdminMarketing from "@/pages/admin/Marketing";
 import OrderSuccess from "@/pages/OrderSuccess";
 import PublicInvoiceDownload from "@/pages/PublicInvoiceDownload";
 import SiteMotionLayer from "@/components/SiteMotionLayer";
+import PublicExperience from "@/components/PublicExperience";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -126,7 +127,9 @@ function App() {
       <CartProvider>
         <TooltipProvider>
           <ErrorBoundary>
-            <Router />
+            <PublicExperience>
+              <Router />
+            </PublicExperience>
             <SiteMotionLayer />
             <AIChatAssistant />
             <Toaster position="top-right" richColors />

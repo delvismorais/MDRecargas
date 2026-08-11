@@ -1,343 +1,88 @@
-import { useState, useRef, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { MessageCircle, X, Send, Loader2, Zap, Bot } from "lucide-react";
+import { Bot, ChevronDown, MessageCircle, Send, ShieldCheck, Sparkles, X, Zap } from "lucide-react";
 import { trpc } from "@/lib/trpc";
-import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 
-interface Message {
-  id: string;
-  type: "user" | "assistant";
-  content: string;
-  timestamp: Date;
-}
+type ChatMessage = { id: string; type: "user" | "assistant"; content: string; timestamp: number };
+type AssistantSource = "ai" | "catalog" | "blog" | "banners" | "payments" | "tracking" | "generic";
 
-const QUICK_PROMPTS = [
-  "Como faço uma recarga?",
-  "Quais métodos de pagamento?",
-  "Qual o estado do meu pedido?",
-  "Quanto tempo demora a entrega?",
-];
+const QUICK_PROMPTS = ["Quais recargas têm disponíveis?", "Quais promoções estão ativas?", "Como faço o pagamento?", "Quero acompanhar um pedido"];
+const WELCOME: ChatMessage = { id: "welcome", type: "assistant", content: "Olá, eu sou o **MD**, assistente da MD Recargas. Posso consultar produtos, promoções, artigos e orientar você sobre pagamentos e pedidos. O que procura?", timestamp: Date.now() };
+
+function renderText(content: string) {
+  return content.split(/(\*\*.*?\*\*)/g).map((part, index) => part.startsWith("**") && part.endsWith("**") ? <strong key={index} className="font-extrabold">{part.slice(2, -2)}</strong> : part);
+}
 
 export default function AIChatAssistant() {
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: "1",
-      type: "assistant",
-      content: "Olá! 👋 Sou o **MD**, assistente virtual da MD Recargas.\n\nPosso ajudá-lo com informações sobre produtos, pedidos, pagamentos e muito mais. Como posso ajudar?",
-      timestamp: new Date(),
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>([WELCOME]);
   const [inputValue, setInputValue] = useState("");
+  const [source, setSource] = useState<AssistantSource>("catalog");
   const [isLoading, setIsLoading] = useState(false);
   const [hasNewMessage, setHasNewMessage] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const chatMutation = trpc.chat.sendMessage.useMutation();
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
+  useEffect(() => {
+    const saved = window.sessionStorage.getItem("md-assistant-history");
+    if (!saved) return;
+    try {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length) setMessages(parsed);
+    } catch { window.sessionStorage.removeItem("md-assistant-history"); }
+  }, []);
 
   useEffect(() => {
-    scrollToBottom();
+    window.sessionStorage.setItem("md-assistant-history", JSON.stringify(messages.slice(-12)));
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
   useEffect(() => {
-    if (isOpen) {
-      setHasNewMessage(false);
-      setTimeout(() => inputRef.current?.focus(), 300);
-    }
-  }, [isOpen]);
+    const open = () => setIsOpen(true);
+    window.addEventListener("md:open-assistant", open);
+    return () => window.removeEventListener("md:open-assistant", open);
+  }, []);
 
-  const handleSendMessage = async (text?: string) => {
-    const messageText = text || inputValue;
-    if (!messageText.trim()) return;
+  useEffect(() => { if (isOpen) { setHasNewMessage(false); window.setTimeout(() => inputRef.current?.focus(), 260); } }, [isOpen]);
 
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      type: "user",
-      content: messageText,
-      timestamp: new Date(),
-    };
-
-    setMessages((prev) => [...prev, userMessage]);
+  const sendMessage = async (preset?: string) => {
+    const messageText = (preset || inputValue).trim();
+    if (!messageText || isLoading) return;
+    const userMessage: ChatMessage = { id: `u-${Date.now()}`, type: "user", content: messageText, timestamp: Date.now() };
+    const nextMessages = [...messages, userMessage];
+    setMessages(nextMessages);
     setInputValue("");
     setIsLoading(true);
 
     try {
-      const conversationHistory = messages
-        .slice(-6)
-        .map((msg) => ({
-          role: msg.type === "user" ? "user" : "assistant",
-          content: msg.content,
-        }));
-
-      const response = await chatMutation.mutateAsync({
-        message: messageText,
-        history: conversationHistory as any,
-      });
-
-      const assistantMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        type: "assistant",
-        content: typeof response.reply === "string" ? response.reply : "Desculpe, não consegui processar sua mensagem. Tente novamente ou contacte-nos via WhatsApp.",
-        timestamp: new Date(),
-      };
-
-      setMessages((prev) => [...prev, assistantMessage]);
-
-      if (response.needsWhatsApp) {
-        toast.info("Sua pergunta foi encaminhada para o WhatsApp. Entraremos em contacto em breve!");
-      }
-    } catch (error) {
-      const errorMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        type: "assistant",
-        content: "Ocorreu um erro ao processar a sua mensagem. Por favor, tente novamente ou contacte-nos via WhatsApp: **+244 973 929 712**",
-        timestamp: new Date(),
-      };
-      setMessages((prev) => [...prev, errorMessage]);
-      console.error(error);
-    } finally {
-      setIsLoading(false);
-    }
+      const response = await chatMutation.mutateAsync({ message: messageText, history: messages.slice(-6).map((message) => ({ role: message.type === "user" ? "user" : "assistant", content: message.content })) });
+      setSource((response.source || "catalog") as AssistantSource);
+      setMessages((current) => [...current, { id: `a-${Date.now()}`, type: "assistant", content: response.reply || "Não encontrei uma resposta agora. Tente novamente.", timestamp: Date.now() }]);
+    } catch {
+      setSource("generic");
+      setMessages((current) => [...current, { id: `a-${Date.now()}`, type: "assistant", content: "Não consegui consultar o site agora. Você pode tentar novamente, abrir o catálogo ou falar com a equipa pelo WhatsApp: **+244 973 929 712**.", timestamp: Date.now() }]);
+    } finally { setIsLoading(false); }
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSendMessage();
-    }
-  };
+  const resetConversation = () => { setMessages([{ ...WELCOME, id: `welcome-${Date.now()}`, timestamp: Date.now() }]); setSource("catalog"); };
+  const sourceLabel: Record<AssistantSource, string> = { ai: "IA com contexto do site", catalog: "Catálogo atualizado", blog: "Blog atualizado", banners: "Campanhas ativas", payments: "Guia de pagamentos", tracking: "Acompanhamento seguro", generic: "Suporte MD" };
 
-  // Render message content with basic markdown (bold, line breaks)
-  const renderContent = (content: string) => {
-    return content
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\n/g, '<br/>');
-  };
+  return <>
+    <motion.button onClick={() => setIsOpen((open) => !open)} className="fixed bottom-4 right-4 z-40 flex items-center gap-3 bg-[#171717] px-4 py-3 text-white shadow-[6px_6px_0_rgba(238,60,45,.92)] transition-colors hover:bg-[#ee3c2d] sm:bottom-6 sm:right-6" aria-label={isOpen ? "Fechar assistente" : "Abrir assistente"} whileHover={{ y: -2 }} whileTap={{ scale: .97 }}>
+      <span className="relative flex h-9 w-9 items-center justify-center bg-[#f5b721] text-black">{isOpen ? <X className="h-5 w-5" /> : <Bot className="h-5 w-5" />}{!isOpen && hasNewMessage && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-[#ee3c2d] ring-2 ring-[#171717]" />}</span>
+      <span className="text-left"><span className="block text-[9px] font-black uppercase tracking-[.15em] text-[#f5b721]">Online agora</span><span className="block text-[11px] font-black uppercase tracking-[.12em]">Assistente MD</span></span>
+    </motion.button>
 
-  const showQuickPrompts = messages.length === 1 && !isLoading;
-
-  return (
-    <>
-      {/* Floating Chat Button */}
-      <motion.button
-        onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-6 right-6 z-40 group"
-        aria-label="Abrir assistente"
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
-      >
-        <div className="relative">
-          {/* Glow effect */}
-          <div className="absolute inset-0 bg-primary rounded-full blur-xl opacity-60 group-hover:opacity-90 transition-opacity" />
-          
-          {/* Button */}
-          <div className="relative bg-primary hover:bg-primary/90 text-primary-foreground rounded-full shadow-lg hover:shadow-xl transition-all">
-            <AnimatePresence mode="wait">
-              {isOpen ? (
-                <motion.div
-                  key="close"
-                  initial={{ rotate: -90, opacity: 0 }}
-                  animate={{ rotate: 0, opacity: 1 }}
-                  exit={{ rotate: 90, opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                  className="p-4"
-                >
-                  <X className="h-6 w-6" />
-                </motion.div>
-              ) : (
-                <motion.div
-                  key="open"
-                  initial={{ rotate: 90, opacity: 0 }}
-                  animate={{ rotate: 0, opacity: 1 }}
-                  exit={{ rotate: -90, opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                  className="flex items-center gap-2 px-4 py-4"
-                >
-                  <MessageCircle className="h-6 w-6" />
-                  <span className="text-sm font-semibold hidden sm:inline pr-0">Suporte MD</span>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
-          {/* Notification badge */}
-          <AnimatePresence>
-            {!isOpen && hasNewMessage && (
-              <motion.div
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                exit={{ scale: 0 }}
-                className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center shadow-md"
-              >
-                1
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </motion.button>
-
-      {/* Chat Window */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="fixed bottom-24 right-6 z-40 w-96 max-w-[calc(100vw-24px)] bg-card rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-border"
-            style={{ height: "min(600px, calc(100vh - 120px))" }}
-          >
-            {/* Header */}
-            <div className="bg-primary text-primary-foreground p-4 flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-primary-foreground/20 flex items-center justify-center">
-                  <Bot className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-base leading-tight">Suporte MD</h3>
-                  <div className="flex items-center gap-1.5">
-                    <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
-                    <p className="text-xs opacity-80">Online agora</p>
-                  </div>
-                </div>
-              </div>
-              <button
-                onClick={() => setIsOpen(false)}
-                className="hover:bg-primary-foreground/20 p-1.5 rounded-lg transition-colors"
-                aria-label="Fechar chat"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            {/* Messages */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-muted/20">
-              {messages.map((message, index) => (
-                <motion.div
-                  key={message.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index === messages.length - 1 ? 0.1 : 0 }}
-                  className={`flex gap-2 ${message.type === "user" ? "justify-end" : "justify-start"}`}
-                >
-                  {message.type === "assistant" && (
-                    <div className="w-7 h-7 rounded-full bg-primary/15 flex items-center justify-center shrink-0 mt-1">
-                      <Bot className="h-4 w-4 text-primary" />
-                    </div>
-                  )}
-                  <div
-                    className={`max-w-[80%] px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed ${
-                      message.type === "user"
-                        ? "bg-primary text-primary-foreground rounded-tr-sm"
-                        : "bg-card border border-border text-foreground rounded-tl-sm shadow-sm"
-                    }`}
-                  >
-                    <div
-                      className="whitespace-pre-wrap"
-                      dangerouslySetInnerHTML={{ __html: renderContent(message.content) }}
-                    />
-                    <span className="text-[10px] opacity-50 mt-1 block text-right">
-                      {message.timestamp.toLocaleTimeString("pt-AO", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </span>
-                  </div>
-                  {message.type === "user" && (
-                    <div className="w-7 h-7 rounded-full bg-secondary flex items-center justify-center shrink-0 mt-1">
-                      <span className="text-xs font-bold text-secondary-foreground">Tu</span>
-                    </div>
-                  )}
-                </motion.div>
-              ))}
-
-              {/* Quick prompts */}
-              <AnimatePresence>
-                {showQuickPrompts && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    className="flex flex-col gap-2 mt-2"
-                  >
-                    <p className="text-xs text-muted-foreground text-center">Perguntas frequentes:</p>
-                    <div className="flex flex-wrap gap-1.5 justify-center">
-                      {QUICK_PROMPTS.map((prompt) => (
-                        <button
-                          key={prompt}
-                          onClick={() => handleSendMessage(prompt)}
-                          className="text-xs px-3 py-1.5 rounded-full border border-primary/30 bg-primary/5 hover:bg-primary/15 text-primary transition-colors font-medium"
-                        >
-                          {prompt}
-                        </button>
-                      ))}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              {/* Loading indicator */}
-              {isLoading && (
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="flex gap-2 justify-start"
-                >
-                  <div className="w-7 h-7 rounded-full bg-primary/15 flex items-center justify-center shrink-0 mt-1">
-                    <Bot className="h-4 w-4 text-primary" />
-                  </div>
-                  <div className="bg-card border border-border px-4 py-3 rounded-2xl rounded-tl-sm shadow-sm">
-                    <div className="flex gap-1 items-center">
-                      <div className="w-2 h-2 bg-primary/60 rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
-                      <div className="w-2 h-2 bg-primary/60 rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
-                      <div className="w-2 h-2 bg-primary/60 rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-              <div ref={messagesEndRef} />
-            </div>
-
-            {/* Input */}
-            <div className="border-t p-3 bg-card shrink-0">
-              <div className="flex gap-2 items-center">
-                <Input
-                  ref={inputRef}
-                  type="text"
-                  placeholder="Escreva a sua pergunta..."
-                  value={inputValue}
-                  onChange={(e) => setInputValue(e.target.value)}
-                  onKeyPress={handleKeyPress}
-                  disabled={isLoading}
-                  className="text-sm rounded-xl border-border/60 bg-muted/30 focus:bg-card"
-                />
-                <Button
-                  onClick={() => handleSendMessage()}
-                  disabled={isLoading || !inputValue.trim()}
-                  size="icon"
-                  className="rounded-xl shrink-0 bg-primary hover:bg-primary/90"
-                >
-                  {isLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Send className="h-4 w-4" />
-                  )}
-                </Button>
-              </div>
-              <p className="text-[10px] text-muted-foreground mt-1.5 text-center">
-                <Zap className="inline h-3 w-3 mr-0.5 text-yellow-500" />
-                Assistente com IA — responde em segundos
-              </p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
-  );
+    <AnimatePresence>{isOpen && <motion.section initial={{ opacity: 0, y: 26, scale: .96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 18, scale: .97 }} transition={{ type: "spring", stiffness: 340, damping: 28 }} className="fixed bottom-20 right-3 z-40 flex h-[min(660px,calc(100dvh-106px))] w-[calc(100vw-24px)] max-w-[420px] flex-col overflow-hidden border border-black/30 bg-[#f7f5ef] shadow-[14px_14px_0_rgba(23,23,23,.24)] sm:bottom-24 sm:right-6 sm:w-[410px]" aria-label="Assistente virtual MD">
+      <header className="relative overflow-hidden bg-[#171717] px-5 py-5 text-white"><div className="absolute -right-10 -top-12 h-36 w-36 rounded-full bg-[#f5b721]/20 blur-2xl" /><div className="relative flex items-start justify-between gap-4"><div className="flex gap-3"><span className="flex h-11 w-11 shrink-0 items-center justify-center bg-[#f5b721] text-black"><Bot className="h-5 w-5" /></span><div><p className="text-[9px] font-black uppercase tracking-[.16em] text-[#f5b721]">MD Recargas</p><h2 className="font-display mt-1 text-3xl font-black uppercase leading-[.82] tracking-[-.04em]">Assistente MD</h2><p className="mt-2 flex items-center gap-1.5 text-[10px] font-semibold text-white/62"><span className="h-1.5 w-1.5 bg-[#f5b721]" />{sourceLabel[source]}</p></div></div><div className="flex gap-1"><button onClick={resetConversation} className="p-2 text-white/65 hover:text-[#f5b721]" title="Nova conversa" aria-label="Nova conversa"><Sparkles className="h-4 w-4" /></button><button onClick={() => setIsOpen(false)} className="p-2 text-white/65 hover:text-[#f5b721]" aria-label="Minimizar assistente"><ChevronDown className="h-5 w-5" /></button></div></div></header>
+      <div className="flex-1 overflow-y-auto bg-[linear-gradient(rgba(23,23,23,.04)_1px,transparent_1px),linear-gradient(90deg,rgba(23,23,23,.04)_1px,transparent_1px)] bg-[size:24px_24px] p-4 sm:p-5"><div className="space-y-4">{messages.map((message) => <motion.div key={message.id} initial={{ opacity: 0, y: 9 }} animate={{ opacity: 1, y: 0 }} className={message.type === "user" ? "flex justify-end" : "flex justify-start gap-2.5"}>{message.type === "assistant" && <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center bg-[#171717] text-[#f5b721]"><Bot className="h-3.5 w-3.5" /></span>}<div className={message.type === "user" ? "max-w-[85%] bg-[#ee3c2d] px-4 py-3 text-sm leading-6 text-white" : "max-w-[84%] border border-black/13 bg-[#fffefb] px-4 py-3 text-sm leading-6 text-black/76 shadow-[3px_3px_0_rgba(23,23,23,.06)]"}><span className="whitespace-pre-wrap">{renderText(message.content)}</span><span className={message.type === "user" ? "mt-1 block text-right text-[9px] text-white/60" : "mt-1 block text-right text-[9px] text-black/36"}>{new Date(message.timestamp).toLocaleTimeString("pt-AO", { hour: "2-digit", minute: "2-digit" })}</span></div></motion.div>)}
+        {messages.length === 1 && !isLoading && <div className="ml-9 flex flex-wrap gap-2 pt-1">{QUICK_PROMPTS.map((prompt) => <button key={prompt} onClick={() => sendMessage(prompt)} className="border border-black/15 bg-white px-3 py-2 text-left text-[10px] font-black uppercase tracking-[.08em] text-black/70 transition-colors hover:border-[#ee3c2d] hover:text-[#ee3c2d]">{prompt}</button>)}</div>}
+        {isLoading && <div className="flex gap-2.5"><span className="mt-1 flex h-7 w-7 items-center justify-center bg-[#171717] text-[#f5b721]"><Bot className="h-3.5 w-3.5" /></span><div className="flex gap-1 border border-black/13 bg-white px-4 py-4">{[0, 120, 240].map((delay) => <span key={delay} className="h-2 w-2 animate-bounce bg-[#ee3c2d]" style={{ animationDelay: `${delay}ms` }} />)}</div></div>}
+        <div ref={messagesEndRef} /></div></div>
+      <footer className="border-t border-black/15 bg-[#fffefb] p-3"><div className="flex gap-2"><Input ref={inputRef} value={inputValue} onChange={(event) => setInputValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(); } }} disabled={isLoading} placeholder="Ex.: Quanto custa Free Fire?" className="h-12 flex-1 border-black/15 px-3 text-sm" /><Button onClick={() => sendMessage()} disabled={isLoading || !inputValue.trim()} className="h-12 w-12 rounded-none bg-[#171717] p-0 text-[#f5b721] hover:bg-[#ee3c2d] hover:text-white" aria-label="Enviar mensagem">{isLoading ? <Zap className="h-4 w-4 animate-pulse" /> : <Send className="h-4 w-4" />}</Button></div><p className="mt-2 flex items-center justify-center gap-1 text-[9px] font-semibold text-black/43"><ShieldCheck className="h-3 w-3 text-[#ee3c2d]" />Informações de produtos e campanhas consultadas no site.</p></footer>
+    </motion.section>}</AnimatePresence>
+  </>;
 }

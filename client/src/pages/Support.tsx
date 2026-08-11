@@ -1,397 +1,47 @@
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MessageSquare, Phone, Mail, Clock, Send, Bot, ChevronDown, ChevronUp, Zap, ExternalLink, Loader2 } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { ArrowRight, Bot, ChevronDown, ChevronUp, Clock3, Mail, MessageSquare, Phone, Send, ShieldCheck, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 import { motion, AnimatePresence } from "framer-motion";
 
 const FAQ_ITEMS = [
-  {
-    question: "Como faço para rastrear o meu pedido?",
-    answer: "Pode rastrear o seu pedido na página \"Acompanhar Pedido\". Basta inserir o número do pedido (ex: MD12345) para ver o estado e histórico de notificações em tempo real.",
-  },
-  {
-    question: "Quais são os métodos de pagamento aceites?",
-    answer: "Aceitamos Express (973 929 712), PayPay AO (930 441 438), Unitel Money (973 929 712), IBAN Banco BAI e IBAN Banco BFA. Escolha o método que preferir no checkout.",
-  },
-  {
-    question: "Quanto tempo leva para receber o meu pedido?",
-    answer: "Recargas digitais são processadas em até 1 hora após confirmação do pagamento. Produtos físicos levam 2-5 dias úteis. Receberá notificações sobre o estado do pedido.",
-  },
-  {
-    question: "Como criar uma conta?",
-    answer: "Clique em \"Entrar\" no topo da página e selecione \"Criar Conta\". Preencha os seus dados e pronto! Com conta, acumula pontos de fidelidade e tem acesso ao programa de afiliados.",
-  },
-  {
-    question: "Posso cancelar ou modificar o meu pedido?",
-    answer: "Sim! Entre em contacto via WhatsApp ou email o mais rápido possível. Se o pedido ainda não foi processado, podemos cancelar ou modificar.",
-  },
-  {
-    question: "Como funciona o sistema de pontos?",
-    answer: "Ganha 1 ponto por cada 100 Kz gastos. Os pontos acumulam automaticamente após cada compra confirmada e podem ser usados como desconto em compras futuras.",
-  },
-  {
-    question: "O que é o programa de afiliados?",
-    answer: "Qualquer utilizador registado pode tornar-se afiliado. Partilhe o seu código de afiliado e ganhe comissão por cada venda gerada. Acesse o painel de afiliado no seu perfil.",
-  },
+  ["Como acompanho o meu pedido?", "Acesse Acompanhar Pedido e informe o número recebido após a compra. Você verá o estado e o histórico do pedido."],
+  ["Quais pagamentos são aceites?", "Pode escolher Express, PayPay AO, Unitel Money ou transferência bancária durante o checkout."],
+  ["Quanto demora a entrega?", "Recargas digitais são processadas após a confirmação do pagamento. Produtos físicos seguem o prazo exibido no pedido."],
+  ["Posso falar com uma pessoa?", "Sim. Use o WhatsApp ou envie a mensagem abaixo. A equipa responde assim que possível."],
 ];
 
-function FAQItem({ question, answer, index }: { question: string; answer: string; index: number }) {
-  const [isOpen, setIsOpen] = useState(false);
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ delay: index * 0.05 }}
-    >
-      <Card className="overflow-hidden">
-        <button
-          onClick={() => setIsOpen(!isOpen)}
-          className="w-full text-left p-5 flex items-center justify-between gap-4 hover:bg-muted/30 transition-colors"
-        >
-          <span className="font-semibold text-foreground">{question}</span>
-          <div className="shrink-0 text-muted-foreground">
-            {isOpen ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
-          </div>
-        </button>
-        <AnimatePresence>
-          {isOpen && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="overflow-hidden"
-            >
-              <div className="px-5 pb-5 text-muted-foreground text-sm leading-relaxed border-t pt-4">
-                {answer}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </Card>
-    </motion.div>
-  );
-}
-
-// Mini chat component integrado na página de suporte
-function InlineChatWidget() {
-  const [messages, setMessages] = useState<Array<{ type: "user" | "assistant"; content: string; id: string }>>([
-    { id: "1", type: "assistant", content: "Olá! 👋 Sou o MD, assistente virtual. Como posso ajudar?" },
-  ]);
-  const [input, setInput] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const chatMutation = trpc.chat.sendMessage.useMutation();
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
-
-  const handleSend = async (text?: string) => {
-    const msg = text || input;
-    if (!msg.trim() || isLoading) return;
-    setInput("");
-    setMessages(prev => [...prev, { id: Date.now().toString(), type: "user", content: msg }]);
-    setIsLoading(true);
-    try {
-      const history = messages.slice(-4).map(m => ({ role: m.type === "user" ? "user" : "assistant" as any, content: m.content }));
-      const response = await chatMutation.mutateAsync({ message: msg, history });
-      setMessages(prev => [...prev, {
-        id: (Date.now() + 1).toString(),
-        type: "assistant",
-        content: typeof response.reply === "string" ? response.reply : "Não consegui processar. Tente via WhatsApp.",
-      }]);
-    } catch {
-      setMessages(prev => [...prev, { id: (Date.now() + 1).toString(), type: "assistant", content: "Erro ao processar. Contacte-nos via WhatsApp: +244 973 929 712" }]);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const QUICK = ["Estado do meu pedido", "Métodos de pagamento", "Como fazer recarga?"];
-
-  return (
-    <Card className="flex flex-col h-[420px] overflow-hidden">
-      <CardHeader className="bg-primary text-primary-foreground py-3 px-4 shrink-0">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-full bg-primary-foreground/20 flex items-center justify-center">
-            <Bot className="h-4 w-4" />
-          </div>
-          <div>
-            <CardTitle className="text-sm font-bold">Assistente MD</CardTitle>
-            <div className="flex items-center gap-1">
-              <div className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse" />
-              <span className="text-[10px] opacity-80">Online</span>
-            </div>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="flex-1 overflow-y-auto p-3 space-y-2 bg-muted/10">
-        {messages.map((msg) => (
-          <div key={msg.id} className={`flex ${msg.type === "user" ? "justify-end" : "justify-start"}`}>
-            <div className={`max-w-[85%] px-3 py-2 rounded-xl text-sm leading-relaxed ${
-              msg.type === "user"
-                ? "bg-primary text-primary-foreground rounded-tr-sm"
-                : "bg-card border border-border text-foreground rounded-tl-sm"
-            }`}>
-              {msg.content}
-            </div>
-          </div>
-        ))}
-        {messages.length === 1 && !isLoading && (
-          <div className="flex flex-wrap gap-1.5 mt-2">
-            {QUICK.map(q => (
-              <button key={q} onClick={() => handleSend(q)} className="text-xs px-2.5 py-1 rounded-full border border-primary/30 bg-primary/5 hover:bg-primary/15 text-primary transition-colors">
-                {q}
-              </button>
-            ))}
-          </div>
-        )}
-        {isLoading && (
-          <div className="flex justify-start">
-            <div className="bg-card border border-border px-3 py-2 rounded-xl rounded-tl-sm">
-              <div className="flex gap-1">
-                {[0, 150, 300].map(delay => (
-                  <div key={delay} className="w-1.5 h-1.5 bg-primary/60 rounded-full animate-bounce" style={{ animationDelay: `${delay}ms` }} />
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-        <div ref={messagesEndRef} />
-      </CardContent>
-      <div className="border-t p-2 bg-card shrink-0">
-        <div className="flex gap-2">
-          <Input
-            value={input}
-            onChange={e => setInput(e.target.value)}
-            onKeyPress={e => e.key === "Enter" && handleSend()}
-            placeholder="Escreva aqui..."
-            disabled={isLoading}
-            className="text-sm rounded-xl"
-          />
-          <Button onClick={() => handleSend()} disabled={isLoading || !input.trim()} size="icon" className="rounded-xl shrink-0">
-            {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          </Button>
-        </div>
-      </div>
-    </Card>
-  );
+function FAQItem({ item, index }: { item: string[]; index: number }) {
+  const [open, setOpen] = useState(false);
+  return <motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: index * .05 }} className="border border-black/15 bg-[#fbfaf6]">
+    <button onClick={() => setOpen(!open)} className="flex w-full items-center justify-between gap-4 p-5 text-left"><span className="font-display text-xl font-black uppercase leading-[.92] tracking-[-.025em]">{item[0]}</span>{open ? <ChevronUp className="h-5 w-5 shrink-0 text-[#ee3c2d]" /> : <ChevronDown className="h-5 w-5 shrink-0" />}</button>
+    <AnimatePresence>{open && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden"><p className="border-t border-black/10 px-5 py-5 text-sm leading-7 text-black/62">{item[1]}</p></motion.div>}</AnimatePresence>
+  </motion.div>;
 }
 
 export default function Support() {
-  useEffect(() => {
-    setSEOTags({
-      title: 'Suporte | Morásio Digital',
-      description: 'Entre em contacto com a nossa equipa de suporte. Estamos aqui para ajudar com as suas dúvidas e problemas.',
-      image: DEFAULT_SEO_CONFIG.image,
-      url: window.location.href,
-      type: 'website',
-      keywords: [...(DEFAULT_SEO_CONFIG.keywords || []), 'suporte', 'ajuda', 'contato'],
-    });
-  }, []);
-
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    subject: "",
-    message: "",
-  });
-  const [isLoading, setIsLoading] = useState(false);
+  const [formData, setFormData] = useState({ name: "", email: "", phone: "", subject: "", message: "" });
   const contactMutation = trpc.support.sendMessage.useMutation();
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-  };
+  useEffect(() => { setSEOTags({ title: "Suporte | MD Recargas", description: "Apoio rápido para pagamentos, pedidos e recargas.", image: DEFAULT_SEO_CONFIG.image, url: window.location.href, type: "website" }); }, []);
+  const openAssistant = () => window.dispatchEvent(new Event("md:open-assistant"));
+  const handleSubmit = async (event: React.FormEvent) => { event.preventDefault(); if (!formData.name || !formData.email || !formData.message) return toast.error("Preencha nome, e-mail e mensagem."); try { await contactMutation.mutateAsync(formData); toast.success("Mensagem recebida. A nossa equipa responderá em breve."); setFormData({ name: "", email: "", phone: "", subject: "", message: "" }); } catch { toast.error("Não foi possível enviar a mensagem. Tente novamente."); } };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.name || !formData.email || !formData.message) {
-      toast.error("Por favor, preencha todos os campos obrigatórios");
-      return;
-    }
-    setIsLoading(true);
-    try {
-      await contactMutation.mutateAsync(formData);
-      toast.success("Mensagem enviada com sucesso! Entraremos em contacto em breve.");
-      setFormData({ name: "", email: "", phone: "", subject: "", message: "" });
-    } catch (error) {
-      toast.error("Erro ao enviar mensagem. Tente novamente.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <Header />
-      
-      <main className="flex-1 w-full">
-        {/* Hero */}
-        <section className="bg-primary text-primary-foreground py-12 md:py-16">
-          <div className="container">
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-              <h1 className="text-3xl md:text-4xl font-bold mb-3">Central de Suporte</h1>
-              <p className="text-lg opacity-90">Estamos aqui para ajudar! Escolha a forma de contacto que preferir.</p>
-            </motion.div>
-          </div>
-        </section>
-
-        {/* Contact Methods */}
-        <section className="py-10 md:py-14">
-          <div className="container">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-12">
-              {[
-                {
-                  icon: <Phone className="h-6 w-6 text-green-600" />,
-                  bg: "bg-green-500/10",
-                  title: "WhatsApp",
-                  desc: "Chat rápido e direto com a nossa equipa",
-                  link: "https://wa.me/244973929712?text=Olá,%20gostaria%20de%20ajuda",
-                  linkText: "+244 973 929 712",
-                  linkClass: "text-green-600 hover:text-green-700",
-                },
-                {
-                  icon: <Mail className="h-6 w-6 text-primary" />,
-                  bg: "bg-primary/10",
-                  title: "Email",
-                  desc: "Envie a sua dúvida por email",
-                  link: "mailto:morasiodigital@gmail.com",
-                  linkText: "morasiodigital@gmail.com",
-                  linkClass: "text-primary hover:text-primary/80",
-                },
-                {
-                  icon: <Clock className="h-6 w-6 text-orange-600" />,
-                  bg: "bg-orange-500/10",
-                  title: "Horário",
-                  desc: "Segunda a Sexta",
-                  link: null,
-                  linkText: "08:00 - 18:00",
-                  linkClass: "text-lg font-semibold text-foreground",
-                },
-              ].map((item, i) => (
-                <motion.div
-                  key={item.title}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.1 }}
-                >
-                  <Card className="p-6 h-full hover:shadow-lg transition-shadow">
-                    <div className="flex items-center gap-4 mb-3">
-                      <div className={`${item.bg} p-3 rounded-full`}>{item.icon}</div>
-                      <h3 className="text-xl font-bold">{item.title}</h3>
-                    </div>
-                    <p className="text-muted-foreground mb-3 text-sm">{item.desc}</p>
-                    {item.link ? (
-                      <a href={item.link} target="_blank" rel="noopener noreferrer" className={`${item.linkClass} font-semibold transition-colors flex items-center gap-1 text-sm`}>
-                        {item.linkText} <ExternalLink className="h-3 w-3" />
-                      </a>
-                    ) : (
-                      <span className={item.linkClass}>{item.linkText}</span>
-                    )}
-                  </Card>
-                </motion.div>
-              ))}
-            </div>
-
-            {/* Chat + Form side by side */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
-              {/* Inline Chat */}
-              <motion.div initial={{ opacity: 0, x: -20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }}>
-                <h2 className="text-2xl font-bold mb-4 flex items-center gap-2">
-                  <Bot className="h-6 w-6 text-primary" />
-                  Assistente Virtual
-                  <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-normal flex items-center gap-1">
-                    <Zap className="h-3 w-3" /> IA
-                  </span>
-                </h2>
-                <p className="text-muted-foreground text-sm mb-4">Obtenha respostas instantâneas com o nosso assistente com inteligência artificial.</p>
-                <InlineChatWidget />
-              </motion.div>
-
-              {/* Contact Form */}
-              <motion.div initial={{ opacity: 0, x: 20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }}>
-                <h2 className="text-2xl font-bold mb-4 flex items-center gap-2">
-                  <MessageSquare className="h-6 w-6 text-primary" />
-                  Envie uma Mensagem
-                </h2>
-                <p className="text-muted-foreground text-sm mb-4">Para questões mais detalhadas, envie uma mensagem e responderemos em breve.</p>
-                <Card>
-                  <CardContent className="pt-6">
-                    <form onSubmit={handleSubmit} className="space-y-4">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-sm font-medium mb-1">Nome *</label>
-                          <Input type="text" name="name" value={formData.name} onChange={handleChange} placeholder="O seu nome" required />
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium mb-1">Email *</label>
-                          <Input type="email" name="email" value={formData.email} onChange={handleChange} placeholder="seu@email.com" required />
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium mb-1">Telefone</label>
-                        <Input type="tel" name="phone" value={formData.phone} onChange={handleChange} placeholder="+244 923 929 712" />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium mb-1">Assunto</label>
-                        <Input type="text" name="subject" value={formData.subject} onChange={handleChange} placeholder="Assunto da mensagem" />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium mb-1">Mensagem *</label>
-                        <textarea
-                          name="message"
-                          value={formData.message}
-                          onChange={handleChange}
-                          placeholder="Descreva o seu problema ou dúvida..."
-                          rows={5}
-                          className="w-full px-3 py-2 border border-input bg-background text-foreground rounded-md focus:outline-none focus:ring-2 focus:ring-primary resize-none text-sm"
-                          required
-                        />
-                      </div>
-                      <Button type="submit" disabled={isLoading} className="w-full gap-2">
-                        <Send className="h-4 w-4" />
-                        {isLoading ? "A enviar..." : "Enviar Mensagem"}
-                      </Button>
-                    </form>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            </div>
-          </div>
-        </section>
-
-        {/* FAQ */}
-        <section className="py-10 md:py-14 bg-muted/30">
-          <div className="container">
-            <motion.h2
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="text-3xl font-bold mb-8 text-center"
-            >
-              Perguntas Frequentes
-            </motion.h2>
-            <div className="max-w-3xl mx-auto space-y-3">
-              {FAQ_ITEMS.map((item, index) => (
-                <FAQItem key={index} {...item} index={index} />
-              ))}
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <Footer />
-    </div>
-  );
+  return <div className="min-h-screen flex flex-col"><Header /><main className="flex-1">
+    <section className="md-page-hero" style={{ backgroundImage: "url('/images/md-cta-delivery.jpg')", backgroundSize: "cover", backgroundPosition: "center" }}><div className="container w-full py-12 sm:py-16"><motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} className="max-w-3xl"><p className="mb-4 inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[.17em] text-[#f5b721]"><Sparkles className="h-4 w-4" /> Atendimento MD Recargas</p><h1 className="md-page-title">Ajuda rápida.<br /><span className="text-[#f5b721]">Jogo sem pausa.</span></h1><p className="mt-6 max-w-xl text-sm leading-7 text-white/74 sm:text-base">Tire dúvidas, acompanhe seu pedido ou fale com a equipa usando o canal que for melhor para você.</p></motion.div></div></section>
+    <section className="md-page-wrap"><div className="container">
+      <div className="grid gap-4 md:grid-cols-3">{[{ icon: MessageSquare, title: "WhatsApp", text: "Atendimento direto com a equipa", action: "Abrir conversa", href: "https://wa.me/244973929712?text=Olá,%20preciso%20de%20ajuda%20na%20MD%20Recargas" }, { icon: Mail, title: "E-mail", text: "Envie a sua solicitação por escrito", action: "recargas@morasio.shop", href: "mailto:recargas@morasio.shop" }, { icon: Clock3, title: "Acompanhar pedido", text: "Consulte o estado de uma compra", action: "Ver pedido", href: "/acompanhar-pedido" }].map(({ icon: Icon, title, text, action, href }, index) => <motion.a key={title} href={href} target={href.startsWith("http") ? "_blank" : undefined} rel={href.startsWith("http") ? "noreferrer" : undefined} initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: index * .08 }} className="group border border-black/15 bg-[#fbfaf6] p-6 shadow-[6px_6px_0_rgba(23,23,23,.08)] transition-transform hover:-translate-y-1"><span className="flex h-11 w-11 items-center justify-center bg-[#f5b721] text-black"><Icon className="h-5 w-5" /></span><h2 className="font-display mt-7 text-3xl font-black uppercase leading-[.86]">{title}</h2><p className="mt-3 text-sm leading-6 text-black/60">{text}</p><span className="mt-6 inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[.13em] group-hover:text-[#ee3c2d]">{action}<ArrowRight className="h-4 w-4" /></span></motion.a>)}</div>
+      <div className="mt-14 grid gap-8 lg:grid-cols-[.82fr_1.18fr]">
+        <aside className="md-cta-panel p-7 sm:p-9"><Bot className="h-8 w-8 text-[#f5b721]" /><p className="mt-7 text-[10px] font-black uppercase tracking-[.16em] text-[#f5b721]">Assistente inteligente</p><h2 className="font-display mt-3 text-5xl font-black uppercase leading-[.84] tracking-[-.04em]">Pergunte<br />ao MD.</h2><p className="mt-5 max-w-sm text-sm leading-7 text-white/70">O assistente consulta produtos, promoções, blog e informações atuais do site para orientar a sua compra.</p><Button onClick={openAssistant} className="md-gold-button mt-7 h-12 rounded-none text-[10px] font-black uppercase tracking-[.13em]">Abrir assistente <ArrowRight className="ml-2 h-4 w-4" /></Button><div className="mt-9 border-t border-white/15 pt-5 text-xs text-white/55"><ShieldCheck className="mr-2 inline h-4 w-4 text-[#f5b721]" />Para dados pessoais do pedido, tenha o número em mãos.</div></aside>
+        <Card className="md-prose-card border-0 shadow-none"><CardContent className="p-6 sm:p-9"><p className="md-section-kicker">Mensagem para a equipa</p><h2 className="font-display mt-3 text-4xl font-black uppercase leading-[.88] tracking-[-.04em]">Conte o que precisa.</h2><form onSubmit={handleSubmit} className="mt-8 space-y-4"><div className="grid gap-4 sm:grid-cols-2"><label className="text-sm font-semibold">Nome<Input value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="mt-2 h-11" placeholder="Seu nome" /></label><label className="text-sm font-semibold">E-mail<Input type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} className="mt-2 h-11" placeholder="seu@email.com" /></label></div><label className="block text-sm font-semibold">Telefone (opcional)<Input value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} className="mt-2 h-11" placeholder="+244 ..." /></label><label className="block text-sm font-semibold">Assunto<Input value={formData.subject} onChange={(e) => setFormData({ ...formData, subject: e.target.value })} className="mt-2 h-11" placeholder="Sobre o que precisa de ajuda?" /></label><label className="block text-sm font-semibold">Mensagem<textarea value={formData.message} onChange={(e) => setFormData({ ...formData, message: e.target.value })} className="mt-2 min-h-32 w-full p-3 text-sm" placeholder="Descreva a sua dúvida..." /></label><Button type="submit" disabled={contactMutation.isPending} className="md-dark-button h-12 w-full rounded-none text-[10px] font-black uppercase tracking-[.13em]"><Send className="mr-2 h-4 w-4" />{contactMutation.isPending ? "A enviar..." : "Enviar mensagem"}</Button></form></CardContent></Card>
+      </div>
+      <section className="mt-16 border-t border-black/15 pt-12"><div className="mb-8 text-center"><p className="md-section-kicker">Respostas diretas</p><h2 className="font-display mt-3 text-5xl font-black uppercase leading-[.86] tracking-[-.04em]">Perguntas frequentes</h2></div><div className="mx-auto max-w-4xl space-y-3">{FAQ_ITEMS.map((item, index) => <FAQItem key={item[0]} item={item} index={index} />)}</div></section>
+    </div></section>
+  </main><Footer /></div>;
 }
