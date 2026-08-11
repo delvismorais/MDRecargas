@@ -2,281 +2,54 @@ import { useLocation } from "wouter";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useCart } from "@/contexts/CartContext";
 import { formatPrice } from "@/const";
-import { Minus, Plus, Trash2, ShoppingBag, ArrowRight, Tag } from "lucide-react";
+import { Minus, Plus, Trash2, ShoppingBag, ArrowRight, Tag, ArrowLeft } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function Cart() {
   const [, setLocation] = useLocation();
   const { items, removeItem, updateQuantity, totalAmount, clearCart } = useCart();
-
-  const totalShippingCost = items.reduce((acc, item) => {
-    return acc + (item.categoryType === "physical" ? (item.shippingCost || 0) * item.quantity : 0);
-  }, 0);
-
+  const totalShippingCost = items.reduce((total, item) => total + (item.categoryType === "physical" ? (item.shippingCost || 0) * item.quantity : 0), 0);
   const hasPhysicalProduct = items.some((item) => item.categoryType === "physical");
 
-  if (items.length === 0) {
+  if (!items.length) {
     return (
-      <div className="min-h-screen flex flex-col bg-slate-950">
-        <Header />
-        <main className="flex-1 py-8 sm:py-16 bg-slate-950">
-          <div className="container">
-            <motion.div
-              className="max-w-md mx-auto text-center py-12"
-              initial={{ opacity: 0, y: 32 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center">
-                <ShoppingBag className="h-12 w-12 text-slate-500" />
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-bold mb-3 text-white">Carrinho vazio</h1>
-              <p className="text-sm sm:text-base text-slate-400 mb-8">
-                Adicione produtos ao carrinho para continuar com a compra.
-              </p>
-              <Button size="lg" onClick={() => setLocation("/produtos")} className="gap-2">
-                Ver Produtos
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </motion.div>
-          </div>
-        </main>
-        <Footer />
-      </div>
+      <div className="min-h-screen bg-[#f8f6f0]"><Header /><main className="container flex min-h-[60vh] items-center justify-center py-12"><motion.div initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} className="max-w-lg border border-black/15 bg-white p-8 text-center sm:p-12"><span className="mx-auto flex h-16 w-16 items-center justify-center bg-[#171717] text-[#f5b721]"><ShoppingBag className="h-7 w-7" /></span><p className="md-section-kicker mt-6">Seu carrinho</p><h1 className="font-display mt-3 text-6xl font-black uppercase leading-[.78] tracking-[-.05em]">Ainda está<br />vazio.</h1><p className="mx-auto mt-6 max-w-sm text-sm leading-7 text-black/55">Escolha uma recarga no catálogo para começar a sua próxima compra.</p><Button onClick={() => setLocation("/produtos")} className="md-gold-button mt-8 h-13 rounded-none text-[10px] font-black uppercase tracking-[.14em]">Explorar recargas <ArrowRight className="ml-2 h-4 w-4" /></Button></motion.div></main><Footer /></div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-950">
+    <div className="min-h-screen bg-[#f8f6f0] text-[#171717]">
       <Header />
-
-      <main className="flex-1 py-6 sm:py-10 bg-slate-950">
+      <main className="md-paper md-card-grid py-10 md:py-14">
         <div className="container">
-          <motion.h1
-            className="text-xl sm:text-2xl lg:text-3xl font-black mb-6 text-white uppercase tracking-wider"
-            initial={{ opacity: 0, x: -16 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.4 }}
-          >
-            Carrinho de Compras
-            <span className="ml-2 text-base font-normal text-slate-400">
-              ({items.length} {items.length === 1 ? "item" : "itens"})
-            </span>
-          </motion.h1>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-            {/* Cart Items */}
-            <div className="lg:col-span-2 space-y-3">
+          <div className="mb-8 flex flex-col gap-4 border-b border-black/15 pb-6 sm:flex-row sm:items-end sm:justify-between"><div><p className="md-section-kicker">Pedido em preparação</p><h1 className="md-section-title mt-2">Seu carrinho</h1></div><p className="text-sm text-black/50">{items.length} {items.length === 1 ? "item selecionado" : "itens selecionados"}</p></div>
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="space-y-3">
               <AnimatePresence initial={false}>
                 {items.map((item, index) => (
-                  <motion.div
-                    key={item.cartItemId}
-                    layout
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, x: -32, transition: { duration: 0.25 } }}
-                    transition={{ duration: 0.35, delay: index * 0.05 }}
-                  >
-                    <Card className="overflow-hidden bg-slate-900 border-slate-800 text-white hover:border-slate-700 hover:shadow-md transition-shadow duration-200">
-                      <CardContent className="p-3 sm:p-5">
-                        <div className="flex gap-3 sm:gap-4">
-                          {item.productImage ? (
-                            <img
-                              src={item.productImage}
-                              alt={item.productName}
-                              className="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-xl flex-shrink-0"
-                            />
-                          ) : (
-                            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-slate-800 flex items-center justify-center flex-shrink-0">
-                              <ShoppingBag className="h-8 w-8 text-slate-500" />
-                            </div>
-                          )}
-
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-start justify-between gap-2 mb-1">
-                              <div className="min-w-0">
-                                <h3 className="font-semibold text-sm sm:text-base text-white truncate">
-                                  {item.productName}
-                                </h3>
-                                {item.gameName && (
-                                  <p className="text-xs text-slate-300 flex items-center gap-1 mt-0.5">
-                                    <Tag className="h-3 w-3" />
-                                    {item.gameName}
-                                  </p>
-                                )}
-                              </div>
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                className="text-slate-300 hover:text-red-400 h-7 w-7 flex-shrink-0 -mt-0.5"
-                                onClick={() => removeItem(item.cartItemId)}
-                                title="Remover item"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
-                            </div>
-
-                            <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
-                              {/* Quantity Controls */}
-                              <div className="flex items-center gap-1.5 bg-slate-800 rounded-lg p-0.5">
-                                <Button
-                                  size="icon"
-                                  variant="ghost"
-                                  className="h-7 w-7 rounded-md text-slate-200 hover:bg-slate-700 hover:text-white"
-                                  onClick={() =>
-                                    updateQuantity(item.cartItemId, item.quantity - 1)
-                                  }
-                                >
-                                  <Minus className="h-3 w-3" />
-                                </Button>
-                                <Input
-                                  type="number"
-                                  min="1"
-                                  value={item.quantity}
-                                  onChange={(e) =>
-                                    updateQuantity(
-                                      item.cartItemId,
-                                      parseInt(e.target.value) || 1
-                                    )
-                                  }
-                                  className="w-10 text-center h-7 text-sm text-white border-0 bg-transparent p-0 focus-visible:ring-0"
-                                />
-                                <Button
-                                  size="icon"
-                                  variant="ghost"
-                                  className="h-7 w-7 rounded-md text-slate-200 hover:bg-slate-700 hover:text-white"
-                                  onClick={() =>
-                                    updateQuantity(item.cartItemId, item.quantity + 1)
-                                  }
-                                >
-                                  <Plus className="h-3 w-3" />
-                                </Button>
-                              </div>
-
-                              {/* Price */}
-                              <motion.p
-                                key={item.productPrice * item.quantity}
-                                className="font-bold text-sm sm:text-base text-primary"
-                                initial={{ scale: 1.1 }}
-                                animate={{ scale: 1 }}
-                                transition={{ duration: 0.2 }}
-                              >
-                                {formatPrice(item.productPrice * item.quantity)}
-                              </motion.p>
-                            </div>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </motion.div>
+                  <motion.article key={item.cartItemId} layout initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.28, delay: index * 0.035 }} className="flex gap-3 border border-black/12 bg-[#fbfaf6] p-3 sm:gap-5 sm:p-4">
+                    {item.productImage ? <img src={item.productImage} alt={item.productName} className="h-20 w-20 shrink-0 object-cover sm:h-24 sm:w-24" /> : <div className="flex h-20 w-20 shrink-0 items-center justify-center bg-[#e7e3d9] sm:h-24 sm:w-24"><ShoppingBag className="h-7 w-7 text-black/30" /></div>}
+                    <div className="min-w-0 flex-1"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><h2 className="font-display truncate text-2xl font-black uppercase leading-none tracking-[-.03em] sm:text-3xl">{item.productName}</h2>{item.gameName && <p className="mt-2 flex items-center gap-1 text-[10px] font-bold uppercase tracking-[.1em] text-black/45"><Tag className="h-3 w-3 text-[#ee3c2d]" /> {item.gameName}</p>}</div><button onClick={() => removeItem(item.cartItemId)} className="p-1 text-black/35 transition-colors hover:text-[#ee3c2d]" title="Remover item"><Trash2 className="h-4 w-4" /></button></div><div className="mt-4 flex flex-wrap items-end justify-between gap-3"><div className="flex items-center border border-black/20 bg-white"><button onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)} className="p-2.5 hover:bg-black/5" aria-label="Diminuir quantidade"><Minus className="h-3.5 w-3.5" /></button><Input type="number" min="1" value={item.quantity} onChange={(event) => updateQuantity(item.cartItemId, parseInt(event.target.value) || 1)} className="h-9 w-9 border-0 bg-transparent p-0 text-center text-sm font-black focus-visible:ring-0" /><button onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)} className="p-2.5 hover:bg-black/5" aria-label="Aumentar quantidade"><Plus className="h-3.5 w-3.5" /></button></div><motion.p key={item.productPrice * item.quantity} initial={{ scale: 1.06 }} animate={{ scale: 1 }} className="font-display text-3xl font-black tracking-[-.03em] text-[#ee3c2d]">{formatPrice(item.productPrice * item.quantity)}</motion.p></div></div>
+                  </motion.article>
                 ))}
               </AnimatePresence>
-
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full border-slate-600 bg-slate-900 text-slate-200 hover:text-red-400 hover:border-red-500/50 transition-colors"
-                onClick={clearCart}
-              >
-                <Trash2 className="h-3.5 w-3.5 mr-2" />
-                Limpar Carrinho
-              </Button>
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-3"><Button variant="ghost" onClick={() => setLocation("/produtos")} className="rounded-none text-[10px] font-black uppercase tracking-[.12em] text-black/60 hover:bg-transparent hover:text-[#ee3c2d]"><ArrowLeft className="mr-2 h-4 w-4" /> Continuar a comprar</Button><Button variant="ghost" onClick={clearCart} className="rounded-none text-[10px] font-black uppercase tracking-[.12em] text-black/45 hover:bg-transparent hover:text-[#ee3c2d]"><Trash2 className="mr-2 h-4 w-4" /> Limpar carrinho</Button></div>
             </div>
 
-            {/* Order Summary */}
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.15 }}
-            >
-              <Card className="lg:sticky lg:top-20 bg-slate-900 border-slate-800 text-white">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base sm:text-lg text-white">Resumo do Pedido</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="space-y-2">
-                    {items.map((item) => (
-                      <div
-                        key={item.cartItemId}
-                        className="flex justify-between text-sm gap-2"
-                      >
-                        <span className="text-slate-300 truncate flex-1 min-w-0">
-                          {item.productName}
-                          {item.quantity > 1 && (
-                            <span className="text-xs ml-1">×{item.quantity}</span>
-                          )}
-                        </span>
-                        <span className="flex-shrink-0 font-medium">
-                          {formatPrice(item.productPrice * item.quantity)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="border-t border-slate-700 pt-3 space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-slate-300">Subtotal</span>
-                      <span className="font-medium">{formatPrice(totalAmount)}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-slate-300">Entrega</span>
-                      <span
-                        className={
-                          hasPhysicalProduct && totalShippingCost > 0
-                            ? "font-medium"
-                            : "font-medium text-green-400"
-                        }
-                      >
-                        {hasPhysicalProduct && totalShippingCost > 0
-                          ? formatPrice(totalShippingCost)
-                          : "Grátis"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="border-t border-slate-700 pt-3">
-                    <div className="flex justify-between">
-                      <span className="font-bold text-base sm:text-lg text-white">Total</span>
-                      <motion.span
-                        key={totalAmount + totalShippingCost}
-                        className="font-bold text-base sm:text-lg text-primary"
-                        initial={{ scale: 1.05 }}
-                        animate={{ scale: 1 }}
-                        transition={{ duration: 0.2 }}
-                      >
-                        {formatPrice(totalAmount + totalShippingCost)}
-                      </motion.span>
-                    </div>
-                  </div>
-                </CardContent>
-                <CardFooter className="flex-col gap-2 pt-0">
-                  <Button
-                    size="lg"
-                    className="w-full gap-2"
-                    onClick={() => setLocation("/checkout")}
-                  >
-                    Finalizar Compra
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="w-full text-slate-300 hover:text-white hover:bg-slate-800"
-                    onClick={() => setLocation("/produtos")}
-                  >
-                    Continuar Comprando
-                  </Button>
-                </CardFooter>
-              </Card>
-            </motion.div>
+            <aside className="h-fit border border-black/15 bg-[#171717] p-5 text-white sm:p-6 lg:sticky lg:top-28">
+              <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#f5b721]">Resumo da compra</p>
+              <div className="mt-5 space-y-3 border-b border-white/15 pb-5">{items.map((item) => <div key={item.cartItemId} className="flex justify-between gap-3 text-sm"><span className="min-w-0 flex-1 truncate text-white/65">{item.productName}{item.quantity > 1 && <span className="ml-1 text-white/35">×{item.quantity}</span>}</span><span className="shrink-0 font-semibold">{formatPrice(item.productPrice * item.quantity)}</span></div>)}</div>
+              <div className="space-y-3 border-b border-white/15 py-5 text-sm"><div className="flex justify-between text-white/65"><span>Subtotal</span><span className="font-semibold text-white">{formatPrice(totalAmount)}</span></div><div className="flex justify-between text-white/65"><span>Entrega</span><span className={hasPhysicalProduct && totalShippingCost > 0 ? "font-semibold text-white" : "font-semibold text-[#f5b721]"}>{hasPhysicalProduct && totalShippingCost > 0 ? formatPrice(totalShippingCost) : "Grátis"}</span></div></div>
+              <div className="flex items-end justify-between py-5"><span className="text-[10px] font-black uppercase tracking-[.14em] text-white/60">Total</span><motion.span key={totalAmount + totalShippingCost} initial={{ scale: 1.04 }} animate={{ scale: 1 }} className="font-display text-4xl font-black tracking-[-.04em] text-[#f5b721]">{formatPrice(totalAmount + totalShippingCost)}</motion.span></div>
+              <Button onClick={() => setLocation("/checkout")} className="md-gold-button h-14 w-full rounded-none text-[10px] font-black uppercase tracking-[.14em]">Finalizar compra <ArrowRight className="ml-2 h-4 w-4" /></Button>
+              <p className="mt-4 text-center text-[10px] leading-5 text-white/40">Você escolherá o método de pagamento na próxima etapa.</p>
+            </aside>
           </div>
         </div>
       </main>
-
       <Footer />
     </div>
   );

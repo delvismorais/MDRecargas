@@ -20,189 +20,72 @@ interface VariantSelectorGGMAXProps {
   productName: string;
 }
 
-export default function VariantSelectorGGMAX({
-  variants,
-  selectedVariantId,
-  onSelectVariant,
-  productName,
-}: VariantSelectorGGMAXProps) {
+export default function VariantSelectorGGMAX({ variants, selectedVariantId, onSelectVariant }: VariantSelectorGGMAXProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-
-  const selectedVariant = variants.find((v) => v.id === selectedVariantId);
-
-  // Filtrar variantes baseado na busca
+  const selectedVariant = variants.find((variant) => variant.id === selectedVariantId);
   const filteredVariants = useMemo(() => {
     if (!searchQuery.trim()) return variants;
     const query = searchQuery.toLowerCase();
-    return variants.filter(
-      (v) =>
-        v.name.toLowerCase().includes(query) ||
-        v.description?.toLowerCase().includes(query) ||
-        v.sku?.toLowerCase().includes(query)
-    );
-  }, [variants, searchQuery]);
+    return variants.filter((variant) => variant.name.toLowerCase().includes(query) || variant.description?.toLowerCase().includes(query) || variant.sku?.toLowerCase().includes(query));
+  }, [searchQuery, variants]);
 
-  if (!variants || variants.length === 0) {
-    return null;
-  }
+  if (!variants.length) return null;
 
-  // Se houver apenas uma variante, mostrar simples
   if (variants.length === 1) {
+    const variant = variants[0];
     return (
-      <div className="space-y-2">
-        <label className="text-sm font-semibold text-white">Opção</label>
-        <div className="bg-slate-800 border border-slate-600 rounded-lg p-3 text-sm text-white">
-          <div className="font-medium text-white">{variants[0].name}</div>
-          {variants[0].description && (
-            <div className="text-xs text-slate-300 mt-1">{variants[0].description}</div>
-          )}
-          <div className="text-red-400 font-semibold mt-2">
-            {formatPrice(variants[0].price)}
-          </div>
-        </div>
+      <div className="border border-black/15 bg-white p-3">
+        <div className="flex items-start justify-between gap-3"><div><p className="text-sm font-bold text-[#171717]">{variant.name}</p>{variant.description && <p className="mt-1 text-xs text-black/55">{variant.description}</p>}</div><span className="text-sm font-black text-[#ee3c2d]">{formatPrice(variant.price)}</span></div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-2">
-      <label className="text-sm font-semibold text-white">Escolha uma Opção</label>
-
-      {/* Selected Variant Display */}
+    <div className="relative">
       <motion.button
-        onClick={() => setIsOpen(!isOpen)}
-        className="w-full bg-slate-800 border border-slate-600 rounded-lg p-3 flex items-center justify-between hover:bg-slate-700 transition-colors text-left text-white"
-        whileHover={{ borderColor: "hsl(var(--primary))" }}
+        type="button"
+        onClick={() => setIsOpen((open) => !open)}
+        whileTap={{ scale: 0.995 }}
+        className="flex w-full items-center justify-between border border-black/20 bg-white p-3 text-left transition-colors hover:border-[#171717]"
       >
-        <div className="flex-1 min-w-0">
-          {selectedVariant ? (
-            <>
-              <div className="font-medium text-sm truncate text-white">{selectedVariant.name}</div>
-              {selectedVariant.description && (
-                <div className="text-xs text-slate-300 truncate">
-                  {selectedVariant.description}
-                </div>
-              )}
-              <div className="text-red-400 font-semibold text-sm mt-1">
-                {formatPrice(selectedVariant.price)}
-              </div>
-            </>
-          ) : (
-            <div className="text-slate-300 text-sm">Selecione uma opção</div>
-          )}
+        <div className="min-w-0 flex-1">
+          {selectedVariant ? <><p className="truncate text-sm font-bold text-[#171717]">{selectedVariant.name}</p>{selectedVariant.description && <p className="mt-0.5 truncate text-xs text-black/50">{selectedVariant.description}</p>}<p className="mt-1 text-sm font-black text-[#ee3c2d]">{formatPrice(selectedVariant.price)}</p></> : <p className="text-sm text-black/45">Selecione uma opção</p>}
         </div>
-        <motion.div
-          animate={{ rotate: isOpen ? 180 : 0 }}
-          transition={{ duration: 0.2 }}
-          className="shrink-0 ml-2"
-        >
-          <ChevronDown className="h-4 w-4 text-slate-300" />
-        </motion.div>
+        <motion.span animate={{ rotate: isOpen ? 180 : 0 }} className="ml-3 flex h-8 w-8 shrink-0 items-center justify-center bg-[#171717] text-[#f5b721]"><ChevronDown className="h-4 w-4" /></motion.span>
       </motion.button>
 
-      {/* Dropdown Menu */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -10 }}
+            initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.15 }}
-            className="absolute z-50 w-full max-w-md bg-slate-800 border border-slate-600 rounded-lg shadow-lg overflow-hidden text-white"
-            style={{ top: "auto" }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.16 }}
+            className="absolute z-50 mt-2 w-full overflow-hidden border border-black/20 bg-[#fbfaf6] shadow-[7px_8px_0_rgba(23,23,23,.15)]"
           >
-            {/* Search Input */}
-            {variants.length > 5 && (
-              <div className="p-3 border-b border-slate-600 bg-slate-900/80">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-300" />
-                  <Input
-                    type="text"
-                    placeholder="Buscar opção..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-9 h-8 text-sm"
-                    autoFocus
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Variants List */}
-            <div className="max-h-[400px] overflow-y-auto">
-              {filteredVariants.length > 0 ? (
-                <div className="p-2 space-y-1">
-                  {filteredVariants.map((variant, index) => {
-                    const isSelected = selectedVariantId === variant.id;
-                    const hasDiscount =
-                      variant.originalPrice && variant.originalPrice > variant.price;
-
-                    return (
-                      <motion.button
-                        key={variant.id}
-                        onClick={() => {
-                          onSelectVariant(variant);
-                          setIsOpen(false);
-                          setSearchQuery("");
-                        }}
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: Math.min(index * 0.03, 0.1) }}
-                        className={`w-full text-left p-3 rounded-lg transition-all ${
-                          isSelected
-                            ? "bg-primary/10 border border-primary/30"
-                            : "hover:bg-slate-700 border border-transparent"
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex-1 min-w-0">
-                            <div className="font-medium text-sm flex items-center gap-2 text-white">
-                              {variant.name}
-                              {isSelected && (
-                                <motion.div
-                                  initial={{ scale: 0 }}
-                                  animate={{ scale: 1 }}
-                                  className="bg-primary text-primary-foreground rounded-full p-0.5 shrink-0"
-                                >
-                                  <Check className="h-3 w-3" />
-                                </motion.div>
-                              )}
-                            </div>
-                            {variant.description && (
-                              <div className="text-xs text-slate-300 mt-0.5 truncate">
-                                {variant.description}
-                              </div>
-                            )}
-                          </div>
-                          <div className="text-right shrink-0">
-                            <div className="text-red-400 font-bold text-sm">
-                              {formatPrice(variant.price)}
-                            </div>
-                            {hasDiscount && (
-                              <div className="text-xs text-slate-400 line-through">
-                                {formatPrice(variant.originalPrice!)}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </motion.button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="p-8 text-center">
-                  <p className="text-sm text-slate-300">
-                    Nenhuma opção encontrada
-                  </p>
-                </div>
-              )}
+            {variants.length > 5 && <div className="border-b border-black/10 p-3"><div className="relative"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-black/35" /><Input type="text" placeholder="Buscar opção..." value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} className="h-9 rounded-none border-black/15 bg-white pl-9 text-sm" autoFocus /></div></div>}
+            <div className="max-h-80 overflow-y-auto p-1.5">
+              {filteredVariants.length ? filteredVariants.map((variant, index) => {
+                const isSelected = selectedVariantId === variant.id;
+                const hasDiscount = variant.originalPrice && variant.originalPrice > variant.price;
+                return (
+                  <motion.button
+                    type="button"
+                    key={variant.id}
+                    onClick={() => { onSelectVariant(variant); setIsOpen(false); setSearchQuery(""); }}
+                    initial={{ opacity: 0, x: -6 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: Math.min(index * 0.025, 0.12) }}
+                    className={`flex w-full items-start justify-between gap-3 border p-3 text-left transition-colors ${isSelected ? "border-[#ee3c2d] bg-[#ee3c2d]/[.07]" : "border-transparent hover:border-black/15 hover:bg-black/[.035]"}`}
+                  >
+                    <div className="min-w-0 flex-1"><p className="flex items-center gap-2 text-sm font-bold text-[#171717]">{variant.name}{isSelected && <span className="flex h-4 w-4 items-center justify-center bg-[#ee3c2d] text-white"><Check className="h-3 w-3" /></span>}</p>{variant.description && <p className="mt-0.5 truncate text-xs text-black/50">{variant.description}</p>}</div>
+                    <div className="shrink-0 text-right"><p className="text-sm font-black text-[#ee3c2d]">{formatPrice(variant.price)}</p>{hasDiscount && <p className="text-[10px] text-black/35 line-through">{formatPrice(variant.originalPrice!)}</p>}</div>
+                  </motion.button>
+                );
+              }) : <p className="p-7 text-center text-sm text-black/45">Nenhuma opção encontrada.</p>}
             </div>
-
-            {/* Footer Info */}
-            <div className="p-2 border-t border-slate-600 bg-slate-900/80 text-xs text-slate-300 text-center">
-              {filteredVariants.length} de {variants.length} opção{variants.length !== 1 ? "s" : ""}
-            </div>
+            <div className="border-t border-black/10 bg-[#f0ede4] px-3 py-2 text-center text-[10px] font-bold uppercase tracking-[.1em] text-black/45">{filteredVariants.length} de {variants.length} opções</div>
           </motion.div>
         )}
       </AnimatePresence>

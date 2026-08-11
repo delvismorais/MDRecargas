@@ -1,5 +1,5 @@
-import { APP_TITLE, CONTACT_EMAIL, CONTACT_PHONE, CONTACT_WHATSAPP } from "@/const";
-import { Mail, Phone, MessageCircle, Facebook, Instagram, Twitter, Youtube } from "lucide-react";
+import { APP_LOGO, APP_TITLE, CONTACT_EMAIL, CONTACT_PHONE, CONTACT_WHATSAPP } from "@/const";
+import { Mail, Phone, MessageCircle, Facebook, Instagram, Twitter, Youtube, ArrowUpRight, CreditCard } from "lucide-react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 
@@ -8,140 +8,130 @@ export default function Footer() {
   const socialLinksData = socialLinksQuery.data || [];
 
   const socialIcons: Record<string, React.ReactNode> = {
-    facebook: <Facebook className="h-5 w-5" />,
-    instagram: <Instagram className="h-5 w-5" />,
-    twitter: <Twitter className="h-5 w-5" />,
-    youtube: <Youtube className="h-5 w-5" />,
-    tiktok: <MessageCircle className="h-5 w-5" />,
+    facebook: <Facebook className="h-4 w-4" />,
+    instagram: <Instagram className="h-4 w-4" />,
+    twitter: <Twitter className="h-4 w-4" />,
+    youtube: <Youtube className="h-4 w-4" />,
+    tiktok: <MessageCircle className="h-4 w-4" />,
   };
 
+  const footerLinks = [
+    { href: "/produtos", label: "Todas as Recargas" },
+    { href: "/acompanhar-pedido", label: "Acompanhar Pedido" },
+    { href: "/blog", label: "Novidades" },
+    { href: "/suporte", label: "Central de Suporte" },
+  ];
+
   return (
-    <footer className="border-t border-border/60 bg-muted/30">
-      <div className="container py-12">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-          {/* About */}
-          <div className="col-span-2 md:col-span-1">
-            <div className="mb-4">
-              <img
-                src="https://i.postimg.cc/br7rzzVH/MD-Recargas.png"
-                alt="MD Recargas Logo"
-                className="h-12 w-auto object-contain"
-                loading="lazy"
-              />
-            </div>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              A melhor plataforma de recarga de jogos em Angola. Rápido, seguro e confiável.
+    <footer className="bg-[#151515] text-white">
+      <div className="border-b border-white/10 bg-[#1d1d1d]">
+        <div className="container grid gap-5 py-7 lg:grid-cols-[1.15fr_1fr_auto] lg:items-center">
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#f5b721]">Receba as novidades</p>
+            <p className="mt-1 text-sm text-white/65">Promoções e recargas em destaque, diretamente no seu e-mail.</p>
+          </div>
+          <div className="flex overflow-hidden border border-white/20 bg-white/5">
+            <input
+              type="email"
+              placeholder="Seu melhor e-mail"
+              className="min-w-0 flex-1 bg-transparent px-4 py-3 text-sm text-white outline-none placeholder:text-white/35"
+              aria-label="Seu melhor e-mail"
+            />
+            <Link href="/produtos" className="shrink-0 bg-[#f5b721] px-4 py-3 text-[10px] font-black uppercase tracking-[0.12em] text-black transition-colors hover:bg-white">
+              Quero receber
+            </Link>
+          </div>
+          <Link href="/produtos" className="inline-flex items-center gap-2 text-xs font-bold text-white/80 transition-colors hover:text-[#f5b721]">
+            Ver recargas <ArrowUpRight className="h-4 w-4" />
+          </Link>
+        </div>
+      </div>
+
+      <div className="container py-12 md:py-16">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.35fr_0.85fr_0.85fr_1fr]">
+          <div>
+            <img src={APP_LOGO} alt="MD Recargas" className="h-12 w-auto object-contain" loading="lazy" />
+            <p className="mt-5 max-w-sm text-sm leading-7 text-white/55">
+              A sua plataforma de recargas de jogos em Angola. Compra simples, pagamento seguro e entrega sem demora.
             </p>
+            <div className="mt-6 flex flex-wrap gap-2">
+              {["Express", "PayPay", "Unitel", "IBAN"].map((method) => (
+                <span key={method} className="inline-flex items-center gap-1 border border-white/15 px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-[0.1em] text-white/60">
+                  <CreditCard className="h-3 w-3 text-[#f5b721]" /> {method}
+                </span>
+              ))}
+            </div>
           </div>
 
-          {/* Links */}
           <div>
-            <h3 className="font-bold text-sm mb-4 text-foreground">Links Rápidos</h3>
-            <ul className="space-y-2.5 text-sm">
-              {[
-                { href: "/", label: "Início" },
-                { href: "/produtos", label: "Produtos" },
-                { href: "/acompanhar-pedido", label: "Acompanhar Pedido" },
-                { href: "/sobre", label: "Sobre Nós" },
-                { href: "/blog", label: "Blog" },
-              ].map(({ href, label }) => (
+            <h3 className="text-xs font-black uppercase tracking-[0.15em] text-white">Navegação</h3>
+            <ul className="mt-5 space-y-3 text-sm text-white/55">
+              {footerLinks.map(({ href, label }) => (
                 <li key={href}>
-                  <Link
-                    href={href}
-                    className="text-muted-foreground hover:text-primary transition-colors duration-200 hover:translate-x-0.5 inline-block"
-                  >
-                    {label}
-                  </Link>
+                  <Link href={href} className="transition-colors hover:text-[#f5b721]">{label}</Link>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Legal */}
           <div>
-            <h3 className="font-bold text-sm mb-4 text-foreground">Legal</h3>
-            <ul className="space-y-2.5 text-sm">
+            <h3 className="text-xs font-black uppercase tracking-[0.15em] text-white">Institucional</h3>
+            <ul className="mt-5 space-y-3 text-sm text-white/55">
               {[
+                { href: "/sobre", label: "Sobre a MD Recargas" },
                 { href: "/privacidade", label: "Política de Privacidade" },
                 { href: "/termos", label: "Termos de Serviço" },
-                { href: "/suporte", label: "Suporte" },
               ].map(({ href, label }) => (
                 <li key={href}>
-                  <Link
-                    href={href}
-                    className="text-muted-foreground hover:text-primary transition-colors duration-200 hover:translate-x-0.5 inline-block"
-                  >
-                    {label}
-                  </Link>
+                  <Link href={href} className="transition-colors hover:text-[#f5b721]">{label}</Link>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Contact */}
           <div>
-            <h3 className="font-bold text-sm mb-4 text-foreground">Contato</h3>
-            <ul className="space-y-3 text-sm">
+            <h3 className="text-xs font-black uppercase tracking-[0.15em] text-white">Fale connosco</h3>
+            <ul className="mt-5 space-y-4 text-sm text-white/60">
               <li>
-                <a
-                  href={`tel:${CONTACT_PHONE}`}
-                  className="flex items-center gap-2.5 text-muted-foreground hover:text-primary transition-colors group"
-                >
-                  <div className="p-1.5 rounded-md bg-primary/10 group-hover:bg-primary/20 transition-colors">
-                    <Phone className="h-3.5 w-3.5 text-primary" />
-                  </div>
-                  {CONTACT_PHONE}
+                <a href={`tel:${CONTACT_PHONE}`} className="flex items-start gap-3 transition-colors hover:text-[#f5b721]">
+                  <Phone className="mt-0.5 h-4 w-4 shrink-0 text-[#f5b721]" />
+                  <span>{CONTACT_PHONE}</span>
                 </a>
               </li>
               <li>
-                <a
-                  href={`mailto:${CONTACT_EMAIL}`}
-                  className="flex items-center gap-2.5 text-muted-foreground hover:text-primary transition-colors group"
-                >
-                  <div className="p-1.5 rounded-md bg-primary/10 group-hover:bg-primary/20 transition-colors">
-                    <Mail className="h-3.5 w-3.5 text-primary" />
-                  </div>
-                  <span className="truncate max-w-[140px]">{CONTACT_EMAIL}</span>
+                <a href={`mailto:${CONTACT_EMAIL}`} className="flex items-start gap-3 transition-colors hover:text-[#f5b721]">
+                  <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#f5b721]" />
+                  <span className="break-all">{CONTACT_EMAIL}</span>
                 </a>
               </li>
               <li>
-                <a
-                  href={`https://wa.me/${CONTACT_WHATSAPP}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2.5 text-muted-foreground hover:text-primary transition-colors group"
-                >
-                  <div className="p-1.5 rounded-md bg-primary/10 group-hover:bg-primary/20 transition-colors">
-                    <MessageCircle className="h-3.5 w-3.5 text-primary" />
-                  </div>
-                  WhatsApp
+                <a href={`https://wa.me/${CONTACT_WHATSAPP}`} target="_blank" rel="noopener noreferrer" className="flex items-start gap-3 transition-colors hover:text-[#f5b721]">
+                  <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#f5b721]" />
+                  <span>Atendimento via WhatsApp</span>
                 </a>
               </li>
             </ul>
           </div>
         </div>
 
-        {/* Social Media + Copyright */}
-        <div className="mt-10 pt-8 border-t border-border/60">
+        <div className="mt-12 flex flex-col gap-5 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[11px] text-white/35">© {new Date().getFullYear()} {APP_TITLE}. Todos os direitos reservados.</p>
           {socialLinksData.length > 0 && (
-            <div className="flex flex-wrap justify-center gap-3 mb-6">
+            <div className="flex items-center gap-2">
               {socialLinksData.map((link: any) => (
                 <a
                   key={link.id}
                   href={link.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="p-2.5 rounded-xl bg-card border border-border/60 text-muted-foreground hover:text-primary hover:border-primary/40 hover:shadow-md hover:shadow-primary/10 hover:-translate-y-0.5 transition-all duration-200"
+                  className="flex h-9 w-9 items-center justify-center border border-white/15 text-white/60 transition-all hover:border-[#f5b721] hover:bg-[#f5b721] hover:text-black"
                   title={link.platform.charAt(0).toUpperCase() + link.platform.slice(1)}
                 >
-                  {socialIcons[link.platform.toLowerCase()] || <MessageCircle className="h-5 w-5" />}
+                  {socialIcons[link.platform.toLowerCase()] || <MessageCircle className="h-4 w-4" />}
                 </a>
               ))}
             </div>
           )}
-          <p className="text-center text-xs text-muted-foreground">
-            &copy; {new Date().getFullYear()} {APP_TITLE}. Todos os direitos reservados.
-          </p>
         </div>
       </div>
     </footer>

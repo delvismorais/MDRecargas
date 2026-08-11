@@ -1,7 +1,6 @@
-import { APP_LOGO, APP_TITLE, CONTACT_PHONE } from "@/const";
+import { APP_LOGO_DARK, CONTACT_EMAIL } from "@/const";
 import { Button } from "@/components/ui/button";
-import { Menu, Phone, ShoppingCart, User, LogOut, ChevronDown, Moon, Sun, X, Download } from "lucide-react";
-import { useTheme } from "@/contexts/ThemeContext";
+import { Menu, ShoppingCart, ChevronDown, X, Search, UserRound } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -18,18 +17,17 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 const NAV_LINKS = [
-  { href: "/", label: "INÍCIO" },
-  { href: "/produtos", label: "LOJA" },
-  { href: "/blog", label: "BLOG" },
-  { href: "/suporte", label: "SUPORTE" },
+  { href: "/", label: "Início" },
+  { href: "/produtos", label: "Recargas" },
+  { href: "/blog", label: "Novidades" },
+  { href: "/suporte", label: "Suporte" },
 ];
 
 export default function Header() {
   const [location, setLocation] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { user, isAuthenticated, loading } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const { totalItems } = useCart();
-  const { theme, toggleTheme } = useTheme();
   const logoutMutation = trpc.auth.logout.useMutation();
   const utils = trpc.useUtils();
 
@@ -37,164 +35,133 @@ export default function Header() {
     try {
       await logoutMutation.mutateAsync();
       await utils.auth.me.invalidate();
-      toast.success("Desconectado com sucesso!");
+      toast.success("Sessão encerrada com sucesso!");
       setLocation("/");
-    } catch (error) {
-      toast.error("Erro ao desconectar");
+    } catch {
+      toast.error("Não foi possível encerrar a sessão.");
     }
   };
 
-  const isActive = (href: string) =>
-    href === "/" ? location === "/" : location.startsWith(href);
+  const isActive = (href: string) => (href === "/" ? location === "/" : location.startsWith(href));
 
   return (
     <>
-      {/* Top Bar - Social Links */}
-      <div className="hidden md:block bg-slate-950 border-b border-slate-800 px-4 py-2">
-        <div className="container flex items-center justify-between text-xs text-slate-400">
-          <div className="flex items-center gap-3">
-            <span>Follow us on</span>
-            <div className="flex gap-2">
-              <a href="#" className="hover:text-red-500 transition">f</a>
-              <a href="#" className="hover:text-red-500 transition">𝕏</a>
-              <a href="#" className="hover:text-red-500 transition">📷</a>
-              <a href="#" className="hover:text-red-500 transition">▶</a>
-              <a href="#" className="hover:text-red-500 transition">🎮</a>
-            </div>
-          </div>
-          <a href="mailto:recargas@morasio.shop" className="hover:text-red-500 transition">
-            recargas@morasio.shop
+      <div className="hidden lg:block bg-[#161616] text-white">
+        <div className="container flex h-9 items-center justify-between text-[10px] font-bold uppercase tracking-[0.16em] text-white/65">
+          <span>Recargas digitais rápidas, seguras e verificadas</span>
+          <a href={`mailto:${CONTACT_EMAIL}`} className="transition-colors hover:text-[#f5b721]">
+            {CONTACT_EMAIL}
           </a>
         </div>
       </div>
 
-      {/* Main Header */}
-      <header className="sticky top-0 z-50 w-full bg-slate-900 border-b border-red-600/30 shadow-lg">
-        <div className="container mx-auto px-4 flex h-16 items-center justify-between gap-4">
-          {/* Logo - MD Recargas */}
-          <Link href="/" className="flex items-center gap-2 flex-shrink-0">
-            <img
-              src={APP_LOGO}
-              alt="MD Recargas"
-              className="h-10 w-auto object-contain"
-            />
+      <header className="sticky top-0 z-50 border-b border-black/10 bg-[#f8f6f0]/95 backdrop-blur-xl">
+        <div className="container flex h-[74px] items-center justify-between gap-3 lg:h-[88px]">
+          <Link href="/" className="flex shrink-0 items-center" aria-label="MD Recargas — página inicial">
+            <img src={APP_LOGO_DARK} alt="MD Recargas" className="h-10 w-auto object-contain lg:h-12" />
           </Link>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-8">
-            {NAV_LINKS.map(({ href, label }) => (
+          <nav className="hidden items-center gap-7 lg:flex xl:gap-9" aria-label="Navegação principal">
+            {NAV_LINKS.map(({ href, label }, index) => (
               <Link key={href} href={href}>
                 <span
                   className={[
-                    "text-sm font-bold tracking-wide transition-colors duration-200 cursor-pointer",
-                    isActive(href)
-                      ? "text-red-500"
-                      : "text-slate-300 hover:text-red-500",
+                    "group relative cursor-pointer py-8 text-[11px] font-black uppercase tracking-[0.13em] transition-colors",
+                    isActive(href) ? "text-[#111111]" : "text-[#545454] hover:text-[#111111]",
                   ].join(" ")}
                 >
                   {label}
+                  {index === 1 && (
+                    <span className="absolute -right-3 -top-1 rounded-sm bg-[#ee3c2d] px-1 py-0.5 text-[7px] font-black tracking-normal text-white">
+                      HOT
+                    </span>
+                  )}
+                  <span className={[
+                    "absolute inset-x-0 -bottom-[1px] h-1 origin-left bg-[#f5b721] transition-transform duration-300",
+                    isActive(href) ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100",
+                  ].join(" ")} />
                 </span>
               </Link>
             ))}
           </nav>
 
-          {/* Right Actions */}
-          <div className="flex items-center gap-3 flex-shrink-0">
-            {/* Login / User Menu */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <Link href="/produtos" aria-label="Pesquisar produtos">
+              <Button variant="ghost" size="icon" className="h-10 w-10 rounded-none text-[#181818] hover:bg-[#f5b721] hover:text-black">
+                <Search className="h-[18px] w-[18px]" />
+              </Button>
+            </Link>
 
             {isAuthenticated ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-slate-300 hover:text-red-500 gap-2 text-xs font-bold"
-                  >
-                    <span className="hidden sm:inline">{user?.firstName || user?.name}</span>
-                    <ChevronDown className="h-3.5 w-3.5" />
+                  <Button variant="ghost" size="icon" className="h-10 w-10 rounded-none text-[#181818] hover:bg-[#f5b721] hover:text-black" aria-label="Menu do utilizador">
+                    <UserRound className="h-[18px] w-[18px]" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="bg-slate-800 border-slate-700">
-                  <DropdownMenuItem className="text-slate-300 hover:text-red-500">
-                    <Link href="/perfil">
-                      <span>Meu Perfil</span>
-                    </Link>
+                <DropdownMenuContent align="end" className="min-w-52 rounded-none border-[#2a2a2a] bg-[#171717] p-2 text-white">
+                  <div className="px-2 py-2 text-xs font-semibold text-white/60">Olá, {user?.firstName || user?.name || "Cliente"}</div>
+                  <DropdownMenuItem asChild className="cursor-pointer rounded-none text-white focus:bg-[#f5b721] focus:text-black">
+                    <Link href="/perfil">Meu Perfil</Link>
                   </DropdownMenuItem>
-                  <DropdownMenuItem className="text-slate-300 hover:text-red-500">
-                    <Link href="/acompanhar-pedido">
-                      <span>Acompanhar Pedido</span>
-                    </Link>
+                  <DropdownMenuItem asChild className="cursor-pointer rounded-none text-white focus:bg-[#f5b721] focus:text-black">
+                    <Link href="/acompanhar-pedido">Acompanhar Pedido</Link>
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator className="bg-slate-700" />
-                  <DropdownMenuItem
-                    onClick={handleLogout}
-                    className="text-red-500 hover:text-red-600 cursor-pointer"
-                  >
+                  <DropdownMenuSeparator className="bg-white/15" />
+                  <DropdownMenuItem onClick={handleLogout} className="cursor-pointer rounded-none text-[#f5b721] focus:bg-[#f5b721] focus:text-black">
                     Sair
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Link href="/login">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-slate-300 hover:text-red-500 text-xs font-bold"
-                >
-                  ENTRAR
+              <Link href="/login" aria-label="Entrar">
+                <Button variant="ghost" size="icon" className="h-10 w-10 rounded-none text-[#181818] hover:bg-[#f5b721] hover:text-black">
+                  <UserRound className="h-[18px] w-[18px]" />
                 </Button>
               </Link>
             )}
 
-            {/* Shopping Cart Button */}
-            <Link href="/carrinho">
-              <Button
-                size="sm"
-                className="bg-red-600 hover:bg-red-700 text-white text-xs font-bold gap-2 rounded-none relative"
-              >
-                <ShoppingCart className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">CARRINHO</span>
-                {totalItems > 0 && (
-                  <span className="absolute -top-2 -right-2 bg-red-800 text-white text-[10px] font-bold rounded-full h-5 w-5 flex items-center justify-center">
-                    {totalItems > 9 ? '9+' : totalItems}
-                  </span>
-                )}
+            <Link href="/carrinho" className="relative">
+              <Button className="h-10 rounded-none bg-[#1a1a1a] px-3 text-[10px] font-black uppercase tracking-[0.12em] text-white hover:bg-[#f5b721] hover:text-black sm:px-4">
+                <ShoppingCart className="h-4 w-4 sm:mr-2" />
+                <span className="hidden sm:inline">Carrinho</span>
               </Button>
+              {totalItems > 0 && (
+                <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#ee3c2d] px-1 text-[10px] font-black text-white shadow-md">
+                  {totalItems > 9 ? "9+" : totalItems}
+                </span>
+              )}
             </Link>
 
-            {/* Mobile Menu Toggle */}
             <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden text-slate-300 hover:text-red-500 transition"
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              className="ml-1 flex h-10 w-10 items-center justify-center border border-black/10 text-[#181818] transition-colors hover:bg-[#f5b721] lg:hidden"
+              aria-label={mobileMenuOpen ? "Fechar menu" : "Abrir menu"}
+              aria-expanded={mobileMenuOpen}
             >
-              {mobileMenuOpen ? (
-                <X className="h-5 w-5" />
-              ) : (
-                <Menu className="h-5 w-5" />
-              )}
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile Menu */}
         <AnimatePresence>
           {mobileMenuOpen && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
-              className="md:hidden bg-slate-800 border-t border-slate-700"
+              className="overflow-hidden border-t border-black/10 bg-[#f8f6f0] lg:hidden"
             >
-              <nav className="container py-4 flex flex-col gap-3">
+              <nav className="container grid gap-1 py-4" aria-label="Navegação móvel">
                 {NAV_LINKS.map(({ href, label }) => (
                   <Link key={href} href={href}>
                     <span
                       onClick={() => setMobileMenuOpen(false)}
                       className={[
-                        "block px-3 py-2 text-sm font-bold tracking-wide transition-colors",
+                        "block border-l-4 px-4 py-3 text-xs font-black uppercase tracking-[0.13em] transition-colors",
                         isActive(href)
-                          ? "text-red-500"
-                          : "text-slate-300 hover:text-red-500",
+                          ? "border-[#f5b721] bg-[#171717] text-white"
+                          : "border-transparent text-[#343434] hover:border-[#f5b721] hover:bg-black/5",
                       ].join(" ")}
                     >
                       {label}

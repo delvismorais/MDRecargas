@@ -458,16 +458,20 @@ export default function Checkout() {
   const nonFFDigitalGameItems = items.filter(item => item.productSubtype === 'digital_game' && !isFreeFire(item.gameName));
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="checkout-page min-h-screen flex flex-col bg-[#f8f6f0] text-[#171717]">
       <Header />
-      <main className="flex-1 py-4 sm:py-8">
+      <main className="md-paper md-card-grid flex-1 py-8 sm:py-12">
         <div className="container">
-          <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold mb-4 sm:mb-8">Finalizar Compra</h1>
+          <div className="mb-7 border-b border-black/15 pb-6">
+            <p className="md-section-kicker">Última etapa</p>
+            <h1 className="md-section-title mt-2">Finalizar compra</h1>
+            <p className="mt-3 text-sm text-black/55">Confirme seus dados, informe o ID correto e escolha o pagamento.</p>
+          </div>
           <form onSubmit={handleSubmit}>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
               <div className="lg:col-span-2 space-y-4 sm:space-y-6">
                 
-                <Card>
+                <Card className="rounded-none border-black/15 bg-[#fbfaf6] text-[#171717] shadow-none">
                   <CardHeader className="pb-2 sm:pb-4">
                     <CardTitle className="text-base sm:text-lg">Informações do Cliente</CardTitle>
                   </CardHeader>
@@ -490,7 +494,7 @@ export default function Checkout() {
                 </Card>
 
                 {hasPhysicalProduct && (
-                  <Card>
+                  <Card className="rounded-none border-black/15 bg-[#fbfaf6] text-[#171717] shadow-none">
                     <CardHeader className="pb-2 sm:pb-4">
                       <CardTitle className="text-base sm:text-lg">Informações de Entrega</CardTitle>
                     </CardHeader>
@@ -508,7 +512,7 @@ export default function Checkout() {
                 )}
 
                 {ffDigitalItems.length > 0 && (
-                  <Card className="border-orange-300 bg-orange-50/50">
+                  <Card className="rounded-none border-[#f5b721] bg-[#fff8e6] text-[#171717] shadow-none">
                     <CardHeader className="pb-2 sm:pb-4">
                       <CardTitle className="text-base sm:text-lg flex items-center gap-2">Verificação de ID - Free Fire</CardTitle>
                     </CardHeader>
@@ -754,14 +758,14 @@ export default function Checkout() {
                   </Card>
                 ))}
 
-                <Card>
+                <Card className="rounded-none border-black/15 bg-[#fbfaf6] text-[#171717] shadow-none">
                   <CardHeader className="pb-2 sm:pb-4">
                     <CardTitle className="text-base sm:text-lg">Método de Pagamento</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <RadioGroup value={formData.paymentMethod} onValueChange={(value) => setFormData({ ...formData, paymentMethod: value as PaymentMethod })} className="space-y-2">
                       {Object.entries(PAYMENT_METHODS).map(([key, method]) => (
-                        <div key={key} className="flex items-start space-x-3 border p-3 rounded-md">
+                        <div key={key} className="flex items-start space-x-3 border border-black/15 bg-white p-3 rounded-none transition-colors has-[[data-state=checked]]:border-[#ee3c2d] has-[[data-state=checked]]:bg-[#fff8e6]">
                           <RadioGroupItem value={key} id={key} className="mt-1" />
                           <Label htmlFor={key} className="flex-1 cursor-pointer">
                             <p className="font-medium">{method.name}</p>
@@ -777,7 +781,7 @@ export default function Checkout() {
               </div>
 
               <div className="space-y-4 sm:space-y-6">
-                <Card className="lg:sticky lg:top-4">
+                <Card className="lg:sticky lg:top-28 rounded-none border-[#171717] bg-[#171717] text-white shadow-none">
                   <CardHeader className="pb-2 sm:pb-4">
                     <CardTitle className="text-base sm:text-lg">Resumo do Pedido</CardTitle>
                   </CardHeader>
@@ -785,24 +789,24 @@ export default function Checkout() {
                     <div className="space-y-2 max-h-48 overflow-y-auto">
                       {items.map((item) => (
                         <div key={item.cartItemId} className="flex justify-between text-sm gap-2">
-                          <span className="text-muted-foreground truncate flex-1 min-w-0">{item.productName} x{item.quantity}</span>
+                          <span className="text-white/60 truncate flex-1 min-w-0">{item.productName} x{item.quantity}</span>
                           <span className="flex-shrink-0 font-medium">{formatPrice(item.productPrice * item.quantity)}</span>
                         </div>
                       ))}
                     </div>
                     {totalShippingCost > 0 && (
-                      <div className="flex justify-between text-sm border-t pt-2">
-                        <span className="text-muted-foreground">Frete</span>
+                      <div className="flex justify-between text-sm border-t border-white/15 pt-3">
+                        <span className="text-white/60">Frete</span>
                         <span>{formatPrice(totalShippingCost)}</span>
                       </div>
                     )}
-                    <div className="border-t pt-2">
+                    <div className="border-t border-white/15 pt-4">
                       <div className="flex justify-between font-bold text-base sm:text-lg">
                         <span>Total</span>
-                        <span className="text-primary">{formatPrice(totalAmount + totalShippingCost)}</span>
+                        <span className="font-display text-3xl tracking-[-.03em] text-[#f5b721]">{formatPrice(totalAmount + totalShippingCost)}</span>
                       </div>
                     </div>
-                    <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+                    <Button type="submit" size="lg" className="md-gold-button h-14 w-full rounded-none text-[10px] font-black uppercase tracking-[.14em]" disabled={isSubmitting}>
                       {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
                       {isSubmitting ? "Processando..." : "Confirmar Pedido"}
                     </Button>

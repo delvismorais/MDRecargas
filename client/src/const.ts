@@ -1,8 +1,10 @@
 export { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 
-export const APP_TITLE = (typeof import.meta.env !== 'undefined' && import.meta.env.VITE_APP_TITLE) || "MD Recargas";
+// A marca pública do storefront é fixa para evitar que uma variável antiga de implantação exiba o nome anterior.
+export const APP_TITLE = "MD Recargas";
 
 export const APP_LOGO = "https://i.postimg.cc/k4qzP9Dy/MD-Recargas-branca.png";
+export const APP_LOGO_DARK = "https://i.postimg.cc/br7rzzVH/MD-Recargas.png";
 
 // Generate login URL at runtime so redirect URI reflects the current origin.
 // A configuração OAuth pode não existir em ambientes locais ou após um deploy
@@ -33,7 +35,7 @@ export const getLoginUrl = () => {
   }
 };
 
-export const CONTACT_EMAIL = "morasiodigital@gmail.com";
+export const CONTACT_EMAIL = "recargas@morasio.shop";
 export const CONTACT_PHONE = "+244 973 929 712";
 export const CONTACT_WHATSAPP = "244973929712";
 

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Manrope:wght@400;500;600;700;800&display=swap');
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
@@ -768,4 +769,99 @@ select:focus {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+}
+
+/* ============================================================
+   SISTEMA VISUAL EDITORIAL — MD RECARGAS
+   Referência: vitrine gamer premium, adaptada à identidade MD
+   ============================================================ */
+:root {
+  --md-ink: #171717;
+  --md-paper: #f8f6f0;
+  --md-paper-deep: #eeebe2;
+  --md-gold: #f5b721;
+  --md-gold-deep: #d99700;
+  --md-red: #ee3c2d;
+}
+
+body {
+  font-family: 'Manrope', Inter, system-ui, sans-serif;
+}
+
+.font-display,
+.md-section-title {
+  font-family: 'Barlow Condensed', Impact, sans-serif;
+}
+
+.md-paper {
+  background: var(--md-paper);
+  color: var(--md-ink);
+}
+
+.md-section-title {
+  color: var(--md-ink);
+  font-size: clamp(2.15rem, 5vw, 4.7rem);
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  line-height: 0.9;
+  text-transform: uppercase;
+}
+
+.md-section-kicker {
+  color: var(--md-red);
+  font-size: 0.67rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.md-gold-button {
+  background: var(--md-gold);
+  color: #111;
+  transition: transform .25s ease, background-color .25s ease, box-shadow .25s ease;
+}
+
+.md-gold-button:hover {
+  background: #111;
+  box-shadow: 5px 5px 0 var(--md-gold);
+  color: #fff;
+  transform: translate(-2px, -2px);
+}
+
+.md-outline-button {
+  border: 1px solid rgba(255,255,255,.75);
+  color: #fff;
+  transition: border-color .25s ease, background-color .25s ease, color .25s ease;
+}
+
+.md-outline-button:hover {
+  background: var(--md-gold);
+  border-color: var(--md-gold);
+  color: #111;
+}
+
+.md-card-grid {
+  background-image: linear-gradient(rgba(23,23,23,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(23,23,23,.035) 1px, transparent 1px);
+  background-size: 34px 34px;
+}
+
+@keyframes md-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -14px, 0); }
+}
+
+@keyframes md-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.md-float { animation: md-float 5s ease-in-out infinite; }
+.md-marquee { animation: md-marquee 20s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .md-float, .md-marquee { animation: none; }
+}
+
+@media (max-width: 639px) {
+  .md-section-title { font-size: clamp(2.45rem, 14vw, 3.7rem); }
 }

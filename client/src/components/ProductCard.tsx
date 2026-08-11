@@ -1,6 +1,5 @@
 import { Link } from "wouter";
-import { ShoppingCart, Star, TrendingUp, Layers } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowUpRight, Heart, Layers, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { formatPrice } from "@/const";
 import { useState } from "react";
@@ -31,7 +30,6 @@ interface ProductCardProps {
   categoryName?: string;
   isFeatured?: boolean | number;
   salesCount?: number;
-  /** Pass pre-fetched variants to avoid extra requests (optional) */
   variants?: ProductVariant[];
 }
 
@@ -46,189 +44,87 @@ export default function ProductCard({
   shortDescription,
   categoryName,
   isFeatured,
-  salesCount,
   variants: propVariants,
 }: ProductCardProps) {
   const [isLoaded, setIsLoaded] = useState(false);
-
-  // Fetch variants only if not passed as props — used to determine "A partir de" price
-  const { data: fetchedVariants } = trpc.products.getVariants.useQuery(id, {
-    enabled: propVariants === undefined,
-    staleTime: 5 * 60 * 1000,
-  });
-
+  const { data: fetchedVariants } = trpc.products.getVariants.useQuery(id, { enabled: propVariants === undefined, staleTime: 5 * 60 * 1000 });
   const variants = propVariants ?? fetchedVariants ?? [];
-  const activeVariants = variants.filter((v) => v.isActive === 1);
+  const activeVariants = variants.filter((variant) => variant.isActive === 1);
   const hasVariants = activeVariants.length > 0;
-
-  // Effective price for display: lowest variant price or product price
-  const displayPrice = hasVariants
-    ? Math.min(...activeVariants.map((v) => v.price))
-    : price;
-
+  const displayPrice = hasVariants ? Math.min(...activeVariants.map((variant) => variant.price)) : price;
   const displayOriginalPrice = hasVariants
-    ? (() => {
-        const minVariant = activeVariants.reduce((min, v) => v.price < min.price ? v : min, activeVariants[0]);
-        return minVariant?.originalPrice ?? null;
-      })()
+    ? activeVariants.reduce((lowest, variant) => (variant.price < lowest.price ? variant : lowest), activeVariants[0])?.originalPrice ?? null
     : originalPrice;
-
-  const discount =
-    displayOriginalPrice && displayOriginalPrice > displayPrice
-      ? Math.round(((displayOriginalPrice - displayPrice) / displayOriginalPrice) * 100)
-      : 0;
+  const discount = displayOriginalPrice && displayOriginalPrice > displayPrice
+    ? Math.round(((displayOriginalPrice - displayPrice) / displayOriginalPrice) * 100)
+    : 0;
 
   return (
-    <Link href={`/produto/${slug}`}>
-      <motion.div
-        whileHover={{ y: -6 }}
-        transition={{ type: "spring", stiffness: 300, damping: 22 }}
-        className="group bg-card rounded-xl border border-border/50 overflow-hidden hover:shadow-2xl hover:shadow-primary/10 transition-shadow duration-500 h-full flex flex-col cursor-pointer"
+    <Link href={`/produto/${slug}`} className="group block h-full">
+      <motion.article
+        whileHover={{ y: -5 }}
+        transition={{ type: "spring", stiffness: 320, damping: 24 }}
+        className="relative flex h-full flex-col border border-black/10 bg-[#fbfaf6] transition-shadow duration-300 hover:shadow-[7px_8px_0_rgba(23,23,23,.14)]"
       >
-        {/* Image container */}
-        <div className="relative aspect-[4/3] overflow-hidden bg-muted">
-          {!isLoaded && (
-            <div className="absolute inset-0 animate-pulse bg-muted-foreground/10" />
-          )}
-
-          <motion.img
+        <div className="relative aspect-[4/4.35] overflow-hidden bg-[#e7e3d9]">
+          {!isLoaded && <div className="absolute inset-0 animate-pulse bg-black/10" />}
+          <img
             src={imageUrl || "/placeholder-product.png"}
             alt={name}
             loading="lazy"
             decoding="async"
             onLoad={() => setIsLoaded(true)}
-            whileHover={{ scale: 1.08 }}
-            transition={{ duration: 0.5, ease: [0.33, 1, 0.68, 1] }}
-            className={`w-full h-full object-cover transition-opacity duration-300 ${
-              isLoaded ? "opacity-100" : "opacity-0"
-            }`}
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+            className={`h-full w-full object-cover transition-all duration-700 group-hover:scale-105 group-hover:grayscale-0 ${isLoaded ? "opacity-100" : "opacity-0"}`}
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
           />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent opacity-80" />
 
-          {/* Badges */}
-          <div className="absolute top-2.5 left-2.5 flex flex-col gap-1.5 z-10">
-            <AnimatePresence>
-              {discount > 0 && (
-                <motion.div
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  className="bg-destructive text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm"
-                >
-                  -{discount}%
-                </motion.div>
-              )}
-              {isFeatured && (
-                <motion.div
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.1 }}
-                  className="bg-primary text-white text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center shadow-sm"
-                >
-                  <TrendingUp className="h-3 w-3 mr-1" />
-                  Popular
-                </motion.div>
-              )}
-              {hasVariants && (
-                <motion.div
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.15 }}
-                  className="bg-accent/90 text-accent-foreground text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center shadow-sm"
-                >
-                  <Layers className="h-3 w-3 mr-1" />
-                  {activeVariants.length} opções
-                </motion.div>
-              )}
-            </AnimatePresence>
+          <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
+            {discount > 0 && <span className="bg-[#ee3c2d] px-2 py-1 text-[9px] font-black uppercase tracking-[.1em] text-white">-{discount}%</span>}
+            {isFeatured ? <span className="bg-[#f5b721] px-2 py-1 text-[9px] font-black uppercase tracking-[.1em] text-black">Popular</span> : null}
           </div>
-
-          {/* Hover overlay button */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileHover={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25 }}
-            className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex items-end justify-center pointer-events-none"
-          >
-            <Button
-              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg pointer-events-auto transform translate-y-2 group-hover:translate-y-0 transition-transform duration-300"
-              size="sm"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                window.location.href = `/produto/${slug}`;
-              }}
-            >
-              <ShoppingCart className="h-4 w-4 mr-2" />
-              {hasVariants ? "Escolher Opção" : "Comprar Agora"}
-            </Button>
-          </motion.div>
+          <span className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center border border-white/60 bg-black/20 text-white backdrop-blur-sm transition-colors group-hover:bg-[#f5b721] group-hover:text-black">
+            <Heart className="h-3.5 w-3.5" />
+          </span>
+          <span className="absolute inset-x-3 bottom-3 flex translate-y-2 items-center justify-between bg-white px-3 py-2 opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+            <span className="text-[9px] font-black uppercase tracking-[.12em] text-black">{hasVariants ? "Escolher opção" : "Ver produto"}</span>
+            <ArrowUpRight className="h-4 w-4 text-[#ee3c2d]" />
+          </span>
         </div>
 
-        {/* Content */}
-        <div className="p-3.5 flex-1 flex flex-col bg-card">
-          {categoryName && (
-            <p className="text-[10px] font-bold mb-1 uppercase tracking-widest" style={{ color: 'var(--card-text-primary)' }}>
-              {categoryName}
-            </p>
-          )}
-          <h3 className="font-semibold line-clamp-2 transition-colors mb-2 text-sm md:text-base leading-snug" style={{ color: 'var(--card-text-primary)' }}>
-            {name}
-          </h3>
-
-          {bonus && (
-            <Badge
-              variant="secondary"
-              className="mb-2 w-fit bg-accent/10 text-accent-foreground border-none text-[10px]"
-            >
-              <Star className="h-3 w-3 mr-1 fill-current" />
-              {bonus}
+        <div className="flex flex-1 flex-col p-3.5 sm:p-4">
+          <div className="mb-2 flex min-h-4 items-center justify-between gap-2">
+            <p className="truncate text-[9px] font-black uppercase tracking-[.14em] text-black/45">{categoryName || "Recarga digital"}</p>
+            {hasVariants && <Layers className="h-3.5 w-3.5 shrink-0 text-[#ee3c2d]" />}
+          </div>
+          <h3 className="font-display line-clamp-2 text-2xl font-black uppercase leading-[.82] tracking-[-.025em] text-[#171717] sm:text-[1.65rem]">{name}</h3>
+          {bonus ? (
+            <Badge className="mt-3 w-fit rounded-none border-0 bg-[#f5b721]/25 px-2 py-1 text-[9px] font-black text-[#171717] hover:bg-[#f5b721]/25">
+              <Star className="mr-1 h-3 w-3 fill-current" /> {bonus}
             </Badge>
-          )}
-
-          {/* Short description — only shown when no variants */}
-          {!hasVariants && shortDescription && (
-            <p className="text-xs line-clamp-2 mb-3 flex-1" style={{ color: 'var(--card-text-secondary)' }}>
-              {shortDescription}
-            </p>
-          )}
-
-          {/* Spacer to push price to bottom when no description */}
-          {(hasVariants || !shortDescription) && <div className="flex-1" />}
-
-          <div className="mt-auto flex items-center justify-between">
-            <div className="flex flex-col">
-              {displayOriginalPrice && displayOriginalPrice > displayPrice && (
-                <span className="text-[10px] line-through" style={{ color: 'var(--card-text-muted)' }}>
-                  {formatPrice(displayOriginalPrice)}
-                </span>
-              )}
+          ) : shortDescription ? (
+            <p className="mt-3 line-clamp-2 text-[11px] leading-5 text-black/50">{shortDescription}</p>
+          ) : <div className="flex-1" />}
+          <div className="mt-4 flex items-end justify-between border-t border-black/10 pt-3">
+            <div>
+              {displayOriginalPrice && displayOriginalPrice > displayPrice && <p className="text-[10px] text-black/35 line-through">{formatPrice(displayOriginalPrice)}</p>}
               <AnimatePresence mode="wait">
-                <motion.span
+                <motion.p
                   key={displayPrice}
-                  initial={{ opacity: 0, y: -6 }}
+                  initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 6 }}
-                  transition={{ duration: 0.18 }}
-                  className="text-lg font-bold text-primary tracking-tight"
+                  exit={{ opacity: 0, y: -4 }}
+                  className="text-sm font-black tracking-tight text-[#ee3c2d]"
                 >
-                  {hasVariants && (
-                    <span className="text-xs font-normal text-muted-foreground mr-1">A partir de</span>
-                  )}
+                  {hasVariants && <span className="mr-1 text-[9px] font-bold uppercase tracking-[.08em] text-black/40">Desde</span>}
                   {formatPrice(displayPrice)}
-                </motion.span>
+                </motion.p>
               </AnimatePresence>
             </div>
-
-            <motion.div
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
-              className="bg-muted p-2 rounded-full text-muted-foreground group-hover:bg-primary group-hover:text-white transition-colors duration-300"
-            >
-              <ShoppingCart className="h-4 w-4" />
-            </motion.div>
+            <span className="flex h-8 w-8 items-center justify-center bg-[#171717] text-[#f5b721] transition-colors group-hover:bg-[#f5b721] group-hover:text-black"><ArrowUpRight className="h-4 w-4" /></span>
           </div>
         </div>
-      </motion.div>
+      </motion.article>
     </Link>
   );
 }
