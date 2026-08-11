@@ -5,19 +5,32 @@ export const APP_TITLE = (typeof import.meta.env !== 'undefined' && import.meta.
 export const APP_LOGO = "https://i.postimg.cc/k4qzP9Dy/MD-Recargas-branca.png";
 
 // Generate login URL at runtime so redirect URI reflects the current origin.
+// A configuração OAuth pode não existir em ambientes locais ou após um deploy
+// incompleto; nesse caso, nunca devemos lançar "Invalid URL" e derrubar a app.
 export const getLoginUrl = () => {
   const oauthPortalUrl = (typeof import.meta.env !== 'undefined' && import.meta.env.VITE_OAUTH_PORTAL_URL) || "";
   const appId = (typeof import.meta.env !== 'undefined' && import.meta.env.VITE_APP_ID) || "";
-  const redirectUri = `${window.location.origin}/api/oauth/callback`;
-  const state = btoa(redirectUri);
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const redirectUri = `${origin}/api/oauth/callback`;
+  const state = typeof window !== "undefined" ? btoa(redirectUri) : "";
 
-  const url = new URL(`${oauthPortalUrl}/app-auth`);
-  url.searchParams.set("appId", appId);
-  url.searchParams.set("redirectUri", redirectUri);
-  url.searchParams.set("state", state);
-  url.searchParams.set("type", "signIn");
+  if (!oauthPortalUrl) {
+    console.warn("[Auth] VITE_OAUTH_PORTAL_URL não configurada. Login externo indisponível.");
+    return origin || "/";
+  }
 
-  return url.toString();
+  try {
+    const url = new URL("/app-auth", oauthPortalUrl);
+    url.searchParams.set("appId", appId);
+    url.searchParams.set("redirectUri", redirectUri);
+    url.searchParams.set("state", state);
+    url.searchParams.set("type", "signIn");
+
+    return url.toString();
+  } catch (error) {
+    console.warn("[Auth] URL OAuth inválida. O redirecionamento foi desativado.", error);
+    return origin || "/";
+  }
 };
 
 export const CONTACT_EMAIL = "morasiodigital@gmail.com";

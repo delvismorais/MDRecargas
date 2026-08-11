@@ -258,9 +258,9 @@ export default function Products() {
                   exit={{ opacity: 0, height: 0 }}
                   className="flex flex-wrap gap-2 items-center"
                 >
-                  <span className="text-xs text-muted-foreground">Filtros ativos:</span>
+                  <span className="text-xs text-slate-300">Filtros ativos:</span>
                   {selectedCategory && (
-                    <Badge variant="secondary" className="flex items-center gap-1">
+                    <Badge className="flex items-center gap-1 bg-slate-700 text-white border border-slate-600">
                       {categories?.find(c => c.id === selectedCategory)?.name}
                       <button onClick={() => setSelectedCategory(undefined)} className="ml-1">
                         <X className="h-3 w-3" />
@@ -268,7 +268,7 @@ export default function Products() {
                     </Badge>
                   )}
                   {selectedSubCategory && (
-                    <Badge variant="secondary" className="flex items-center gap-1">
+                    <Badge className="flex items-center gap-1 bg-slate-700 text-white border border-slate-600">
                       {selectedSubCategory}
                       <button onClick={() => setSelectedSubCategory(undefined)} className="ml-1">
                         <X className="h-3 w-3" />
@@ -276,7 +276,7 @@ export default function Products() {
                     </Badge>
                   )}
                   {sortBy !== "featured" && (
-                    <Badge variant="secondary" className="flex items-center gap-1">
+                    <Badge className="flex items-center gap-1 bg-slate-700 text-white border border-slate-600">
                       Ordenação: {sortBy === "price-asc" ? "Menor Preço" : sortBy === "price-desc" ? "Maior Preço" : "Mais Populares"}
                       <button onClick={() => setSortBy("featured")} className="ml-1">
                         <X className="h-3 w-3" />
@@ -287,7 +287,7 @@ export default function Products() {
                     variant="ghost"
                     size="sm"
                     onClick={handleClearFilters}
-                    className="text-xs h-6"
+                    className="text-xs h-7 text-white hover:text-white hover:bg-slate-800"
                   >
                     Limpar Tudo
                   </Button>
@@ -357,7 +357,7 @@ export default function Products() {
               </>
             ) : (
               <div className="text-center py-12">
-                <p className="text-muted-foreground mb-4">
+                <p className="text-slate-300 mb-4">
                   Nenhum produto encontrado com os filtros selecionados.
                 </p>
                 <Button onClick={handleClearFilters}>

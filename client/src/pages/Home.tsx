@@ -181,10 +181,10 @@ export default function Home() {
           <section className="py-12">
             <div className="container">
               <div className="text-center mb-8">
-                <h2 className="text-3xl font-bold text-foreground mb-2">
+                <h2 className="text-3xl font-bold text-white mb-2">
                   Explore por Categoria
                 </h2>
-                <p className="text-muted-foreground">
+                <p className="text-slate-300">
                   Encontre exatamente o que você procura
                 </p>
               </div>
@@ -318,7 +318,7 @@ export default function Home() {
                 })}
               </motion.div>
             ) : (
-              <p className="text-center text-muted-foreground py-12">
+              <p className="text-center text-slate-300 py-12">
                 Nenhum produto em destaque no momento.
               </p>
             )}

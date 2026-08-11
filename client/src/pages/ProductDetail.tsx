@@ -211,7 +211,7 @@ export default function ProductDetail() {
         <main className="flex-1 container mx-auto px-3 sm:px-4 py-8 sm:py-16 text-center">
           <div className="max-w-md mx-auto">
             <h1 className="text-xl sm:text-2xl font-bold mb-4">Produto não encontrado</h1>
-            <p className="text-muted-foreground mb-6">O produto que você procura não existe ou foi removido.</p>
+            <p className="text-slate-500 mb-6">O produto que você procura não existe ou foi removido.</p>
             <Button onClick={() => setLocation("/produtos")}>
               Voltar para Produtos
             </Button>
@@ -245,19 +245,19 @@ export default function ProductDetail() {
           {/* Breadcrumb */}
           <nav className="mb-4 sm:mb-6 overflow-x-auto">
             <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-slate-400 whitespace-nowrap">
-              <Link href="/"><span className="hover:text-foreground cursor-pointer">Início</span></Link>
+              <Link href="/"><span className="hover:text-white cursor-pointer">Início</span></Link>
               <span>/</span>
-              <Link href="/produtos"><span className="hover:text-foreground cursor-pointer">Produtos</span></Link>
+              <Link href="/produtos"><span className="hover:text-white cursor-pointer">Produtos</span></Link>
               {category && (
                 <>
                   <span>/</span>
                   <Link href={`/produtos?categoria=${category.slug || category.id}`}>
-                    <span className="hover:text-foreground cursor-pointer">{category.name}</span>
+                    <span className="hover:text-white cursor-pointer">{category.name}</span>
                   </Link>
                 </>
               )}
               <span>/</span>
-              <span className="text-foreground font-medium truncate max-w-[150px] sm:max-w-none">{product.name}</span>
+              <span className="text-white font-medium truncate max-w-[150px] sm:max-w-none">{product.name}</span>
             </div>
           </nav>
 
@@ -323,7 +323,7 @@ export default function ProductDetail() {
                   </>
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
-                    <p className="text-muted-foreground">Sem imagem</p>
+                    <p className="text-slate-300">Sem imagem</p>
                   </div>
                 )}
 
@@ -336,7 +336,7 @@ export default function ProductDetail() {
                     <Badge className="bg-yellow-500 hover:bg-yellow-600 text-white text-xs">Destaque</Badge>
                   )}
                   {isPhysical && (
-                    <Badge variant="secondary" className="text-xs">
+                    <Badge className="text-xs bg-slate-700 text-white border border-slate-500">
                       <Package className="h-3 w-3 mr-1" />
                       Físico
                     </Badge>
@@ -384,25 +384,25 @@ export default function ProductDetail() {
             <div>
               {category && (
                 <Link href={`/produtos?categoria=${category.slug || category.id}`}>
-                  <Badge variant="outline" className="mb-3 sm:mb-4 cursor-pointer hover:bg-muted text-xs sm:text-sm">
+                  <Badge variant="outline" className="mb-3 sm:mb-4 cursor-pointer text-xs sm:text-sm text-white border-slate-500 bg-slate-800 hover:bg-slate-700">
                     {category.name}
                   </Badge>
                 </Link>
               )}
 
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold mb-2 sm:mb-3" style={{ color: 'var(--foreground)' }}>{product.name}</h1>
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold mb-2 sm:mb-3 text-white">{product.name}</h1>
               
               {product.shortDescription && (
-                <p className="text-sm sm:text-base mb-4 sm:mb-6" style={{ color: 'var(--muted-foreground)' }}>{product.shortDescription}</p>
+                <p className="text-sm sm:text-base mb-4 sm:mb-6 text-slate-200">{product.shortDescription}</p>
               )}
 
               {/* Price */}
               <div className="flex items-baseline gap-2 sm:gap-3 mb-4 sm:mb-6">
-                <span className="text-2xl sm:text-3xl font-bold" style={{ color: 'var(--primary)' }}>
+                <span className="text-2xl sm:text-3xl font-bold text-red-500">
                   {formatPrice(effectivePrice)}
                 </span>
                 {effectiveOriginalPrice && effectiveOriginalPrice > effectivePrice && (
-                  <span className="text-base sm:text-lg line-through" style={{ color: 'var(--muted-foreground)' }}>
+                  <span className="text-base sm:text-lg line-through text-slate-400">
                     {formatPrice(effectiveOriginalPrice)}
                   </span>
                 )}
@@ -412,8 +412,8 @@ export default function ProductDetail() {
               {hasVariants && (
                 <div className="mb-4 sm:mb-6">
                   <div className="flex items-center gap-2 mb-3">
-                    <Layers className="h-4 w-4" style={{ color: 'var(--primary)' }} />
-                    <label className="text-sm font-semibold" style={{ color: 'var(--foreground)' }}>Escolha uma opção:</label>
+                    <Layers className="h-4 w-4 text-red-500" />
+                    <label className="text-sm font-semibold text-white">Escolha uma opção:</label>
                   </div>
                   <VariantSelectorGGMAX
                     variants={activeVariants.map((v: any) => ({
@@ -432,25 +432,25 @@ export default function ProductDetail() {
                     productName={product.name}
                   />
                   {selectedVariant?.description && (
-                    <p className="mt-2 text-xs text-muted-foreground">{selectedVariant.description}</p>
+                    <p className="mt-2 text-xs text-slate-300">{selectedVariant.description}</p>
                   )}
                   {selectedVariant?.sku && (
-                    <p className="mt-1 text-xs text-muted-foreground">SKU: <span className="font-mono">{selectedVariant.sku}</span></p>
+                    <p className="mt-1 text-xs text-slate-300">SKU: <span className="font-mono text-white">{selectedVariant.sku}</span></p>
                   )}
                 </div>
               )}
 
               {/* Bonus Badge */}
               {product.bonus && (
-                <Badge variant="secondary" className="mb-3 sm:mb-4">
-                  <Star className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
+                <Badge className="mb-3 sm:mb-4 bg-slate-700 text-white border border-slate-500">
+                  <Star className="h-3 w-3 sm:h-4 sm:w-4 mr-1 text-yellow-400" />
                   {product.bonus}
                 </Badge>
               )}
 
               {/* Shipping Information */}
               {isPhysical && (
-                <div className="flex items-center gap-2 text-green-600 mb-4 sm:mb-6">
+                <div className="flex items-center gap-2 text-green-400 mb-4 sm:mb-6">
                   <Truck className="h-4 w-4 sm:h-5 sm:w-5" />
                   <span className="text-sm sm:text-base font-medium">
                     {isFreeShipping ? 'Frete Grátis!' : `Frete: ${formatPrice(product.shippingCost)}`}
@@ -460,12 +460,12 @@ export default function ProductDetail() {
 
               {/* Quantity */}
               <div className="mb-4 sm:mb-6">
-                <label className="block text-sm font-medium mb-2">Quantidade</label>
+                <label className="block text-sm font-medium mb-2 text-white">Quantidade</label>
                 <div className="flex items-center gap-3">
-                  <div className="flex items-center border rounded-md">
+                  <div className="flex items-center border border-slate-600 bg-slate-800 rounded-md text-white">
                     <button
                       onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                      className="p-2 hover:bg-muted transition-colors"
+                      className="p-2 hover:bg-slate-700 transition-colors text-white"
                       aria-label="Diminuir quantidade"
                     >
                       <Minus className="h-4 w-4" />
@@ -473,7 +473,7 @@ export default function ProductDetail() {
                     <span className="w-10 sm:w-12 text-center font-medium text-sm sm:text-base">{quantity}</span>
                     <button
                       onClick={() => setQuantity(quantity + 1)}
-                      className="p-2 hover:bg-muted transition-colors"
+                      className="p-2 hover:bg-slate-700 transition-colors text-white"
                       aria-label="Aumentar quantidade"
                     >
                       <Plus className="h-4 w-4" />
@@ -513,91 +513,91 @@ export default function ProductDetail() {
               </div>
 
               {/* Features */}
-              <div className="grid grid-cols-3 gap-2 sm:gap-4 py-4 sm:py-6 border-t border-b border-border">
+              <div className="grid grid-cols-3 gap-2 sm:gap-4 py-4 sm:py-6 border-t border-b border-slate-700">
                 <div className="text-center">
-                  <Truck className="h-5 w-5 sm:h-6 sm:w-6 mx-auto mb-1 sm:mb-2 text-primary" />
-                  <p className="text-[10px] sm:text-xs text-muted-foreground">
+                  <Truck className="h-5 w-5 sm:h-6 sm:w-6 mx-auto mb-1 sm:mb-2 text-red-500" />
+                  <p className="text-[10px] sm:text-xs text-slate-300">
                     {isPhysical ? 'Entrega rápida' : 'Entrega instantânea'}
                   </p>
                 </div>
                 <div className="text-center">
-                  <Shield className="h-5 w-5 sm:h-6 sm:w-6 mx-auto mb-1 sm:mb-2 text-primary" />
-                  <p className="text-[10px] sm:text-xs text-muted-foreground">Compra segura</p>
+                  <Shield className="h-5 w-5 sm:h-6 sm:w-6 mx-auto mb-1 sm:mb-2 text-red-500" />
+                  <p className="text-[10px] sm:text-xs text-slate-300">Compra segura</p>
                 </div>
                 <div className="text-center">
-                  <RotateCcw className="h-5 w-5 sm:h-6 sm:w-6 mx-auto mb-1 sm:mb-2 text-primary" />
-                  <p className="text-[10px] sm:text-xs text-muted-foreground">Suporte 24/7</p>
+                  <RotateCcw className="h-5 w-5 sm:h-6 sm:w-6 mx-auto mb-1 sm:mb-2 text-red-500" />
+                  <p className="text-[10px] sm:text-xs text-slate-300">Suporte 24/7</p>
                 </div>
               </div>
 
               {/* SKU */}
               {product.sku && (
-                <p className="text-xs sm:text-sm text-muted-foreground mt-3 sm:mt-4">
+                <p className="text-xs sm:text-sm text-slate-300 mt-3 sm:mt-4">
                   SKU: {product.sku}
                 </p>
               )}
             </div>
           </div>
 
-          {/* Tabs */}
-          <Tabs defaultValue="description" className="mt-8 sm:mt-12">
-            <TabsList className="w-full justify-start border-b rounded-none bg-transparent h-auto p-0 overflow-x-auto">
+              {/* Tabs */}
+          <Tabs defaultValue="description" className="mt-8 sm:mt-12 text-slate-200">
+            <TabsList className="w-full justify-start border-b border-slate-700 rounded-none bg-transparent h-auto p-0 overflow-x-auto">
               <TabsTrigger
                 value="description"
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-3 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm whitespace-nowrap"
+                className="rounded-none border-b-2 border-transparent text-slate-300 data-[state=active]:border-red-500 data-[state=active]:text-white data-[state=active]:bg-transparent hover:text-white px-3 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm whitespace-nowrap"
               >
                 Descrição
               </TabsTrigger>
               <TabsTrigger
                 value="details"
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-3 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm whitespace-nowrap"
+                className="rounded-none border-b-2 border-transparent text-slate-300 data-[state=active]:border-red-500 data-[state=active]:text-white data-[state=active]:bg-transparent hover:text-white px-3 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm whitespace-nowrap"
               >
                 Detalhes
               </TabsTrigger>
               <TabsTrigger
                 value="payment"
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-3 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm whitespace-nowrap"
+                className="rounded-none border-b-2 border-transparent text-slate-300 data-[state=active]:border-red-500 data-[state=active]:text-white data-[state=active]:bg-transparent hover:text-white px-3 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm whitespace-nowrap"
               >
                 Pagamento
               </TabsTrigger>
             </TabsList>
             
-            <TabsContent value="description" className="py-4 sm:py-6">
-              <div className="prose max-w-none">
-                <p className="text-sm sm:text-base text-muted-foreground leading-relaxed whitespace-pre-line">
+            <TabsContent value="description" className="py-4 sm:py-6 text-slate-200">
+              <div className="max-w-none">
+                <p className="text-sm sm:text-base text-slate-200 leading-relaxed whitespace-pre-line">
                   {product.description || "Sem descrição disponível."}
                 </p>
               </div>
             </TabsContent>
             
-            <TabsContent value="details" className="py-4 sm:py-6">
+            <TabsContent value="details" className="py-4 sm:py-6 text-slate-200">
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 text-sm">
                 {product.sku && (
                   <div>
-                    <dt className="font-medium mb-1">SKU</dt>
-                    <dd className="text-muted-foreground">{product.sku}</dd>
+                    <dt className="font-medium mb-1 text-white">SKU</dt>
+                    <dd className="text-slate-200">{product.sku}</dd>
                   </div>
                 )}
                 {category && (
                   <div>
-                    <dt className="font-medium mb-1">Categoria</dt>
-                    <dd className="text-muted-foreground">{category.name}</dd>
+                    <dt className="font-medium mb-1 text-white">Categoria</dt>
+                    <dd className="text-slate-200">{category.name}</dd>
                   </div>
                 )}
                 {product.subCategory && (
                   <div>
-                    <dt className="font-medium mb-1">Subcategoria</dt>
-                    <dd className="text-muted-foreground">{product.subCategory}</dd>
+                    <dt className="font-medium mb-1 text-white">Subcategoria</dt>
+                    <dd className="text-slate-200">{product.subCategory}</dd>
                   </div>
                 )}
                 <div>
-                  <dt className="font-medium mb-1">Tipo</dt>
-                  <dd className="text-muted-foreground">{isPhysical ? 'Produto Físico' : 'Produto Digital'}</dd>
+                  <dt className="font-medium mb-1 text-white">Tipo</dt>
+                  <dd className="text-slate-200">{isPhysical ? 'Produto Físico' : 'Produto Digital'}</dd>
                 </div>
                 {isPhysical && (
                   <div>
-                    <dt className="font-medium mb-1">Frete</dt>
-                    <dd className="text-muted-foreground">
+                    <dt className="font-medium mb-1 text-white">Frete</dt>
+                    <dd className="text-slate-200">
                       {isFreeShipping ? 'Grátis' : formatPrice(product.shippingCost)}
                     </dd>
                   </div>
@@ -605,31 +605,31 @@ export default function ProductDetail() {
               </dl>
             </TabsContent>
             
-            <TabsContent value="payment" className="py-4 sm:py-6">
-              <h3 className="font-bold text-sm sm:text-base mb-3 sm:mb-4">Métodos de Pagamento Aceitos</h3>
+            <TabsContent value="payment" className="py-4 sm:py-6 text-slate-200">
+              <h3 className="font-bold text-sm sm:text-base mb-3 sm:mb-4 text-white">Métodos de Pagamento Aceitos</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
-                <div className="flex items-center gap-2 p-2.5 sm:p-3 border rounded-lg">
-                  <Check className="h-4 w-4 sm:h-5 sm:w-5 text-green-600 flex-shrink-0" />
+                <div className="flex items-center gap-2 p-2.5 sm:p-3 border border-slate-600 bg-slate-800/80 rounded-lg text-white">
+                  <Check className="h-4 w-4 sm:h-5 sm:w-5 text-green-400 flex-shrink-0" />
                   <span className="text-sm">Express</span>
                 </div>
-                <div className="flex items-center gap-2 p-2.5 sm:p-3 border rounded-lg">
-                  <Check className="h-4 w-4 sm:h-5 sm:w-5 text-green-600 flex-shrink-0" />
+                <div className="flex items-center gap-2 p-2.5 sm:p-3 border border-slate-600 bg-slate-800/80 rounded-lg text-white">
+                  <Check className="h-4 w-4 sm:h-5 sm:w-5 text-green-400 flex-shrink-0" />
                   <span className="text-sm">PayPay AO</span>
                 </div>
-                <div className="flex items-center gap-2 p-2.5 sm:p-3 border rounded-lg">
-                  <Check className="h-4 w-4 sm:h-5 sm:w-5 text-green-600 flex-shrink-0" />
+                <div className="flex items-center gap-2 p-2.5 sm:p-3 border border-slate-600 bg-slate-800/80 rounded-lg text-white">
+                  <Check className="h-4 w-4 sm:h-5 sm:w-5 text-green-400 flex-shrink-0" />
                   <span className="text-sm">Unitel Money</span>
                 </div>
-                <div className="flex items-center gap-2 p-2.5 sm:p-3 border rounded-lg">
-                  <Check className="h-4 w-4 sm:h-5 sm:w-5 text-green-600 flex-shrink-0" />
+                <div className="flex items-center gap-2 p-2.5 sm:p-3 border border-slate-600 bg-slate-800/80 rounded-lg text-white">
+                  <Check className="h-4 w-4 sm:h-5 sm:w-5 text-green-400 flex-shrink-0" />
                   <span className="text-sm">Transferência Bancária (IBAN)</span>
                 </div>
-                <div className="flex items-center gap-2 p-2.5 sm:p-3 border rounded-lg">
-                  <Check className="h-4 w-4 sm:h-5 sm:w-5 text-green-600 flex-shrink-0" />
+                <div className="flex items-center gap-2 p-2.5 sm:p-3 border border-slate-600 bg-slate-800/80 rounded-lg text-white">
+                  <Check className="h-4 w-4 sm:h-5 sm:w-5 text-green-400 flex-shrink-0" />
                   <span className="text-sm">Pagamento Presencial</span>
                 </div>
               </div>
-              <p className="text-xs sm:text-sm text-muted-foreground mt-4 sm:mt-6">
+              <p className="text-xs sm:text-sm text-slate-300 mt-4 sm:mt-6">
                 {isPhysical 
                   ? 'Produto será enviado após confirmação do pagamento'
                   : 'Entrega instantânea após confirmação do pagamento'

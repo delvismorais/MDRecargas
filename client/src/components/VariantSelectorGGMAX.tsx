@@ -51,13 +51,13 @@ export default function VariantSelectorGGMAX({
   if (variants.length === 1) {
     return (
       <div className="space-y-2">
-        <label className="text-sm font-semibold text-foreground">Opção</label>
-        <div className="bg-muted/50 border border-border rounded-lg p-3 text-sm">
-          <div className="font-medium">{variants[0].name}</div>
+        <label className="text-sm font-semibold text-white">Opção</label>
+        <div className="bg-slate-800 border border-slate-600 rounded-lg p-3 text-sm text-white">
+          <div className="font-medium text-white">{variants[0].name}</div>
           {variants[0].description && (
-            <div className="text-xs text-muted-foreground mt-1">{variants[0].description}</div>
+            <div className="text-xs text-slate-300 mt-1">{variants[0].description}</div>
           )}
-          <div className="text-primary font-semibold mt-2">
+          <div className="text-red-400 font-semibold mt-2">
             {formatPrice(variants[0].price)}
           </div>
         </div>
@@ -67,29 +67,29 @@ export default function VariantSelectorGGMAX({
 
   return (
     <div className="space-y-2">
-      <label className="text-sm font-semibold text-foreground">Escolha uma Opção</label>
+      <label className="text-sm font-semibold text-white">Escolha uma Opção</label>
 
       {/* Selected Variant Display */}
       <motion.button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full bg-card border border-border rounded-lg p-3 flex items-center justify-between hover:bg-muted/30 transition-colors text-left"
+        className="w-full bg-slate-800 border border-slate-600 rounded-lg p-3 flex items-center justify-between hover:bg-slate-700 transition-colors text-left text-white"
         whileHover={{ borderColor: "hsl(var(--primary))" }}
       >
         <div className="flex-1 min-w-0">
           {selectedVariant ? (
             <>
-              <div className="font-medium text-sm truncate">{selectedVariant.name}</div>
+              <div className="font-medium text-sm truncate text-white">{selectedVariant.name}</div>
               {selectedVariant.description && (
-                <div className="text-xs text-muted-foreground truncate">
+                <div className="text-xs text-slate-300 truncate">
                   {selectedVariant.description}
                 </div>
               )}
-              <div className="text-primary font-semibold text-sm mt-1">
+              <div className="text-red-400 font-semibold text-sm mt-1">
                 {formatPrice(selectedVariant.price)}
               </div>
             </>
           ) : (
-            <div className="text-muted-foreground text-sm">Selecione uma opção</div>
+            <div className="text-slate-300 text-sm">Selecione uma opção</div>
           )}
         </div>
         <motion.div
@@ -97,7 +97,7 @@ export default function VariantSelectorGGMAX({
           transition={{ duration: 0.2 }}
           className="shrink-0 ml-2"
         >
-          <ChevronDown className="h-4 w-4 text-muted-foreground" />
+          <ChevronDown className="h-4 w-4 text-slate-300" />
         </motion.div>
       </motion.button>
 
@@ -109,14 +109,14 @@ export default function VariantSelectorGGMAX({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.15 }}
-            className="absolute z-50 w-full max-w-md bg-card border border-border rounded-lg shadow-lg overflow-hidden"
+            className="absolute z-50 w-full max-w-md bg-slate-800 border border-slate-600 rounded-lg shadow-lg overflow-hidden text-white"
             style={{ top: "auto" }}
           >
             {/* Search Input */}
             {variants.length > 5 && (
-              <div className="p-3 border-b border-border bg-muted/20">
+              <div className="p-3 border-b border-slate-600 bg-slate-900/80">
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-300" />
                   <Input
                     type="text"
                     placeholder="Buscar opção..."
@@ -152,12 +152,12 @@ export default function VariantSelectorGGMAX({
                         className={`w-full text-left p-3 rounded-lg transition-all ${
                           isSelected
                             ? "bg-primary/10 border border-primary/30"
-                            : "hover:bg-muted/50 border border-transparent"
+                            : "hover:bg-slate-700 border border-transparent"
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex-1 min-w-0">
-                            <div className="font-medium text-sm flex items-center gap-2">
+                            <div className="font-medium text-sm flex items-center gap-2 text-white">
                               {variant.name}
                               {isSelected && (
                                 <motion.div
@@ -170,17 +170,17 @@ export default function VariantSelectorGGMAX({
                               )}
                             </div>
                             {variant.description && (
-                              <div className="text-xs text-muted-foreground mt-0.5 truncate">
+                              <div className="text-xs text-slate-300 mt-0.5 truncate">
                                 {variant.description}
                               </div>
                             )}
                           </div>
                           <div className="text-right shrink-0">
-                            <div className="text-primary font-bold text-sm">
+                            <div className="text-red-400 font-bold text-sm">
                               {formatPrice(variant.price)}
                             </div>
                             {hasDiscount && (
-                              <div className="text-xs text-muted-foreground line-through">
+                              <div className="text-xs text-slate-400 line-through">
                                 {formatPrice(variant.originalPrice!)}
                               </div>
                             )}
@@ -192,7 +192,7 @@ export default function VariantSelectorGGMAX({
                 </div>
               ) : (
                 <div className="p-8 text-center">
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-slate-300">
                     Nenhuma opção encontrada
                   </p>
                 </div>
@@ -200,7 +200,7 @@ export default function VariantSelectorGGMAX({
             </div>
 
             {/* Footer Info */}
-            <div className="p-2 border-t border-border bg-muted/20 text-xs text-muted-foreground text-center">
+            <div className="p-2 border-t border-slate-600 bg-slate-900/80 text-xs text-slate-300 text-center">
               {filteredVariants.length} de {variants.length} opção{variants.length !== 1 ? "s" : ""}
             </div>
           </motion.div>
