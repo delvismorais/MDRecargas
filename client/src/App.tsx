@@ -55,6 +55,7 @@ import AdminEmailGenerator from "@/pages/admin/AdminEmailGenerator";
 import AdminMarketing from "@/pages/admin/Marketing";
 import OrderSuccess from "@/pages/OrderSuccess";
 import PublicInvoiceDownload from "@/pages/PublicInvoiceDownload";
+import SiteMotionLayer from "@/components/SiteMotionLayer";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -126,6 +127,7 @@ function App() {
         <TooltipProvider>
           <ErrorBoundary>
             <Router />
+            <SiteMotionLayer />
             <AIChatAssistant />
             <Toaster position="top-right" richColors />
           </ErrorBoundary>
