@@ -118,6 +118,19 @@ export function getEmailConfigStatus() {
 }
 
 /**
+ * Envia um e-mail para o administrador do sistema.
+ */
+export async function sendAdminEmail(options: Omit<EmailOptions, 'to'>): Promise<boolean> {
+  const adminEmail = process.env.ADMIN_EMAIL || 'mdrecargas@morasio.shop';
+  return sendEmail({
+    ...options,
+    to: adminEmail,
+    subject: `[ADMIN] ${options.subject}`,
+    fromType: 'support'
+  });
+}
+
+/**
  * Verifica se o serviço de e-mail está operacional.
  */
 export async function checkEmailService() {
@@ -129,8 +142,21 @@ export async function checkEmailService() {
     const response = await (globalThis as any).fetch('https://api.resend.com/domains', {
       headers: { 'Authorization': `Bearer ${apiKey}` }
     });
-    return { success: response.ok, code: response.status === 200 ? 'OK' : 'INVALID_KEY' };
+    const success = response.status === 200;
+    if (success) console.log('[Email] Ligação com Resend API validada com sucesso.');
+    return { success, code: success ? 'OK' : 'INVALID_KEY' };
   } catch {
     return { success: false, error: 'API Indisponível', code: 'NETWORK_ERROR' };
   }
+}
+
+/**
+ * Alias para checkEmailService para manter compatibilidade com o bootstrap do servidor.
+ */
+export async function verifyEmailService() {
+  const result = await checkEmailService();
+  if (!result.success) {
+    console.warn(`[Email] Aviso de inicialização: ${result.error || 'API Key inválida'}`);
+  }
+  return result.success;
 }
