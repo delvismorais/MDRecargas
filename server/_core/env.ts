@@ -33,6 +33,8 @@ export const ENV = {
     : emailPort !== 465,
   // Sem ADMIN_EMAIL explícito, use a mesma caixa SMTP validada para não perder alertas automáticos.
   adminEmail: process.env.ADMIN_EMAIL?.trim() || process.env.EMAIL_USER?.trim() || "mdrecargas@morasio.shop",
+  resendApiKey: process.env.RESEND_API_KEY || process.env.EMAIL_PASS || "",
+  emailNoreply: process.env.EMAIL_NOREPLY || "MD Recargas <noreply@morasio.shop>",
   whatsappPhoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID ?? "",
   whatsappAccessToken: process.env.WHATSAPP_ACCESS_TOKEN ?? "",
   adminWhatsappNumber: process.env.ADMIN_WHATSAPP_NUMBER ?? "",

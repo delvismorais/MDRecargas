@@ -520,6 +520,7 @@ export const appRouter = router({
 		                    to: fullOrder.customerEmail as string,
 		                    subject,
 		                    html,
+		                    fromType: 'noreply',
 		                  }).catch(err => console.error("Erro Email Cliente:", err))
 		                );
 		              }
@@ -587,10 +588,11 @@ export const appRouter = router({
                 quantity: item.quantity,
                 productPrice: item.productPrice,
                 playerId: item.playerId || undefined,
-                playerNickname: item.playerNickname || undefined,
-              })),
-            }),
-          }).catch((error) => console.error("[Orders] E-mail após comprovativo:", error));
+	                playerNickname: item.playerNickname || undefined,
+	              })),
+	            }),
+	            fromType: 'noreply',
+	          }).catch((error) => console.error("[Orders] E-mail após comprovativo:", error));
         }
 
         return { success: true, orderNumber: order.orderNumber, status: "paid", proofUrl: url };
@@ -664,8 +666,8 @@ export const appRouter = router({
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
           const { sendEmailDetailed } = await import("./_core/email");
-          const result = await sendEmailDetailed({ to: input.to, subject: input.subject, html: input.htmlBody });
-          if (!result.success) throw new Error(result.error || "Falha ao enviar e-mail pelo SMTP.");
+          const result = await sendEmailDetailed({ to: input.to, subject: input.subject, html: input.htmlBody, fromType: 'support' });
+          if (!result.success) throw new Error(result.error || "Falha ao enviar e-mail pela API Resend.");
           return result;
         }),
 
@@ -676,9 +678,10 @@ export const appRouter = router({
           const { sendEmailDetailed } = await import("./_core/email");
           const result = await sendEmailDetailed({
             to: input.to,
-            subject: "[TESTE MD RECARGAS] Confirmação SMTP",
-            text: "Teste de entrega SMTP iniciado pelo painel administrativo da MD Recargas.",
-            html: "<p>Teste de entrega SMTP iniciado pelo painel administrativo da <strong>MD Recargas</strong>.</p>",
+            subject: "[TESTE MD RECARGAS] Confirmação Resend API",
+            text: "Teste de entrega via Resend API iniciado pelo painel administrativo da MD Recargas.",
+            html: "<p>Teste de entrega via <strong>Resend API</strong> iniciado pelo painel administrativo da <strong>MD Recargas</strong>.</p>",
+            fromType: 'support',
           });
           if (!result.success) throw new Error(result.error || "Falha ao enviar e-mail de teste.");
           return result;
@@ -1231,6 +1234,7 @@ export const appRouter = router({
 			                  to: order.customerEmail as string,
 			                  subject: generateEmailSubject(emailData.status, emailData.orderNumber),
 			                  html: generateEmailHTML(emailData),
+			                  fromType: 'noreply',
 			                }).catch(err => console.error("Erro Email Cliente:", err)));
 			              }
 
@@ -1388,9 +1392,10 @@ export const appRouter = router({
 
           const success = await sendEmail({
             to: input.customerEmail,
-            subject: `Fatura do seu Pedido - ${order.orderNumber} | Morásio Digital`,
+            subject: `Fatura do seu Pedido - ${order.orderNumber} | MD Recargas`,
             text: `Olá ${order.customerName}, aqui está a fatura do seu pedido ${order.orderNumber} no valor de ${formatPrice(order.totalAmount)}.`,
             html,
+            fromType: 'noreply',
           });
 
           if (!success) throw new Error("Falha ao enviar e-mail");
