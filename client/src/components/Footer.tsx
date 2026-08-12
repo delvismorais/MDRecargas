@@ -50,14 +50,14 @@ export default function Footer() {
       <div className="container py-12 md:py-16">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.35fr_0.85fr_0.85fr_1fr]">
           <div>
-            <img src={APP_LOGO} alt="MD Recargas" className="h-16 w-auto object-contain sm:h-[4.5rem]" loading="lazy" />
+            <img src={APP_LOGO} alt="MD Recargas" className="h-20 w-auto object-contain sm:h-[5.75rem]" loading="lazy" />
             <p className="mt-5 max-w-sm text-sm leading-7 text-white/55">
               A sua plataforma de recargas de jogos em Angola. Compra simples, pagamento seguro e entrega sem demora.
             </p>
             <div className="mt-7 flex flex-wrap gap-2.5">
               {["Express", "PayPay", "Unitel", "IBAN"].map((method) => (
-                <span key={method} className="inline-flex items-center gap-1.5 border border-white/20 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.1em] text-white/75 transition-colors hover:border-[#f5b721] hover:text-white">
-                  <CreditCard className="h-3.5 w-3.5 text-[#f5b721]" /> {method}
+                <span key={method} className="inline-flex items-center gap-2 border border-white/20 px-3 py-2.5 text-[10px] font-bold uppercase tracking-[0.1em] text-white/75 transition-colors hover:border-[#f5b721] hover:text-white">
+                  <CreditCard className="h-4 w-4 text-[#f5b721]" /> {method}
                 </span>
               ))}
             </div>

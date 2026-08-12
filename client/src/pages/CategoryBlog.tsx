@@ -50,27 +50,33 @@ export default function CategoryBlog() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col md-legacy-page">
       <Header />
-      
-      <main className="flex-1 container py-12">
-        <div className="max-w-4xl mx-auto">
-          {/* Voltar */}
-          <Link href="/blog">
-            <Button variant="ghost" className="gap-2 mb-8">
-              <ArrowLeft className="h-4 w-4" />
-              Voltar ao Blog
-            </Button>
+      <div className="md-page-hero">
+        <div className="container py-12 md:py-16">
+          <Link href="/blog" className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[.15em] text-[#f5b721] hover:text-white transition-colors mb-6">
+            <ArrowLeft className="h-4 w-4" /> Voltar ao Blog
           </Link>
-
-          {/* Título */}
-          <div className="mb-12">
-            <h1 className="text-4xl md:text-5xl font-bold mb-4">
+          <div className="max-w-4xl">
+            <span className="inline-block bg-[#f5b721] text-black px-3 py-1 text-[9px] font-black uppercase tracking-[.14em] mb-4">
+              Categoria
+            </span>
+            <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-black uppercase tracking-[-.045em] text-white leading-[.88]">
               {category}
             </h1>
-            <p className="text-gray-600 text-lg">
+          </div>
+        </div>
+      </div>
+      
+      <main className="container py-12 md:py-16">
+        <div className="mx-auto max-w-5xl">
+          <div className="mb-10 flex items-center justify-between border-b border-black/15 pb-6">
+            <p className="text-xs font-black uppercase tracking-[.15em] text-black/55">
               {posts.length} post{posts.length !== 1 ? 's' : ''} encontrado{posts.length !== 1 ? 's' : ''}
             </p>
+            <Link href="/blog" className="text-xs font-bold uppercase tracking-[.12em] text-[#ee3c2d] hover:underline">
+              Ver todo o blog
+            </Link>
           </div>
 
           {/* Posts */}

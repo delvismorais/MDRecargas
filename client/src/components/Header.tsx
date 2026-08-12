@@ -58,7 +58,7 @@ export default function Header() {
       <header className="sticky top-0 z-50 border-b border-black/10 bg-[#f8f6f0]/95 backdrop-blur-xl">
         <div className="container flex h-[74px] items-center justify-between gap-3 lg:h-[88px]">
           <Link href="/" className="flex shrink-0 items-center" aria-label="MD Recargas — página inicial">
-            <img src={APP_LOGO_DARK} alt="MD Recargas" className="h-12 w-auto object-contain lg:h-[3.35rem]" />
+            <img src={APP_LOGO_DARK} alt="MD Recargas" className="h-[3.55rem] w-auto object-contain lg:h-[4.15rem]" />
           </Link>
 
           <nav className="hidden items-center gap-7 lg:flex xl:gap-9" aria-label="Navegação principal">

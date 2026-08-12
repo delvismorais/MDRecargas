@@ -56,21 +56,24 @@ export default function BlogTrending() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="min-h-screen flex flex-col md-legacy-page">
       <Header />
+      <div className="md-page-hero">
+        <div className="container py-12 md:py-16">
+          <span className="inline-block bg-[#ee3c2d] text-white px-3 py-1 text-[9px] font-black uppercase tracking-[.14em] mb-4">
+            Em alta
+          </span>
+          <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-black uppercase tracking-[-.045em] text-white leading-[.88]">
+            Posts em Tendência
+          </h1>
+          <p className="mt-3 text-sm text-white/70 max-w-xl">
+            Descubra os artigos mais populares, criadores em destaque e estatísticas de engajamento da comunidade.
+          </p>
+        </div>
+      </div>
 
-      <main className="flex-1 container py-8">
+      <main className="flex-1 container py-10 md:py-16">
         <div className="max-w-6xl mx-auto">
-          {/* Header */}
-          <div className="mb-8">
-            <div className="flex items-center gap-3 mb-4">
-              <TrendingUp className="w-8 h-8 text-primary" />
-              <h1 className="text-4xl font-bold">Posts em Tendência</h1>
-            </div>
-            <p className="text-muted-foreground text-lg">
-              Descubra os posts mais populares e criadores em destaque
-            </p>
-          </div>
 
           {/* Period Selector */}
           <div className="mb-8 flex gap-2">

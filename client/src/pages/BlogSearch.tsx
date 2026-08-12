@@ -65,15 +65,24 @@ export default function BlogSearch() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col md-legacy-page">
       <Header />
-
-      <main className="flex-1 py-12">
-        <div className="container max-w-4xl">
-          <h1 className="text-4xl font-bold mb-2 text-center">Buscar Posts</h1>
-          <p className="text-center text-muted-foreground mb-8">
-            Encontre posts por título, conteúdo ou autor
+      <div className="md-page-hero">
+        <div className="container py-12 md:py-16 text-center">
+          <span className="inline-block bg-[#f5b721] text-black px-3 py-1 text-[9px] font-black uppercase tracking-[.14em] mb-4">
+            Pesquisa editorial
+          </span>
+          <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-black uppercase tracking-[-.045em] text-white leading-[.88]">
+            Procurar no Blog
+          </h1>
+          <p className="mt-3 text-sm text-white/70 max-w-lg mx-auto">
+            Encontre artigos, guias e notícias por palavra-chave, categoria ou criador.
           </p>
+        </div>
+      </div>
+
+      <main className="flex-1 py-12 md:py-16">
+        <div className="container max-w-4xl">
 
           {/* Search Form */}
           <Card className="mb-8">
