@@ -315,3 +315,126 @@ export function generateEmailHTML(data: EmailTemplateData): string {
 </body>
 </html>`;
 }
+
+
+export interface InvoiceTemplateData extends EmailTemplateData {
+  issuedAt?: string | Date | null;
+  company?: {
+    name?: string;
+    nif?: string;
+    email?: string;
+    phone?: string;
+    address?: string;
+    logo?: string | null;
+  };
+}
+
+function formatIssueDate(value?: string | Date | null): string {
+  const date = value ? new Date(value) : new Date();
+  return Number.isNaN(date.getTime())
+    ? new Date().toLocaleDateString("pt-AO")
+    : date.toLocaleDateString("pt-AO", { day: "2-digit", month: "long", year: "numeric" });
+}
+
+/**
+ * Fatura comercial visualmente independente do e-mail de estado do pedido.
+ * Não cria um documento fiscal; apresenta um resumo comercial do pedido para o cliente.
+ */
+export function generateInvoiceEmailHTML(data: InvoiceTemplateData): string {
+  const company = {
+    name: data.company?.name || "MD Recargas",
+    nif: data.company?.nif || "5002678500",
+    email: data.company?.email || "recargas@morasio.shop",
+    phone: data.company?.phone || "+244 973 929 712",
+    address: data.company?.address || "Luanda, Angola",
+  };
+  const companyLogo = safeImageUrl(data.company?.logo || BRAND_LOGO_URL);
+  const state = STATUS[data.status] || STATUS.pending;
+  const items = data.items || [];
+  const issueDate = formatIssueDate(data.issuedAt);
+  const orderNumber = escapeHtml(data.orderNumber);
+  const customerName = escapeHtml(data.customerName || "Cliente");
+  const trackingUrl = `${SITE_URL}/pedido/${encodeURIComponent(data.orderNumber)}`;
+
+  const lineItems = items.length
+    ? items.map((item) => {
+        const imageUrl = escapeHtml(safeImageUrl(item.productImage || item.imageUrl));
+        const name = escapeHtml(itemName(item));
+        const subtitle = item.gameName && item.gameName !== itemName(item)
+          ? escapeHtml(item.gameName)
+          : "Produto MD Recargas";
+        const quantity = Math.max(1, Number(item.quantity || 1));
+        const total = formatPrice(itemPrice(item) * quantity);
+        return `
+          <tr>
+            <td style="padding:14px 0;border-bottom:1px solid #e6e2d9;vertical-align:middle;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td width="60" style="padding-right:12px;vertical-align:middle;"><img src="${imageUrl}" alt="${name}" width="52" height="52" style="display:block;width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid #ddd7ca;background:#f4f1e8;" /></td>
+                  <td style="vertical-align:middle;font-family:Arial,sans-serif;"><div style="font-size:13px;line-height:18px;font-weight:700;color:#202022;">${name}</div><div style="margin-top:2px;font-size:10px;line-height:15px;letter-spacing:.5px;color:#7c786f;text-transform:uppercase;">${subtitle}</div></td>
+                </tr>
+              </table>
+            </td>
+            <td align="center" style="padding:14px 6px;border-bottom:1px solid #e6e2d9;font-family:Arial,sans-serif;font-size:12px;color:#4d4a45;vertical-align:middle;">${quantity}</td>
+            <td align="right" style="padding:14px 0;border-bottom:1px solid #e6e2d9;font-family:Arial,sans-serif;font-size:13px;font-weight:700;color:#202022;vertical-align:middle;white-space:nowrap;">${escapeHtml(total)}</td>
+          </tr>`;
+      }).join("")
+    : `<tr><td colspan="3" style="padding:16px 0;border-bottom:1px solid #e6e2d9;font-family:Arial,sans-serif;font-size:13px;color:#65615a;">Itens disponíveis na página de acompanhamento do pedido.</td></tr>`;
+
+  const reference = data.paymentReference
+    ? `<tr><td style="padding:7px 0;font-family:Arial,sans-serif;font-size:12px;color:#726d64;">Referência de pagamento</td><td align="right" style="padding:7px 0;font-family:Arial,sans-serif;font-size:13px;font-weight:800;letter-spacing:2px;color:#a76e00;">${escapeHtml(data.paymentReference)}</td></tr>`
+    : "";
+
+  return `<!doctype html>
+<html lang="pt-AO">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="x-apple-disable-message-reformatting" />
+  <title>Fatura de compra #${orderNumber} | MD Recargas</title>
+  <style>@media only screen and (max-width:620px){.invoice-shell{width:100%!important}.invoice-pad{padding-left:20px!important;padding-right:20px!important}.invoice-title{font-size:26px!important}.hide-mobile{display:none!important}}</style>
+</head>
+<body style="margin:0;padding:0;background:#ebe8e0;">
+  <span style="display:none!important;font-size:1px;line-height:1px;color:#ebe8e0;max-height:0;max-width:0;opacity:0;overflow:hidden;">Fatura do pedido #${orderNumber} da MD Recargas.</span>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:#ebe8e0;">
+    <tr><td align="center" style="padding:28px 12px 40px;">
+      <table role="presentation" class="invoice-shell" width="640" cellpadding="0" cellspacing="0" border="0" style="width:640px;max-width:640px;background:#fbfaf6;border:1px solid #d9d4c9;border-radius:14px;overflow:hidden;">
+        <tr><td style="height:6px;background:#f5b721;"></td></tr>
+        <tr><td class="invoice-pad" style="padding:28px 40px 24px;background:#171717;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td style="vertical-align:top;"><img src="${escapeHtml(companyLogo)}" alt="${escapeHtml(company.name)}" width="132" style="display:block;width:132px;height:auto;" /><div style="margin-top:15px;font-family:Arial,sans-serif;font-size:10px;line-height:15px;letter-spacing:1.1px;color:#d9bd75;">FATURA DE COMPRA</div></td>
+            <td align="right" style="vertical-align:top;font-family:Arial,sans-serif;"><div class="invoice-title" style="font-size:30px;line-height:34px;font-weight:800;color:#fbfaf6;">#${orderNumber}</div><div style="margin-top:8px;font-size:11px;line-height:16px;color:#bbb8b0;">Emitida em ${escapeHtml(issueDate)}</div><div style="display:inline-block;margin-top:12px;padding:6px 10px;background:${state.accent};border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.8px;color:#171717;">${escapeHtml(state.label)}</div></td>
+          </tr></table>
+        </td></tr>
+        <tr><td class="invoice-pad" style="padding:30px 40px 10px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td width="50%" style="padding:0 12px 20px 0;vertical-align:top;font-family:Arial,sans-serif;"><div style="font-size:10px;font-weight:800;letter-spacing:1px;color:#a76e00;text-transform:uppercase;">Faturado a</div><div style="margin-top:7px;font-size:14px;font-weight:700;color:#24221e;">${customerName}</div>${data.customerEmail ? `<div style="margin-top:3px;font-size:12px;color:#6e6a62;">${escapeHtml(data.customerEmail)}</div>` : ""}${data.customerPhone ? `<div style="margin-top:3px;font-size:12px;color:#6e6a62;">${escapeHtml(data.customerPhone)}</div>` : ""}</td>
+            <td width="50%" style="padding:0 0 20px 12px;vertical-align:top;font-family:Arial,sans-serif;"><div style="font-size:10px;font-weight:800;letter-spacing:1px;color:#a76e00;text-transform:uppercase;">Emitido por</div><div style="margin-top:7px;font-size:14px;font-weight:700;color:#24221e;">${escapeHtml(company.name)}</div><div style="margin-top:3px;font-size:12px;line-height:18px;color:#6e6a62;">NIF ${escapeHtml(company.nif)}<br/>${escapeHtml(company.address)}<br/>${escapeHtml(company.email)}</div></td>
+          </tr></table>
+          <div style="height:1px;background:#e2ded5;"></div>
+        </td></tr>
+        <tr><td class="invoice-pad" style="padding:20px 40px 14px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td style="padding:0 0 10px;font-family:Arial,sans-serif;font-size:10px;font-weight:800;letter-spacing:1px;color:#8a8379;text-transform:uppercase;">Descrição</td><td align="center" width="56" style="padding:0 6px 10px;font-family:Arial,sans-serif;font-size:10px;font-weight:800;letter-spacing:1px;color:#8a8379;text-transform:uppercase;">Qtd.</td><td align="right" width="114" style="padding:0 0 10px;font-family:Arial,sans-serif;font-size:10px;font-weight:800;letter-spacing:1px;color:#8a8379;text-transform:uppercase;">Total</td>
+          </tr>${lineItems}</table>
+        </td></tr>
+        <tr><td class="invoice-pad" style="padding:8px 40px 30px;">
+          <table role="presentation" align="right" width="310" cellpadding="0" cellspacing="0" border="0"><tr><td>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="padding:15px 18px;background:#f3efe5;border:1px solid #e2dccd;border-radius:10px;">
+              <tr><td style="padding:7px 0;font-family:Arial,sans-serif;font-size:12px;color:#726d64;">Método de pagamento</td><td align="right" style="padding:7px 0;font-family:Arial,sans-serif;font-size:12px;font-weight:700;color:#302d29;">${escapeHtml(humanizePaymentMethod(data.paymentMethod))}</td></tr>
+              ${reference}
+              <tr><td colspan="2" style="padding-top:13px;border-top:1px solid #dcd5c5;"></td></tr>
+              <tr><td style="font-family:Arial,sans-serif;font-size:13px;font-weight:800;color:#24221e;">TOTAL PAGO / A PAGAR</td><td align="right" style="font-family:Arial,sans-serif;font-size:20px;font-weight:900;color:#a76e00;">${escapeHtml(formatPrice(data.totalAmount))}</td></tr>
+            </table>
+          </td></tr></table>
+        </td></tr>
+        <tr><td class="invoice-pad" style="padding:0 40px 32px;text-align:center;">
+          <a href="${trackingUrl}" style="display:inline-block;padding:14px 20px;background:#171717;border-radius:8px;font-family:Arial,sans-serif;font-size:12px;font-weight:800;letter-spacing:.6px;color:#f5b721;text-decoration:none;">CONSULTAR PEDIDO ONLINE</a>
+          <p style="margin:20px 0 0;font-family:Arial,sans-serif;font-size:10px;line-height:16px;color:#847e75;">Este é um resumo comercial do seu pedido. Para apoio, responda a este e-mail ou contacte ${escapeHtml(company.phone)}.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}

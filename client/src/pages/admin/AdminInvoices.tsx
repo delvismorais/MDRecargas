@@ -174,7 +174,7 @@ export default function AdminInvoices() {
     try {
       const data = await generateInvoiceMutation.mutateAsync({ orderNumber });
       setPreviewData(data);
-      setCustomMessage(`Olá ${data.order.customerName}! Aqui está a fatura do seu pedido *${data.order.orderNumber}* na Morásio Digital.\n\nObrigado pela preferência!`);
+      setCustomMessage(`Olá ${data.order.customerName}! Aqui está a fatura do seu pedido *${data.order.orderNumber}* na MD Recargas.\n\nObrigado pela preferência!`);
       toast.success("Pedido carregado com sucesso!");
     } catch (error: any) {
       toast.error(error.message || "Pedido não encontrado.");
@@ -220,10 +220,12 @@ export default function AdminInvoices() {
         compress: true // Ativa compressão de conteúdo
       });
 
-      const primaryColor: [number, number, number] = [37, 99, 235];
+      const primaryColor: [number, number, number] = [245, 183, 33];
+      const inkColor: [number, number, number] = [23, 23, 23];
+      const mutedColor: [number, number, number] = [111, 108, 101];
 
-      doc.setFillColor(249, 250, 251);
-      doc.rect(0, 0, 210, 50, "F");
+      doc.setFillColor(...inkColor);
+      doc.rect(0, 0, 210, 52, "F");
 
       const logoToUse = companyLogo || company.logo;
 
@@ -241,7 +243,7 @@ export default function AdminInvoices() {
       }
 
       doc.setFontSize(10);
-      doc.setTextColor(107, 114, 128);
+      doc.setTextColor(238, 235, 228);
       doc.text(safeText(company.name), 50, 15);
       doc.text(`NIF: ${safeText(company.nif)}`, 50, 20);
       doc.text(safeText(company.email), 50, 25);
@@ -250,12 +252,16 @@ export default function AdminInvoices() {
       doc.text("Site: https://recargas.morasio.shop", 50, 40);
 
       doc.setFontSize(20);
-      doc.setTextColor(31, 41, 55);
+      doc.setTextColor(...primaryColor);
       doc.text("FATURA", 150, 25);
       doc.setFontSize(10);
-      doc.text(`N ${order.orderNumber}`, 150, 32);
+      doc.text(`N.º ${order.orderNumber}`, 150, 32);
+      doc.setFontSize(8);
+      doc.setTextColor(214, 210, 200);
+      doc.text(`Emitida em ${new Date(order.createdAt).toLocaleDateString("pt-AO")}`, 150, 39);
 
       doc.setFontSize(10);
+      doc.setTextColor(31, 41, 55);
       doc.setFont("helvetica", "bold");
       doc.text("DADOS DO CLIENTE", 20, 65);
       doc.setFont("helvetica", "normal");
@@ -273,6 +279,14 @@ export default function AdminInvoices() {
 
       const estadoTraduzido = STATUS_MAP[orderStatus] || orderStatus;
       doc.text(`Estado: ${safeText(estadoTraduzido).toUpperCase()}`, 130, 77);
+      doc.text(`Pagamento: ${safeText(order.paymentMethod || "Não informado").toUpperCase()}`, 130, 82);
+      if (order.paymentReference) {
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(...primaryColor);
+        doc.text(`Referência: ${safeText(order.paymentReference)}`, 130, 87);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(31, 41, 55);
+      }
 
       // Tabela de itens - separar produto base de variante para exibicao limpa
       const firstItem = order.items[0] as any;
@@ -339,7 +353,7 @@ export default function AdminInvoices() {
 
       doc.setFontSize(10);
       doc.setFont("helvetica", "normal");
-      doc.setTextColor(107, 114, 128);
+      doc.setTextColor(...mutedColor);
       doc.text("Consulte o estado do seu pedido em:", 20, table.finalY + 30);
 
       doc.setTextColor(...primaryColor);
@@ -350,7 +364,7 @@ export default function AdminInvoices() {
 
       doc.setFontSize(9);
       doc.setTextColor(150, 150, 150);
-      doc.text("© Fatura Registrada e Processada Pela MD Recargas.", pageWidth / 2, pageHeight - 10, { align: "center" });
+      doc.text("MD Recargas · Resumo comercial do pedido · Suporte: recargas@morasio.shop", pageWidth / 2, pageHeight - 10, { align: "center" });
 
       doc.save(`Fatura_${order.orderNumber}.pdf`);
 

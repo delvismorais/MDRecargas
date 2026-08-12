@@ -1340,66 +1340,48 @@ export const appRouter = router({
         }))
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-          const { getOrderByNumberWithItems } = await import("./db");
+          const { getOrderByNumberWithItems, getSetting } = await import("./db");
           const { sendEmail } = await import("./_core/email");
-          const { formatPrice } = await import("../client/src/const");
+          const { generateInvoiceEmailHTML, generateEmailText } = await import("./_core/emailTemplates");
           
           const order = await getOrderByNumberWithItems(input.orderNumber);
           if (!order) throw new Error("Pedido não encontrado");
 
-          const itemsHtml = order.items.map((item: any) => `
-            <tr>
-              <td style="padding: 10px; border-bottom: 1px solid #eee;">${item.productName}</td>
-              <td style="padding: 10px; border-bottom: 1px solid #eee;">${item.quantity}</td>
-              <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">${formatPrice(item.productPrice * item.quantity)}</td>
-            </tr>
-          `).join("");
+          const customLogo = await getSetting("invoice_logo");
+          const invoiceData = {
+            customerName: order.customerName,
+            customerEmail: order.customerEmail,
+            customerPhone: order.customerPhone,
+            orderNumber: order.orderNumber,
+            status: order.status,
+            totalAmount: order.totalAmount,
+            paymentMethod: order.paymentMethod,
+            paymentReference: order.paymentReference,
+            issuedAt: order.createdAt,
+            items: order.items.map((item: any) => ({
+              productName: item.productName,
+              productPrice: item.productPrice,
+              quantity: item.quantity,
+              gameName: item.gameName,
+              playerId: item.playerId,
+              playerNickname: item.playerNickname,
+              productImage: item.productImage,
+              productSubtype: item.productSubtype,
+              categoryType: item.categoryType,
+            })),
+            company: {
+              ...COMPANY_INFO,
+              logo: customLogo || COMPANY_INFO.logo,
+            },
+          };
 
-          const html = `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
-              <div style="background-color: #2563eb; padding: 20px; text-align: center; color: white;">
-                <h1 style="margin: 0;">Fatura do Pedido</h1>
-                <p style="margin: 5px 0 0;">${order.orderNumber}</p>
-              </div>
-              <div style="padding: 20px;">
-                <p>Olá, <strong>${order.customerName}</strong>,</p>
-                <p>Obrigado por comprar na <strong>Morásio Digital</strong>. Aqui estão os detalhes da sua fatura:</p>
-                
-                <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
-                  <thead>
-                    <tr style="background-color: #f8fafc;">
-                      <th style="padding: 10px; text-align: left; border-bottom: 2px solid #e2e8f0;">Produto</th>
-                      <th style="padding: 10px; text-align: left; border-bottom: 2px solid #e2e8f0;">Qtd</th>
-                      <th style="padding: 10px; text-align: right; border-bottom: 2px solid #e2e8f0;">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${itemsHtml}
-                  </tbody>
-                  <tfoot>
-                    <tr>
-                      <td colspan="2" style="padding: 10px; text-align: right; font-weight: bold;">TOTAL:</td>
-                      <td style="padding: 10px; text-align: right; font-weight: bold; color: #2563eb; font-size: 18px;">${formatPrice(order.totalAmount)}</td>
-                    </tr>
-                  </tfoot>
-                </table>
-
-                <div style="background-color: #f1f5f9; padding: 15px; border-radius: 6px; margin-top: 20px;">
-                  <p style="margin: 0; font-size: 14px; color: #475569;"><strong>Status:</strong> Concluído</p>
-                  <p style="margin: 5px 0 0; font-size: 14px; color: #475569;"><strong>Método de Pagamento:</strong> ${order.paymentMethod.toUpperCase()}</p>
-                </div>
-
-                <p style="margin-top: 30px; text-align: center; font-size: 12px; color: #94a3b8;">
-                  Se tiver alguma dúvida, entre em contato conosco via WhatsApp: ${COMPANY_INFO.phone}
-                </p>
-              </div>
-            </div>
-          `;
+          const html = generateInvoiceEmailHTML(invoiceData);
+          const text = generateEmailText(invoiceData);
 
           const success = await sendEmail({
             to: input.customerEmail,
             subject: `Fatura do seu Pedido - ${order.orderNumber} | MD Recargas`,
-            text: `Olá ${order.customerName}, aqui está a fatura do seu pedido ${order.orderNumber} no valor de ${formatPrice(order.totalAmount)}.`,
+            text,
             html,
             fromType: 'noreply',
           });
@@ -1571,6 +1553,13 @@ export const appRouter = router({
         // Assim, produto, preço, variante, pagamento, pedido e política não dependem
         // de uma resposta generativa e permanecem coerentes com o estado atual do site.
         const fallback = await getAssistantFallbackReply(input.message);
+
+        // Saudações não são consultas comerciais. Respondemos de forma instantânea e natural,
+        // sem carregar catálogo nem depender de uma chamada de IA externa.
+        if (fallback.source === "greeting") {
+          return { reply: fallback.reply, needsWhatsApp: false, source: fallback.source, aiAvailable: Boolean(ENV.geminiApiKey) };
+        }
+
         // Sem chave configurada, o fallback determinístico continua atendendo com dados reais.
         // Com Gemini disponível, o modelo recebe o contexto atual e usa ferramentas para responder de forma natural e específica.
         if (!ENV.geminiApiKey) {
@@ -1811,15 +1800,16 @@ PERSONALIDADE:
 - Nunca seja repetitivo — não repita informações já ditas no histórico
 
 REGRAS OBRIGATÓRIAS:
-1. Use 'search_site_metadata' antes de responder sobre produtos, preços, pagamentos, promoções, categorias, políticas, links ou serviços do site.
-2. Use 'search_blog_posts' quando perguntarem sobre artigos, notícias, guias, novidades ou conteúdo do blog.
-3. Para estado de pedido, peça primeiro o **número do pedido e o mesmo telefone usado na compra**; só então use 'search_order'. Nunca revele dados pessoais, e-mail, comprovativos ou endereço pelo chat.
-4. NUNCA invente informações — se não souber, diga claramente e sugira o WhatsApp.
-5. Dê links completos e funcionais quando indicar um produto, artigo, pedido ou página do site.
-6. NÃO se apresente novamente se já o fez — apenas responda a pergunta.
-7. Use **negrito** para destacar informações importantes (preços, números, prazos).
-8. Use listas com hífens para múltiplos itens.
-9. Mantenha respostas concisas — máximo 150 palavras salvo quando necessário.
+1. Para saudações simples, responda de forma breve e natural, sem chamar ferramentas nem listar produtos. Só consulte o catálogo quando o cliente fizer uma pergunta comercial.
+2. Use 'search_site_metadata' antes de responder sobre produtos, preços, pagamentos, promoções, categorias, políticas, links ou serviços do site.
+3. Use 'search_blog_posts' quando perguntarem sobre artigos, notícias, guias, novidades ou conteúdo do blog.
+4. Para estado de pedido, peça primeiro o **número do pedido e o mesmo telefone usado na compra**; só então use 'search_order'. Nunca revele dados pessoais, e-mail, comprovativos ou endereço pelo chat.
+5. NUNCA invente informações — se não souber, diga claramente e sugira o WhatsApp.
+6. Dê links completos e funcionais quando indicar um produto, artigo, pedido ou página do site.
+7. NÃO se apresente novamente se já o fez — apenas responda a pergunta.
+8. Use **negrito** para destacar informações importantes (preços, números, prazos).
+9. Use listas com hífens para múltiplos itens.
+10. Mantenha respostas concisas — máximo 150 palavras salvo quando necessário.
 
 CONTEXTO FACTUAL JÁ CONSULTADO PARA ESTA MENSAGEM:
 ${fallback.reply}

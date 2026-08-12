@@ -6,7 +6,7 @@ import { trpc } from "@/lib/trpc";
 import { motion, AnimatePresence } from "framer-motion";
 
 type ChatMessage = { id: string; type: "user" | "assistant"; content: string; timestamp: number };
-type AssistantSource = "ai" | "catalog" | "blog" | "banners" | "payments" | "tracking" | "delivery" | "support" | "account" | "points" | "affiliate" | "policy" | "guide" | "generic";
+type AssistantSource = "ai" | "greeting" | "catalog" | "blog" | "banners" | "payments" | "tracking" | "delivery" | "support" | "account" | "points" | "affiliate" | "policy" | "guide" | "generic";
 
 const QUICK_PROMPTS = ["Quais recargas têm disponíveis?", "Quais promoções estão ativas?", "Como faço o pagamento?", "Quero acompanhar um pedido"];
 const WELCOME: ChatMessage = { id: "welcome", type: "assistant", content: "Olá, eu sou o **MD**, assistente da MD Recargas. Posso consultar produtos, promoções, artigos e orientar você sobre pagamentos e pedidos. O que procura?", timestamp: Date.now() };
@@ -19,7 +19,7 @@ export default function AIChatAssistant() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME]);
   const [inputValue, setInputValue] = useState("");
-  const [source, setSource] = useState<AssistantSource>("catalog");
+  const [source, setSource] = useState<AssistantSource>("greeting");
   const [isLoading, setIsLoading] = useState(false);
   const [hasNewMessage, setHasNewMessage] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -67,8 +67,8 @@ export default function AIChatAssistant() {
     } finally { setIsLoading(false); }
   };
 
-  const resetConversation = () => { setMessages([{ ...WELCOME, id: `welcome-${Date.now()}`, timestamp: Date.now() }]); setSource("catalog"); };
-  const sourceLabel: Record<AssistantSource, string> = { ai: "IA com contexto do site", catalog: "Catálogo atualizado", blog: "Blog atualizado", banners: "Campanhas ativas", payments: "Guia de pagamentos", tracking: "Acompanhamento seguro", delivery: "Guia de entrega", support: "Equipa de suporte", account: "Ajuda da conta", points: "Programa de pontos", affiliate: "Programa de afiliados", policy: "Políticas da loja", guide: "Guia MD", generic: "Suporte MD" };
+  const resetConversation = () => { setMessages([{ ...WELCOME, id: `welcome-${Date.now()}`, timestamp: Date.now() }]); setSource("greeting"); };
+  const sourceLabel: Record<AssistantSource, string> = { ai: "IA com contexto do site", greeting: "Pronto para ajudar", catalog: "Catálogo atualizado", blog: "Blog atualizado", banners: "Campanhas ativas", payments: "Guia de pagamentos", tracking: "Acompanhamento seguro", delivery: "Guia de entrega", support: "Equipa de suporte", account: "Ajuda da conta", points: "Programa de pontos", affiliate: "Programa de afiliados", policy: "Políticas da loja", guide: "Guia MD", generic: "Suporte MD" };
 
   return <>
     <motion.button onClick={() => setIsOpen((open) => !open)} className="fixed bottom-4 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#171717] p-1.5 text-white shadow-[5px_5px_0_rgba(238,60,45,.92)] transition-colors hover:bg-[#ee3c2d] sm:bottom-6 sm:right-6 sm:h-auto sm:w-auto sm:gap-3 sm:rounded-none sm:px-4 sm:py-3" aria-label={isOpen ? "Fechar assistente" : "Abrir assistente"} whileHover={{ y: -2 }} whileTap={{ scale: .97 }}>
@@ -82,7 +82,7 @@ export default function AIChatAssistant() {
         {messages.length === 1 && !isLoading && <div className="ml-9 flex flex-wrap gap-2 pt-1">{QUICK_PROMPTS.map((prompt) => <button key={prompt} onClick={() => sendMessage(prompt)} className="border border-black/15 bg-white px-3 py-2 text-left text-[10px] font-black uppercase tracking-[.08em] text-black/70 transition-colors hover:border-[#ee3c2d] hover:text-[#ee3c2d]">{prompt}</button>)}</div>}
         {isLoading && <div className="flex gap-2.5"><span className="mt-1 flex h-7 w-7 items-center justify-center bg-[#171717] text-[#f5b721]"><Bot className="h-3.5 w-3.5" /></span><div className="flex gap-1 border border-black/13 bg-white px-4 py-4">{[0, 120, 240].map((delay) => <span key={delay} className="h-2 w-2 animate-bounce bg-[#ee3c2d]" style={{ animationDelay: `${delay}ms` }} />)}</div></div>}
         <div ref={messagesEndRef} /></div></div>
-      <footer className="border-t border-black/15 bg-[#fffefb] p-3"><div className="flex gap-2"><Input ref={inputRef} value={inputValue} onChange={(event) => setInputValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(); } }} disabled={isLoading} placeholder="Ex.: Quanto custa Free Fire?" className="h-12 flex-1 border-black/15 px-3 text-sm" /><Button onClick={() => sendMessage()} disabled={isLoading || !inputValue.trim()} className="h-12 w-12 rounded-none bg-[#171717] p-0 text-[#f5b721] hover:bg-[#ee3c2d] hover:text-white" aria-label="Enviar mensagem">{isLoading ? <Zap className="h-4 w-4 animate-pulse" /> : <Send className="h-4 w-4" />}</Button></div><p className="mt-2 flex items-center justify-center gap-1 text-[9px] font-semibold text-black/43"><ShieldCheck className="h-3 w-3 text-[#ee3c2d]" />Informações de produtos e campanhas consultadas no site.</p></footer>
+      <footer className="border-t border-black/15 bg-[#fffefb] p-3"><div className="flex gap-2"><Input ref={inputRef} value={inputValue} onChange={(event) => setInputValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(); } }} disabled={isLoading} placeholder="Ex.: Quanto custa Free Fire?" className="h-12 flex-1 border-black/15 px-3 text-sm" /><Button onClick={() => sendMessage()} disabled={isLoading || !inputValue.trim()} className="h-12 w-12 rounded-none bg-[#171717] p-0 text-[#f5b721] hover:bg-[#ee3c2d] hover:text-white" aria-label="Enviar mensagem">{isLoading ? <Zap className="h-4 w-4 animate-pulse" /> : <Send className="h-4 w-4" />}</Button></div><p className="mt-2 flex items-center justify-center gap-1 text-[9px] font-semibold text-black/43"><ShieldCheck className="h-3 w-3 text-[#ee3c2d]" />Dados do catálogo e campanhas são consultados quando necessário.</p></footer>
     </motion.section>}</AnimatePresence>
   </>;
 }

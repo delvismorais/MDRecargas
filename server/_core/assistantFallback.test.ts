@@ -62,4 +62,13 @@ describe("fallback do Assistente MD", () => {
     expect(result.source).toBe("catalog");
     expect(result.reply).toContain("PlayStation Gift Card");
   });
+
+  it("responde naturalmente a uma saudação simples sem consultar o catálogo", async () => {
+    const result = await getAssistantFallbackReply("Olá");
+
+    expect(result.source).toBe("greeting");
+    expect(result.reply).toContain("Olá!");
+    expect(result.reply).toContain("MD Recargas");
+    expect(getActiveProducts).not.toHaveBeenCalled();
+  });
 });

@@ -70,6 +70,7 @@ function paymentReply() {
 
 export async function getAssistantFallbackReply(message: string) {
   const query = clean(message);
+  const isGreeting = /^(ola|oi|e ai|eya|bom dia|boa tarde|boa noite|tudo bem|como esta|como estao|salve|hey)$/.test(query);
   const isOrderQuestion = /(pedido|rastre|acompanhar|estado compra|status compra)/.test(query);
   const isPaymentQuestion = /(pagamento|pagar|express|paypay|unitel|iban|comprovativo|transferencia)/.test(query);
   const isBlogQuestion = /(blog|artigo|noticia|novidade|dica|guia)/.test(query);
@@ -81,6 +82,12 @@ export async function getAssistantFallbackReply(message: string) {
   const isRefundQuestion = /(reembolso|devolucao|cancelar|cancelamento)/.test(query);
   const isHumanQuestion = /(humano|pessoa|atendente|operador|whatsapp|falar com)/.test(query);
 
+  if (isGreeting) {
+    return {
+      reply: "Olá! Sou o Assistente MD da **MD Recargas**. Posso ajudar a encontrar uma recarga, confirmar preços, explicar pagamentos ou acompanhar um pedido. O que procura hoje?",
+      source: "greeting",
+    };
+  }
   if (isHumanQuestion) {
     return { reply: "Para falar diretamente com a equipa MD Recargas, use o WhatsApp: **+244 973 929 712**. Se já tiver um pedido, envie também o respetivo número.", source: "support" };
   }
