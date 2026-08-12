@@ -1560,9 +1560,10 @@ export const appRouter = router({
         // Assim, produto, preço, variante, pagamento, pedido e política não dependem
         // de uma resposta generativa e permanecem coerentes com o estado atual do site.
         const fallback = await getAssistantFallbackReply(input.message);
-        const directSources = new Set(["catalog", "payments", "tracking", "delivery", "support", "account", "points", "affiliate", "policy", "blog", "banners"]);
-        if (!ENV.geminiApiKey || directSources.has(fallback.source)) {
-          return { reply: fallback.reply, needsWhatsApp: false, source: fallback.source, aiAvailable: Boolean(ENV.geminiApiKey) };
+        // Sem chave configurada, o fallback determinístico continua atendendo com dados reais.
+        // Com Gemini disponível, o modelo recebe o contexto atual e usa ferramentas para responder de forma natural e específica.
+        if (!ENV.geminiApiKey) {
+          return { reply: fallback.reply, needsWhatsApp: false, source: fallback.source, aiAvailable: false };
         }
 
         const { invokeLLM } = await import("./_core/llm");
@@ -1620,9 +1621,13 @@ export const appRouter = router({
                 orderNumber: {
                   type: "string",
                   description: "O número do pedido (ex: MD-12345)"
+                },
+                customerPhone: {
+                  type: "string",
+                  description: "O mesmo telefone usado na compra, necessário para validar o acesso ao estado"
                 }
               },
-              required: ["orderNumber"]
+              required: ["orderNumber", "customerPhone"]
             }
           }
         };
@@ -1647,9 +1652,10 @@ export const appRouter = router({
             productsToShow.slice(0, 15).forEach((p: any) => {
               result += `- ${p.name} | Preço: ${(p.price / 100).toFixed(2)} Kz`;
               if (p.originalPrice && p.originalPrice > p.price) result += ` (antes: ${(p.originalPrice / 100).toFixed(2)} Kz)`;
-              result += ` | Categoria: ${p.categoryName}`;
-              if (p.bonus) result += ` | Bônus: ${p.bonus}`;
+              result += ` | Categoria: ${p.categoryName || "Sem categoria"}`;
+              if (p.bonus) result += ` | Bónus: ${p.bonus}`;
               if (p.shortDescription) result += ` | ${p.shortDescription}`;
+              if (p.slug) result += ` | Link: https://recargas.morasio.shop/produto/${p.slug}`;
               result += `\n`;
             });
             if (productsToShow.length > 15) result += `...e mais ${productsToShow.length - 15} produtos disponíveis.\n`;
@@ -1662,7 +1668,10 @@ export const appRouter = router({
             result += "\n🎯 PROMOÇÕES E BANNERS:\n";
             if (banners.length > 0) {
               banners.forEach((b: any) => {
-                result += `- ${b.title}${b.description ? ': ' + b.description : ''}\n`;
+                const bannerLink = b.linkUrl
+                  ? (b.linkUrl.startsWith("http") ? b.linkUrl : `https://recargas.morasio.shop${b.linkUrl}`)
+                  : "";
+                result += `- ${b.title}${b.description ? ': ' + b.description : ''}${bannerLink ? ` | Link: ${bannerLink}` : ""}\n`;
               });
             } else {
               result += "Nenhuma promoção ativa no momento.\n";
@@ -1720,12 +1729,17 @@ export const appRouter = router({
             const posts = await db.select().from(blogPosts)
               .where(eq(blogPosts.isPublished, 1))
               .orderBy(desc(blogPosts.createdAt))
-              .limit(10);
+              .limit(20);
+            const normalizedQuery = query.toLocaleLowerCase("pt-AO").trim();
+            const relevantPosts = normalizedQuery
+              ? posts.filter((post: any) => `${post.title} ${post.excerpt || ""} ${post.content || ""} ${post.category || ""}`.toLocaleLowerCase("pt-AO").includes(normalizedQuery))
+              : posts;
+            const postsToShow = relevantPosts.length ? relevantPosts : posts.slice(0, 6);
             
             let result = "=== POSTS DO BLOG ===\n\n";
             
-            if (posts.length > 0) {
-              posts.forEach((post: any) => {
+            if (postsToShow.length > 0) {
+              postsToShow.slice(0, 8).forEach((post: any) => {
                 result += `📝 ${post.title}\n`;
                 if (post.excerpt) result += `   Resumo: ${post.excerpt}\n`;
                 if (post.category) result += `   Categoria: ${post.category}\n`;
@@ -1739,10 +1753,14 @@ export const appRouter = router({
             return result;
           },
 
-          search_order: async ({ orderNumber }: { orderNumber: string }) => {
+          search_order: async ({ orderNumber, customerPhone }: { orderNumber: string; customerPhone: string }) => {
             const { getOrderByNumberWithItems } = await import("./db");
-            const order = await getOrderByNumberWithItems(orderNumber);
+            const order = await getOrderByNumberWithItems(orderNumber.trim());
             if (!order) return `Pedido "${orderNumber}" não encontrado. Verifique o número e tente novamente.`;
+            const normalizePhone = (value: string) => value.replace(/\D/g, "");
+            if (normalizePhone(order.customerPhone) !== normalizePhone(customerPhone)) {
+              return "Não foi possível confirmar o telefone deste pedido. Para proteger a compra, use a página https://recargas.morasio.shop/acompanhar-pedido com os dados usados no checkout.";
+            }
             
             const statusMap: Record<string, string> = {
               completed: "✅ Concluído",
@@ -1782,14 +1800,19 @@ PERSONALIDADE:
 - Nunca seja repetitivo — não repita informações já ditas no histórico
 
 REGRAS OBRIGATÓRIAS:
-1. SEMPRE chame 'search_site_metadata' ANTES de responder sobre produtos, preços, pagamentos, políticas ou qualquer informação do site
-2. Chame 'search_blog_posts' quando perguntarem sobre artigos, notícias ou conteúdo do blog
-3. Chame 'search_order' quando o cliente fornecer um número de pedido (ex: MD12345 ou MD-12345)
-4. NUNCA invente informações — se não souber, diga claramente e sugira o WhatsApp
-5. NÃO se apresente novamente se já o fez — apenas responda a pergunta
-6. Use **negrito** para destacar informações importantes (preços, números, prazos)
-7. Use listas com hífens para múltiplos itens
-8. Mantenha respostas concisas — máximo 150 palavras salvo quando necessário
+1. Use 'search_site_metadata' antes de responder sobre produtos, preços, pagamentos, promoções, categorias, políticas, links ou serviços do site.
+2. Use 'search_blog_posts' quando perguntarem sobre artigos, notícias, guias, novidades ou conteúdo do blog.
+3. Para estado de pedido, peça primeiro o **número do pedido e o mesmo telefone usado na compra**; só então use 'search_order'. Nunca revele dados pessoais, e-mail, comprovativos ou endereço pelo chat.
+4. NUNCA invente informações — se não souber, diga claramente e sugira o WhatsApp.
+5. Dê links completos e funcionais quando indicar um produto, artigo, pedido ou página do site.
+6. NÃO se apresente novamente se já o fez — apenas responda a pergunta.
+7. Use **negrito** para destacar informações importantes (preços, números, prazos).
+8. Use listas com hífens para múltiplos itens.
+9. Mantenha respostas concisas — máximo 150 palavras salvo quando necessário.
+
+CONTEXTO FACTUAL JÁ CONSULTADO PARA ESTA MENSAGEM:
+${fallback.reply}
+Use este contexto como base inicial. Se a pergunta exigir mais detalhes, chame a ferramenta apropriada antes de responder.
 
 QUANDO ESCALAR PARA HUMANO:
 - Pedidos urgentes ou com problemas de pagamento
@@ -1801,7 +1824,7 @@ PODE AJUDAR COM:
 - Produtos, preços e disponibilidade (use sempre a ferramenta)
 - Como fazer uma recarga passo a passo
 - Métodos de pagamento e como enviar comprovativo
-- Estado de pedidos (peça o número se não foi fornecido)
+- Estado de pedidos (peça número do pedido e o telefone usado na compra antes de consultar)
 - Sistema de pontos de fidelidade e como usar
 - Programa de afiliados e como ganhar comissão
 - Políticas de entrega e devolução
