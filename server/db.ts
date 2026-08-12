@@ -6,41 +6,41 @@ import { eq, sql, desc, and } from "drizzle-orm";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 export let pool: mysql.Pool | null = null;
-let commerceSchemaReady: Promise<void> | null = null;
+let commerceSchemaChecked: Promise<void> | null = null;
 
 /**
- * Mantém os recursos adicionados ao fluxo de pagamento disponíveis também em
- * ambientes cujo deploy não executa o diretório drizzle automaticamente.
- * As instruções são idempotentes e equivalem à migração 0012 versionada.
+ * Verifica a presença dos recursos comerciais sem executar DDL durante uma
+ * requisição. Migrações pertencem ao processo de deploy ou ao SQL manual:
+ * uma incompatibilidade de sintaxe do TiDB nunca deve ocultar o catálogo.
  */
-async function ensureCommerceSchema(db: ReturnType<typeof drizzle>) {
-  const statements = [
-    `CREATE TABLE IF NOT EXISTS productFavorites (
-      id int AUTO_INCREMENT NOT NULL,
-      userId int NOT NULL,
-      productId int NOT NULL,
-      createdAt timestamp NOT NULL DEFAULT (now()),
-      PRIMARY KEY (id),
-      UNIQUE KEY productFavorites_user_product_unique (userId, productId),
-      KEY productFavorites_userId_idx (userId),
-      KEY productFavorites_productId_idx (productId)
-    )`,
-    `ALTER TABLE orders
-      ADD COLUMN IF NOT EXISTS paymentReference varchar(12) AFTER status,
-      ADD COLUMN IF NOT EXISTS proofFileName varchar(255) AFTER proofFileKey,
-      ADD COLUMN IF NOT EXISTS proofMimeType varchar(100) AFTER proofFileName,
-      ADD COLUMN IF NOT EXISTS proofUploadedAt timestamp NULL AFTER proofMimeType`,
-  ];
+async function verifyCommerceSchema() {
+  if (!pool) return;
 
-  for (const statement of statements) await db.execute(sql.raw(statement));
-
-  if (pool) {
-    const [indexes] = await pool.query(
-      "SELECT 1 FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orders' AND INDEX_NAME = 'orders_payment_reference_unique' LIMIT 1"
+  try {
+    const [rows] = await pool.query<mysql.RowDataPacket[]>(
+      `SELECT TABLE_NAME, COLUMN_NAME
+       FROM INFORMATION_SCHEMA.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE()
+         AND TABLE_NAME = 'orders'
+         AND COLUMN_NAME IN ('paymentReference', 'proofFileName', 'proofMimeType', 'proofUploadedAt')`
     );
-    if (Array.isArray(indexes) && indexes.length === 0) {
-      await db.execute(sql.raw("CREATE UNIQUE INDEX orders_payment_reference_unique ON orders (paymentReference)"));
+    const foundColumns = new Set(rows.map((row) => row.COLUMN_NAME));
+    const requiredColumns = ['paymentReference', 'proofFileName', 'proofMimeType', 'proofUploadedAt'];
+    const missingColumns = requiredColumns.filter((column) => !foundColumns.has(column));
+
+    const [favoriteTables] = await pool.query<mysql.RowDataPacket[]>(
+      `SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'productFavorites'`
+    );
+
+    if (missingColumns.length || favoriteTables.length === 0) {
+      console.warn(
+        `[Database] Migração comercial pendente. Colunas ausentes: ${missingColumns.join(', ') || 'nenhuma'}; productFavorites: ${favoriteTables.length ? 'ok' : 'ausente'}. Execute a migração SQL manual.`
+      );
     }
+  } catch (error) {
+    // Diagnóstico não pode interromper leitura de produtos, categorias ou pedidos antigos.
+    console.warn('[Database] Não foi possível verificar a migração comercial:', error);
   }
 }
 
@@ -65,16 +65,10 @@ export async function getDb() {
       _db = null;
     }
   }
-  if (_db) {
-    if (!commerceSchemaReady) {
-      commerceSchemaReady = ensureCommerceSchema(_db).catch((error) => {
-        commerceSchemaReady = null;
-        console.error("[Database] Payment schema synchronization failed:", error);
-        throw error;
-      });
-    }
-    await commerceSchemaReady;
+  if (_db && !commerceSchemaChecked) {
+    commerceSchemaChecked = verifyCommerceSchema();
   }
+  if (commerceSchemaChecked) await commerceSchemaChecked;
   return _db;
 }
 
