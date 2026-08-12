@@ -17,7 +17,7 @@ interface Banner {
 interface BannerCarouselProps { banners: Banner[]; }
 
 export default function BannerCarousel({ banners }: BannerCarouselProps) {
-  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, duration: 28 }, [Autoplay({ delay: 5200, stopOnInteraction: true })]);
+  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, duration: 28 }, [Autoplay({ delay: 4200, stopOnInteraction: false, stopOnMouseEnter: true })]);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [scrollSnaps, setScrollSnaps] = useState<number[]>([]);
 

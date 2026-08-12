@@ -349,7 +349,6 @@ export const appRouter = router({
         totalAmount: z.number().optional(), 
         paymentMethod: z.enum(["express", "paypay", "unitel", "iban_bai", "iban_bfa", "presencial", "whatsapp"]),
         notes: z.string().optional(),
-        proofUrl: z.string().optional(),
         usePoints: z.number().default(0),
         useAffiliateBalance: z.number().default(0),
         affiliateCode: z.string().optional(),
@@ -373,19 +372,30 @@ export const appRouter = router({
         const db = await getDb();
         if (!db) throw new Error("Database not available");
 
-        const generateOrderNumber = () => {
-          const digits = Math.floor(10000 + Math.random() * 90000);
-          return `MD${digits}`;
-        };
-        let orderNumber = generateOrderNumber();
+        const generateOrderNumber = () => `MD${Math.floor(10000 + Math.random() * 90000)}`;
+        const referenceAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+        const generatePaymentReference = () => Array.from({ length: 5 }, () => referenceAlphabet[Math.floor(Math.random() * referenceAlphabet.length)]).join("");
         const { eq } = await import("drizzle-orm");
+
+        let orderNumber = generateOrderNumber();
         let existing = await db.select().from(orders).where(eq(orders.orderNumber, orderNumber)).limit(1);
         let attempts = 0;
-        while (existing.length > 0 && attempts < 5) {
+        while (existing.length > 0 && attempts < 8) {
           orderNumber = generateOrderNumber();
           existing = await db.select().from(orders).where(eq(orders.orderNumber, orderNumber)).limit(1);
           attempts++;
         }
+        if (existing.length > 0) throw new Error("Não foi possível gerar um número de pedido único.");
+
+        let paymentReference = generatePaymentReference();
+        let referenceExists = await db.select().from(orders).where(eq(orders.paymentReference, paymentReference)).limit(1);
+        attempts = 0;
+        while (referenceExists.length > 0 && attempts < 8) {
+          paymentReference = generatePaymentReference();
+          referenceExists = await db.select().from(orders).where(eq(orders.paymentReference, paymentReference)).limit(1);
+          attempts++;
+        }
+        if (referenceExists.length > 0) throw new Error("Não foi possível gerar uma referência de pagamento única.");
         // Use totalAmount provided by frontend (which includes shipping and discounts)
         let finalTotal = input.totalAmount ?? input.items.reduce((acc, item) => acc + item.productPrice * item.quantity, 0);
         
@@ -409,8 +419,8 @@ export const appRouter = router({
               customerPhone: input.customerPhone,
               totalAmount: finalTotal,
               paymentMethod: input.paymentMethod,
+              paymentReference,
               notes: input.notes || null,
-              proofUrl: input.proofUrl || null,
               status: "pending" as const,
               // LIMPEZA NA FONTE: Garantimos que campos legados sejam gravados como NULL
               // para evitar que qualquer dado residual apareça como item fantasma.
@@ -519,7 +529,7 @@ export const appRouter = router({
 		              console.error("Erro no processamento assíncrono do pedido:", asyncError);
 		            }
 		          })();
-          return { success: true, orderNumber };
+          return { success: true, orderNumber, paymentReference };
         } catch (error: any) {
           throw new Error(error.message || "Erro no pedido em lote.");
         }
@@ -530,6 +540,83 @@ export const appRouter = router({
       .query(async ({ input }) => {
         const { getOrderByNumberWithItems } = await import("./db");
         return getOrderByNumberWithItems(input);
+      }),
+
+    submitProof: publicProcedure
+      .input(z.object({
+        orderNumber: z.string().min(4).max(50),
+        customerPhone: z.string().min(6).max(50),
+        fileData: z.string().min(1).max(7 * 1024 * 1024),
+        fileName: z.string().min(1).max(255),
+        mimeType: z.enum(["image/jpeg", "image/png", "image/webp", "application/pdf"]),
+      }))
+      .mutation(async ({ input }) => {
+        const { getOrderByNumber, getOrderWithItems, attachPaymentProof } = await import("./db");
+        const order = await getOrderByNumber(input.orderNumber.trim());
+        if (!order) throw new Error("Pedido não encontrado.");
+        if (["completed", "cancelled", "refunded"].includes(order.status)) throw new Error("Este pedido já não aceita comprovativos.");
+
+        const normalizePhone = (value: string) => value.replace(/\D/g, "");
+        if (normalizePhone(order.customerPhone) !== normalizePhone(input.customerPhone)) {
+          throw new Error("O telefone informado não corresponde a este pedido.");
+        }
+
+        const fileBuffer = Buffer.from(input.fileData, "base64");
+        if (!fileBuffer.length || fileBuffer.length > 5 * 1024 * 1024) throw new Error("O comprovativo deve ter no máximo 5 MB.");
+        const safeName = input.fileName.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-180);
+        const { storagePut } = await import("./storage");
+        const { key, url } = await storagePut(`payment-proofs/${order.orderNumber}/${Date.now()}-${safeName}`, fileBuffer, input.mimeType);
+        await attachPaymentProof(order.id, { url, fileKey: key, fileName: safeName, mimeType: input.mimeType });
+
+        const refreshed = await getOrderWithItems(order.id);
+        if (refreshed?.customerEmail) {
+          const { sendEmail } = await import("./_core/email");
+          const { generateEmailSubject, generateEmailHTML } = await import("./_core/emailTemplates");
+          await sendEmail({
+            to: refreshed.customerEmail,
+            subject: generateEmailSubject("paid", refreshed.orderNumber),
+            html: generateEmailHTML({
+              customerName: refreshed.customerName,
+              orderNumber: refreshed.orderNumber,
+              status: "paid",
+              totalAmount: refreshed.totalAmount,
+              paymentMethod: refreshed.paymentMethod,
+              items: refreshed.items.map((item: any) => ({
+                productName: item.productName,
+                gameName: item.gameName,
+                quantity: item.quantity,
+                productPrice: item.productPrice,
+                playerId: item.playerId || undefined,
+                playerNickname: item.playerNickname || undefined,
+              })),
+            }),
+          }).catch((error) => console.error("[Orders] E-mail após comprovativo:", error));
+        }
+
+        return { success: true, orderNumber: order.orderNumber, status: "paid", proofUrl: url };
+      }),
+  }),
+
+  favorites: router({
+    listIds: protectedProcedure.query(async ({ ctx }) => {
+      const { getUserFavoriteProductIds } = await import("./db");
+      return getUserFavoriteProductIds(ctx.user.id);
+    }),
+    list: protectedProcedure.query(async ({ ctx }) => {
+      const { getUserFavoriteProducts } = await import("./db");
+      return getUserFavoriteProducts(ctx.user.id);
+    }),
+    toggle: protectedProcedure
+      .input(z.object({ productId: z.number().int().positive() }))
+      .mutation(async ({ input, ctx }) => {
+        const { getProductById, getUserFavoriteProductIds, addProductFavorite, removeProductFavorite } = await import("./db");
+        const product = await getProductById(input.productId);
+        if (!product || product.isActive !== 1) throw new Error("Produto não disponível.");
+        const favoriteIds = await getUserFavoriteProductIds(ctx.user.id);
+        const isFavorite = favoriteIds.includes(input.productId);
+        if (isFavorite) await removeProductFavorite(ctx.user.id, input.productId);
+        else await addProductFavorite(ctx.user.id, input.productId);
+        return { favorite: !isFavorite };
       }),
   }),
 

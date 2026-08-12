@@ -6,8 +6,9 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import Header from "@/components/Header";
+import ProductCard from "@/components/ProductCard";
 import Footer from "@/components/Footer";
-import { Loader2, Gamepad2, Plus, Trash2, Edit2, Save, X, ShoppingBag, BookOpen, Users, TrendingUp } from "lucide-react";
+import { Loader2, Gamepad2, Plus, Trash2, Edit2, Save, X, ShoppingBag, BookOpen, Users, TrendingUp, Heart } from "lucide-react";
 import { useLocation } from "wouter";
 import { useEffect, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -54,6 +55,7 @@ export default function Profile() {
   const updateGameDataMutation = trpc.user.updateGameData.useMutation();
   const deleteGameDataMutation = trpc.user.deleteGameData.useMutation();
   const ordersQuery = trpc.user.orders.useQuery();
+  const favoriteProductsQuery = trpc.favorites.list.useQuery(undefined, { enabled: isAuthenticated });
   const affiliateStatsQuery = trpc.user.affiliate.stats.useQuery();
   const blogPostsQuery = trpc.blog.list.useQuery();
   
@@ -178,9 +180,10 @@ export default function Profile() {
           </header>
 
           <Tabs defaultValue="perfil" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 gap-1 mb-8 sm:grid-cols-4">
+            <TabsList className="grid w-full grid-cols-2 gap-1 mb-8 sm:grid-cols-5">
               <TabsTrigger value="perfil">Perfil</TabsTrigger>
               <TabsTrigger value="pedidos">Pedidos</TabsTrigger>
+              <TabsTrigger value="favoritos">Favoritos</TabsTrigger>
               <TabsTrigger value="criador">Criador</TabsTrigger>
               <TabsTrigger value="afiliado">Afiliado</TabsTrigger>
             </TabsList>
@@ -398,6 +401,19 @@ export default function Profile() {
                       <p className="text-2xl font-bold text-purple-600">{gameDataQuery.data?.length || 0}</p>
                     </div>
                   </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* TAB: FAVORITOS */}
+            <TabsContent value="favoritos" className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2"><Heart className="h-5 w-5 text-[#ee3c2d]" /> Meus Favoritos</CardTitle>
+                  <CardDescription>Produtos que você guardou para voltar a comprar quando quiser.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {favoriteProductsQuery.isLoading ? <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin" /></div> : favoriteProductsQuery.data?.length ? <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">{favoriteProductsQuery.data.map((product: any) => <ProductCard key={product.id} id={product.id} name={product.name} slug={product.slug} price={product.price} originalPrice={product.originalPrice} imageUrl={product.imageUrl} bonus={product.bonus} shortDescription={product.shortDescription} isFeatured={product.isFeatured} salesCount={product.salesCount} />)}</div> : <div className="py-12 text-center"><Heart className="mx-auto h-12 w-12 text-[#ee3c2d]/35" /><p className="mt-4 text-sm text-muted-foreground">Ainda não há produtos favoritos.</p><Button className="mt-5" onClick={() => setLocation("/produtos")}>Explorar recargas</Button></div>}
                 </CardContent>
               </Card>
             </TabsContent>

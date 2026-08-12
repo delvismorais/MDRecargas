@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { trpc } from "@/lib/trpc";
 import { formatPrice } from "@/const";
 import { toast } from "sonner";
-import { Eye, Loader2, Trash2, AlertTriangle } from "lucide-react";
+import { Eye, Loader2, Trash2, AlertTriangle, ExternalLink, FileCheck, FileText } from "lucide-react";
 
 const statusColors: Record<string, string> = {
   pending: "bg-yellow-500",
@@ -141,9 +141,12 @@ export default function AdminOrders() {
                         {new Date(order.createdAt).toLocaleString("pt-AO")}
                       </p>
                     </div>
-                    <Badge className={statusColors[order.status]}>
-                      {statusLabels[order.status]}
-                    </Badge>
+                    <div className="flex flex-wrap justify-end gap-2">
+                      {order.proofUrl && <Badge className="bg-emerald-600"><FileCheck className="mr-1 h-3 w-3" /> Comprovativo</Badge>}
+                      <Badge className={statusColors[order.status]}>
+                        {statusLabels[order.status]}
+                      </Badge>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
@@ -211,19 +214,10 @@ export default function AdminOrders() {
                             </div>
                           </div>
 
-                          {order.proofUrl && (
-                            <div>
-                              <Label>Comprovante</Label>
-                              <a
-                                href={order.proofUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-sm text-primary hover:underline"
-                              >
-                                Ver comprovante
-                              </a>
-                            </div>
-                          )}
+                          <div className="rounded-lg border border-dashed border-black/20 bg-black/[.025] p-4">
+                            <Label className="flex items-center gap-2"><FileCheck className="h-4 w-4 text-[#ee3c2d]" /> Comprovativo de Pagamento</Label>
+                            {order.proofUrl ? <div className="mt-3 space-y-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">{(order as any).proofFileName || "Arquivo enviado pelo cliente"}{(order as any).proofUploadedAt ? ` · ${new Date((order as any).proofUploadedAt).toLocaleString("pt-AO")}` : ""}</p><a href={order.proofUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-bold text-[#ee3c2d] hover:underline"><ExternalLink className="h-3.5 w-3.5" /> Abrir arquivo</a></div>{String((order as any).proofMimeType || "").startsWith("image/") ? <a href={order.proofUrl} target="_blank" rel="noopener noreferrer" className="block overflow-hidden border border-black/10 bg-white"><img src={order.proofUrl} alt={`Comprovativo do pedido ${order.orderNumber}`} className="max-h-72 w-full object-contain" /></a> : <a href={order.proofUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 border border-black/10 bg-white p-4 text-sm font-semibold hover:bg-[#f8f6f0]"><FileText className="h-6 w-6 text-[#ee3c2d]" /> Abrir comprovativo em PDF</a>}</div> : <p className="mt-2 text-sm text-muted-foreground">O cliente ainda não enviou comprovativo.</p>}
+                          </div>
 
                           {order.notes && (
                             <div>

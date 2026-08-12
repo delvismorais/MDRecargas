@@ -67,10 +67,6 @@ export default function Checkout() {
       return {};
     }
   });
-  const [proofFile, setProofFile] = useState<File | null>(null);
-  const [proofPreview, setProofPreview] = useState<string | null>(null);
-
-
   // Efeito para salvar o gameDataByCartItem no sessionStorage sempre que ele mudar.
   useEffect(() => {
     try {
@@ -131,33 +127,6 @@ export default function Checkout() {
   // ========== END FF STATE ==========
 
   const createBatchMutation = trpc.orders.createBatch.useMutation();
-  const uploadProofMutation = trpc.orders.uploadProof.useMutation();
-
-  const handleProofFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const isImage = file.type.startsWith('image/');
-      const isPdf = file.type === 'application/pdf';
-      if (!isImage && !isPdf) {
-        toast.error('Por favor, selecione uma imagem ou PDF valido');
-        return;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error('O arquivo deve ter no maximo 5MB');
-        return;
-      }
-      setProofFile(file);
-      if (isImage) {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          setProofPreview(reader.result as string);
-        };
-        reader.readAsDataURL(file);
-      } else {
-        setProofPreview(null);
-      }
-    }
-  };
 
   useEffect(() => {
     if (user) {
@@ -314,26 +283,6 @@ export default function Checkout() {
         }
       }
 
-      let proofUrl = "";
-      if (proofFile) {
-        try {
-          const reader = new FileReader();
-          const fileData = await new Promise<string>((resolve) => {
-            reader.onload = () => resolve((reader.result as string).split(',')[1]);
-            reader.readAsDataURL(proofFile);
-          });
-
-          const uploadResult = await uploadProofMutation.mutateAsync({
-            fileData,
-            fileName: proofFile.name,
-            mimeType: proofFile.type,
-          });
-          proofUrl = uploadResult.url;
-        } catch (uploadError) {
-          console.warn('Aviso ao fazer upload do comprovante:', uploadError);
-        }
-      }
-
       const orderItems = items
         .filter(item => item && item.productId && item.quantity > 0)
         .map(item => {
@@ -362,7 +311,6 @@ export default function Checkout() {
         totalAmount: totalAmount + totalShippingCost,
         paymentMethod: formData.paymentMethod,
         notes: formData.notes || undefined,
-        proofUrl: proofUrl,
         items: orderItems,
         usePoints: formData.usePoints,
         useAffiliateBalance: formData.useAffiliateBalance,
@@ -429,10 +377,9 @@ export default function Checkout() {
 
       const totalWithDiscount = totalAmount + totalShippingCost - (formData.usePoints * 100) - formData.useAffiliateBalance;
       message += `\n*Método de Pagamento:* ${paymentInfo?.name || formData.paymentMethod}\n`;
-      if ((paymentInfo as any)?.number) message += `  Número: ${(paymentInfo as any).number}\n`;
-      if ((paymentInfo as any)?.holder) message += `  Titular: ${(paymentInfo as any).holder}\n`;
-      if ((paymentInfo as any)?.description) message += `  ${(paymentInfo as any).description}\n`;
+      message += `*Referência de Pagamento:* ${result.paymentReference}\n`;
       message += `*Total:* ${formatPrice(totalWithDiscount)}\n`;
+      message += `Use a referência acima na descrição do pagamento e envie o comprovativo na página do pedido.\n`;
       const trackingLink = `${window.location.origin}/pedido/${result.orderNumber}`;
       message += `\n🔗 *Acompanhe seu pedido:* ${trackingLink}`;
 
@@ -440,10 +387,11 @@ export default function Checkout() {
       setCreatedOrderNumber(result.orderNumber);
       
       sessionStorage.removeItem('checkoutGameData');
+      sessionStorage.setItem(`md-payment-phone-${result.orderNumber}`, formData.customerPhone);
       clearCart();
 
-      // Redirecionar para a página de sucesso com o número do pedido e nome do cliente
-      // Não abre mais o WhatsApp automaticamente, deixa o usuário clicar no botão na página de sucesso
+      // A etapa seguinte mostra as instruções do método escolhido e recebe o comprovativo.
+      // O WhatsApp continua opcional e é iniciado pelo próprio cliente.
       window.location.href = `/sucesso?orderNumber=${result.orderNumber}&customerName=${encodeURIComponent(formData.customerName)}&msg=${encodeURIComponent(message)}`;
 
       toast.success("Pedido criado com sucesso!");
@@ -769,9 +717,7 @@ export default function Checkout() {
                           <RadioGroupItem value={key} id={key} className="mt-1" />
                           <Label htmlFor={key} className="flex-1 cursor-pointer">
                             <p className="font-medium">{method.name}</p>
-                            {(method as any).number && <p className="text-xs text-muted-foreground">Número: {(method as any).number}</p>}
-                            {(method as any).holder && <p className="text-xs text-muted-foreground">Titular: {(method as any).holder}</p>}
-                            {(method as any).description && <p className="text-xs text-muted-foreground">{(method as any).description}</p>}
+                            <p className="mt-1 text-xs text-muted-foreground">Os dados e a referência de pagamento serão mostrados no próximo passo.</p>
                           </Label>
                         </div>
                       ))}
@@ -808,7 +754,7 @@ export default function Checkout() {
                     </div>
                     <Button type="submit" size="lg" className="md-gold-button h-14 w-full rounded-none text-[10px] font-black uppercase tracking-[.14em]" disabled={isSubmitting}>
                       {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-                      {isSubmitting ? "Processando..." : "Confirmar Pedido"}
+                      {isSubmitting ? "Criando pedido..." : "Criar pedido e ver pagamento"}
                     </Button>
                   </CardContent>
                 </Card>

@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { trpc } from "@/lib/trpc";
 import { formatPrice, APP_TITLE } from "@/const";
-import { Search, Package, CheckCircle, Clock, XCircle, AlertCircle, Download, Loader2 } from "lucide-react";
+import { Search, Package, CheckCircle, Clock, XCircle, AlertCircle, Download, Loader2, CreditCard } from "lucide-react";
 import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -357,6 +357,8 @@ export default function OrderTracking() {
                       <p className="md-status-note text-sm p-3 rounded">
                         {statusDescriptions[order.status]}
                       </p>
+
+                      {order.status === "pending" && <Button onClick={() => setLocation(`/sucesso?orderNumber=${order.orderNumber}`)} className="md-gold-button h-12 w-full rounded-none text-[10px] font-black uppercase tracking-[.12em]"><CreditCard className="mr-2 h-4 w-4" /> Ver pagamento e enviar comprovativo</Button>}
 
                       {/* Status Timeline */}
                       <div className="space-y-4">

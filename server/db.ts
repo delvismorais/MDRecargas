@@ -6,6 +6,43 @@ import { eq, sql, desc, and } from "drizzle-orm";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 export let pool: mysql.Pool | null = null;
+let commerceSchemaReady: Promise<void> | null = null;
+
+/**
+ * Mantém os recursos adicionados ao fluxo de pagamento disponíveis também em
+ * ambientes cujo deploy não executa o diretório drizzle automaticamente.
+ * As instruções são idempotentes e equivalem à migração 0012 versionada.
+ */
+async function ensureCommerceSchema(db: ReturnType<typeof drizzle>) {
+  const statements = [
+    `CREATE TABLE IF NOT EXISTS productFavorites (
+      id int AUTO_INCREMENT NOT NULL,
+      userId int NOT NULL,
+      productId int NOT NULL,
+      createdAt timestamp NOT NULL DEFAULT (now()),
+      PRIMARY KEY (id),
+      UNIQUE KEY productFavorites_user_product_unique (userId, productId),
+      KEY productFavorites_userId_idx (userId),
+      KEY productFavorites_productId_idx (productId)
+    )`,
+    `ALTER TABLE orders
+      ADD COLUMN IF NOT EXISTS paymentReference varchar(12) AFTER status,
+      ADD COLUMN IF NOT EXISTS proofFileName varchar(255) AFTER proofFileKey,
+      ADD COLUMN IF NOT EXISTS proofMimeType varchar(100) AFTER proofFileName,
+      ADD COLUMN IF NOT EXISTS proofUploadedAt timestamp NULL AFTER proofMimeType`,
+  ];
+
+  for (const statement of statements) await db.execute(sql.raw(statement));
+
+  if (pool) {
+    const [indexes] = await pool.query(
+      "SELECT 1 FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orders' AND INDEX_NAME = 'orders_payment_reference_unique' LIMIT 1"
+    );
+    if (Array.isArray(indexes) && indexes.length === 0) {
+      await db.execute(sql.raw("CREATE UNIQUE INDEX orders_payment_reference_unique ON orders (paymentReference)"));
+    }
+  }
+}
 
 // Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
@@ -27,6 +64,16 @@ export async function getDb() {
       console.warn("[Database] Failed to connect:", error);
       _db = null;
     }
+  }
+  if (_db) {
+    if (!commerceSchemaReady) {
+      commerceSchemaReady = ensureCommerceSchema(_db).catch((error) => {
+        commerceSchemaReady = null;
+        console.error("[Database] Payment schema synchronization failed:", error);
+        throw error;
+      });
+    }
+    await commerceSchemaReady;
   }
   return _db;
 }
@@ -219,8 +266,12 @@ export async function getOrderWithItems(orderId: number) {
     totalAmount: rawOrder.totalAmount,
     paymentMethod: rawOrder.paymentMethod,
     status: rawOrder.status,
+    paymentReference: rawOrder.paymentReference,
     proofUrl: rawOrder.proofUrl,
     proofFileKey: rawOrder.proofFileKey,
+    proofFileName: rawOrder.proofFileName,
+    proofMimeType: rawOrder.proofMimeType,
+    proofUploadedAt: rawOrder.proofUploadedAt,
     notes: rawOrder.notes,
     adminNotes: rawOrder.adminNotes,
     affiliateCode: rawOrder.affiliateCode,
@@ -277,8 +328,12 @@ export async function getOrderByNumberWithItems(orderNumber: string) {
     totalAmount: rawOrder.totalAmount,
     paymentMethod: rawOrder.paymentMethod,
     status: rawOrder.status,
+    paymentReference: rawOrder.paymentReference,
     proofUrl: rawOrder.proofUrl,
     proofFileKey: rawOrder.proofFileKey,
+    proofFileName: rawOrder.proofFileName,
+    proofMimeType: rawOrder.proofMimeType,
+    proofUploadedAt: rawOrder.proofUploadedAt,
     notes: rawOrder.notes,
     adminNotes: rawOrder.adminNotes,
     affiliateCode: rawOrder.affiliateCode,
@@ -300,8 +355,22 @@ export async function updateOrderStatus(orderId: number, status: string, adminNo
   if (!db) throw new Error("Database not available");
   const { orders } = await import("../drizzle/schema");
   const updateData: any = { status };
-  if (adminNotes) updateData.adminNotes = adminNotes;
+  if (adminNotes !== undefined) updateData.adminNotes = adminNotes;
   return db.update(orders).set(updateData).where(eq(orders.id, orderId));
+}
+
+export async function attachPaymentProof(orderId: number, proof: { url: string; fileKey: string; fileName: string; mimeType: string }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const { orders } = await import("../drizzle/schema");
+  return db.update(orders).set({
+    proofUrl: proof.url,
+    proofFileKey: proof.fileKey,
+    proofFileName: proof.fileName,
+    proofMimeType: proof.mimeType,
+    proofUploadedAt: new Date(),
+    status: "paid",
+  }).where(eq(orders.id, orderId));
 }
 
 export async function createUser(userData: any) {
@@ -442,6 +511,53 @@ export async function getUserOrders(userId: number) {
       items: itemsByOrderId[order.id] || [],
     };
   });
+}
+
+// Favoritos de produtos
+export async function getUserFavoriteProductIds(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  const { productFavorites } = await import("../drizzle/schema");
+  const rows = await db.select({ productId: productFavorites.productId }).from(productFavorites).where(eq(productFavorites.userId, userId));
+  return rows.map((row) => row.productId);
+}
+
+export async function addProductFavorite(userId: number, productId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const { productFavorites } = await import("../drizzle/schema");
+  return db.insert(productFavorites).values({ userId, productId }).onDuplicateKeyUpdate({ set: { userId } });
+}
+
+export async function removeProductFavorite(userId: number, productId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const { productFavorites } = await import("../drizzle/schema");
+  return db.delete(productFavorites).where(and(eq(productFavorites.userId, userId), eq(productFavorites.productId, productId)));
+}
+
+export async function getUserFavoriteProducts(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  const { productFavorites, products } = await import("../drizzle/schema");
+  return db.select({
+    id: products.id,
+    categoryId: products.categoryId,
+    name: products.name,
+    slug: products.slug,
+    description: products.description,
+    shortDescription: products.shortDescription,
+    imageUrl: products.imageUrl,
+    price: products.price,
+    originalPrice: products.originalPrice,
+    bonus: products.bonus,
+    isActive: products.isActive,
+    isFeatured: products.isFeatured,
+    salesCount: products.salesCount,
+    createdAt: productFavorites.createdAt,
+  }).from(productFavorites).innerJoin(products, eq(productFavorites.productId, products.id))
+    .where(and(eq(productFavorites.userId, userId), eq(products.isActive, 1)))
+    .orderBy(desc(productFavorites.createdAt));
 }
 
 // Order Items

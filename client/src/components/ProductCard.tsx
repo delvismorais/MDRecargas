@@ -5,6 +5,8 @@ import { formatPrice } from "@/const";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { toast } from "sonner";
 
 export interface ProductVariant {
   id: number;
@@ -47,6 +49,11 @@ export default function ProductCard({
   variants: propVariants,
 }: ProductCardProps) {
   const [isLoaded, setIsLoaded] = useState(false);
+  const { isAuthenticated } = useAuth();
+  const utils = trpc.useUtils();
+  const favoritesQuery = trpc.favorites.listIds.useQuery(undefined, { enabled: isAuthenticated, staleTime: 60 * 1000 });
+  const toggleFavoriteMutation = trpc.favorites.toggle.useMutation();
+  const isFavorite = favoritesQuery.data?.includes(id) || false;
   const { data: fetchedVariants } = trpc.products.getVariants.useQuery(id, { enabled: propVariants === undefined, staleTime: 5 * 60 * 1000 });
   const variants = propVariants ?? fetchedVariants ?? [];
   const activeVariants = variants.filter((variant) => variant.isActive === 1);
@@ -58,6 +65,22 @@ export default function ProductCard({
   const discount = displayOriginalPrice && displayOriginalPrice > displayPrice
     ? Math.round(((displayOriginalPrice - displayPrice) / displayOriginalPrice) * 100)
     : 0;
+
+  const handleFavorite = async (event: React.MouseEvent<HTMLSpanElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!isAuthenticated) {
+      toast.info("Entre na sua conta para guardar produtos favoritos.");
+      return;
+    }
+    try {
+      const result = await toggleFavoriteMutation.mutateAsync({ productId: id });
+      await Promise.all([utils.favorites.listIds.invalidate(), utils.favorites.list.invalidate()]);
+      toast.success(result.favorite ? "Produto guardado nos favoritos." : "Produto removido dos favoritos.");
+    } catch (error: any) {
+      toast.error(error.message || "Não foi possível atualizar os favoritos.");
+    }
+  };
 
   return (
     <Link href={`/produto/${slug}`} className="group block h-full">
@@ -83,8 +106,8 @@ export default function ProductCard({
             {discount > 0 && <span className="bg-[#ee3c2d] px-2 py-1 text-[9px] font-black uppercase tracking-[.1em] text-white">-{discount}%</span>}
             {isFeatured ? <span className="bg-[#f5b721] px-2 py-1 text-[9px] font-black uppercase tracking-[.1em] text-black">Popular</span> : null}
           </div>
-          <span className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center border border-white/60 bg-black/20 text-white backdrop-blur-sm transition-colors group-hover:bg-[#f5b721] group-hover:text-black">
-            <Heart className="h-3.5 w-3.5" />
+          <span role="button" tabIndex={0} aria-label={isFavorite ? `Remover ${name} dos favoritos` : `Adicionar ${name} aos favoritos`} onClick={handleFavorite} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); handleFavorite(event as unknown as React.MouseEvent<HTMLSpanElement>); } }} className={`absolute right-3 top-3 z-10 flex h-9 w-9 cursor-pointer items-center justify-center border border-white/60 bg-black/30 text-white backdrop-blur-sm transition-all hover:scale-105 ${isFavorite ? "bg-[#ee3c2d] text-white" : "group-hover:bg-[#f5b721] group-hover:text-black"}`}>
+            <Heart className={`h-4 w-4 ${isFavorite ? "fill-current" : ""}`} />
           </span>
           <span className="absolute inset-x-3 bottom-3 flex translate-y-2 items-center justify-between bg-white px-3 py-2 opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
             <span className="text-[9px] font-black uppercase tracking-[.12em] text-black">{hasVariants ? "Escolher opção" : "Ver produto"}</span>

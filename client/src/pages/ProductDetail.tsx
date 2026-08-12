@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { formatPrice, APP_TITLE } from "@/const";
 import { useCart } from "@/contexts/CartContext";
-import { ArrowLeft, ShoppingCart, Star, Check, Truck, Package, Shield, RotateCcw, ChevronLeft, ChevronRight, Minus, Plus, Layers, ArrowRight } from "lucide-react";
+import { ArrowLeft, ShoppingCart, Star, Check, Truck, Package, Shield, RotateCcw, ChevronLeft, ChevronRight, Minus, Plus, Layers, ArrowRight, Heart } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { ProductVariant } from "@/components/VariantSelector";
@@ -19,6 +20,8 @@ export default function ProductDetail() {
   const { slug } = useParams();
   const [, setLocation] = useLocation();
   const { addItem, clearCart } = useCart();
+  const { isAuthenticated } = useAuth();
+  const utils = trpc.useUtils();
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -27,6 +30,8 @@ export default function ProductDetail() {
 
   const { data: product, isLoading } = trpc.products.getBySlug.useQuery(slug || "");
   const { data: categories } = trpc.categories.list.useQuery();
+  const favoritesQuery = trpc.favorites.listIds.useQuery(undefined, { enabled: isAuthenticated, staleTime: 60 * 1000 });
+  const toggleFavoriteMutation = trpc.favorites.toggle.useMutation();
   const { data: variants = [] } = trpc.products.getVariants.useQuery(product?.id ?? 0, { enabled: !!product?.id });
   const activeVariants = variants.filter((variant: ProductVariant) => variant.isActive === 1);
   const hasVariants = activeVariants.length > 0;
@@ -113,6 +118,21 @@ export default function ProductDetail() {
     }, 100);
   };
 
+  const handleFavorite = async () => {
+    if (!isAuthenticated) {
+      toast.info("Entre na sua conta para guardar produtos favoritos.");
+      return;
+    }
+    if (!product) return;
+    try {
+      const result = await toggleFavoriteMutation.mutateAsync({ productId: product.id });
+      await Promise.all([utils.favorites.listIds.invalidate(), utils.favorites.list.invalidate()]);
+      toast.success(result.favorite ? "Produto guardado nos favoritos." : "Produto removido dos favoritos.");
+    } catch (error: any) {
+      toast.error(error.message || "Não foi possível atualizar os favoritos.");
+    }
+  };
+
   const getYouTubeEmbedUrl = (url: string) => {
     const match = url.match(/^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/);
     return match && match[2].length === 11 ? `https://www.youtube.com/embed/${match[2]}` : null;
@@ -133,6 +153,7 @@ export default function ProductDetail() {
   const effectiveOriginalPrice = hasVariants && selectedVariant ? selectedVariant.originalPrice : product.originalPrice;
   const discount = effectiveOriginalPrice && effectiveOriginalPrice > effectivePrice ? Math.round(((effectiveOriginalPrice - effectivePrice) / effectiveOriginalPrice) * 100) : 0;
   const videoEmbedUrl = product.videoUrl ? getYouTubeEmbedUrl(product.videoUrl) : null;
+  const isFavorite = favoritesQuery.data?.includes(product.id) || false;
 
   return (
     <div className="min-h-screen bg-[#f8f6f0] text-[#171717]">
@@ -166,7 +187,7 @@ export default function ProductDetail() {
             </div>
 
             <div className="self-start border border-black/12 bg-[#fbfaf6] p-5 sm:p-7 lg:sticky lg:top-28">
-              <Link href={`/produtos?categoria=${category?.slug || category?.id || ""}`} className="inline-flex bg-[#171717] px-2.5 py-1 text-[9px] font-black uppercase tracking-[.13em] text-[#f5b721]">{category?.name || "Recarga digital"}</Link>
+              <div className="flex items-start justify-between gap-3"><Link href={`/produtos?categoria=${category?.slug || category?.id || ""}`} className="inline-flex bg-[#171717] px-2.5 py-1 text-[9px] font-black uppercase tracking-[.13em] text-[#f5b721]">{category?.name || "Recarga digital"}</Link><Button type="button" variant="outline" size="icon" onClick={handleFavorite} disabled={toggleFavoriteMutation.isPending} className={`h-9 w-9 rounded-none border-black/20 ${isFavorite ? "border-[#ee3c2d] bg-[#ee3c2d] text-white hover:bg-[#171717]" : "hover:border-[#ee3c2d] hover:text-[#ee3c2d]"}`} aria-label={isFavorite ? "Remover dos favoritos" : "Adicionar aos favoritos"}><Heart className={`h-4 w-4 ${isFavorite ? "fill-current" : ""}`} /></Button></div>
               <h1 className="font-display mt-5 text-5xl font-black uppercase leading-[.78] tracking-[-.045em] text-[#171717] sm:text-6xl">{product.name}</h1>
               {product.shortDescription && <p className="mt-5 text-sm leading-7 text-black/60">{product.shortDescription}</p>}
 

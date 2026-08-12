@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, json, date } from "drizzle-orm/mysql-core";
+import { index, int, mysqlEnum, mysqlTable, text, timestamp, uniqueIndex, varchar, json, date } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -42,8 +42,6 @@ export type InsertUser = typeof users.$inferInsert;
 /**
  * Categories table for game categories
  */
-import { index } from "drizzle-orm/mysql-core";
-
 export const categories = mysqlTable("categories", {
   id: int("id").autoincrement().primaryKey(),
   name: varchar("name", { length: 100 }).notNull(),
@@ -112,8 +110,13 @@ export const orders = mysqlTable("orders", {
   totalAmount: int("totalAmount").notNull(),
   paymentMethod: mysqlEnum("paymentMethod", ["express", "paypay", "unitel", "iban_bai", "iban_bfa", "presencial", "whatsapp"]).notNull(),
   status: mysqlEnum("status", ["pending", "paid", "processing", "completed", "cancelled", "refunded"]).default("pending").notNull(),
+  // Referência curta apresentada ao cliente no momento do pagamento.
+  paymentReference: varchar("paymentReference", { length: 12 }),
   proofUrl: text("proofUrl"),
   proofFileKey: text("proofFileKey"),
+  proofFileName: varchar("proofFileName", { length: 255 }),
+  proofMimeType: varchar("proofMimeType", { length: 100 }),
+  proofUploadedAt: timestamp("proofUploadedAt"),
   notes: text("notes"),
   adminNotes: text("adminNotes"),
   
@@ -131,6 +134,7 @@ export const orders = mysqlTable("orders", {
   statusIdx: index("status_idx").on(table.status),
   createdAtIdx: index("createdAt_idx").on(table.createdAt),
   affiliateCodeIdx: index("affiliateCode_idx").on(table.affiliateCode),
+  paymentReferenceIdx: uniqueIndex("orders_payment_reference_unique").on(table.paymentReference),
 }));
 
 /**
@@ -473,3 +477,18 @@ export const productVariants = mysqlTable("productVariants", {
 
 export type ProductVariant = typeof productVariants.$inferSelect;
 export type InsertProductVariant = typeof productVariants.$inferInsert;
+
+/** Produtos guardados pelo cliente para reencontro rápido no catálogo. */
+export const productFavorites = mysqlTable("productFavorites", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  productId: int("productId").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  userIdIdx: index("productFavorites_userId_idx").on(table.userId),
+  productIdIdx: index("productFavorites_productId_idx").on(table.productId),
+  userProductUnique: uniqueIndex("productFavorites_user_product_unique").on(table.userId, table.productId),
+}));
+
+export type ProductFavorite = typeof productFavorites.$inferSelect;
+export type InsertProductFavorite = typeof productFavorites.$inferInsert;

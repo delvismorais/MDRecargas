@@ -5,10 +5,11 @@ import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { APP_TITLE } from "@/const";
 import { Link } from "wouter";
-import { ArrowRight, Bolt, ShieldCheck, Headphones, Search, ChevronRight, Sparkles, Gamepad2, Zap, CreditCard } from "lucide-react";
+import { ArrowRight, Bolt, ShieldCheck, Headphones, Search, Gamepad2, Zap, CreditCard } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import AnnouncementPopup from "@/components/AnnouncementPopup";
 import BannerCarousel from "@/components/BannerCarousel";
+import HomeHero from "@/components/HomeHero";
 import { useEffect, useMemo } from "react";
 import { setSEOTags, addStructuredData, createOrganizationSchema, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 import { motion } from "framer-motion";
@@ -48,34 +49,7 @@ export default function Home() {
       <Header />
 
       <main>
-        <section className="md-hero-shell relative isolate min-h-[600px] overflow-hidden text-white sm:min-h-[650px] lg:min-h-[720px]">
-          <div className="md-hero-image absolute inset-0 bg-cover bg-[65%_center] sm:bg-center" style={{ backgroundImage: "url('/images/md-hero-recharge.jpg')" }} />
-          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(5,6,8,.99)_0%,rgba(5,6,8,.91)_40%,rgba(5,6,8,.33)_72%,rgba(5,6,8,.08)_100%)]" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_75%_30%,rgba(245,183,33,.18),transparent_27%),radial-gradient(circle_at_18%_75%,rgba(238,60,45,.2),transparent_26%)]" />
-          <div className="md-ambient-orb absolute -bottom-28 left-[34%] h-72 w-72 rounded-full bg-[#ee3c2d]/20 blur-3xl" />
-          <div className="pointer-events-none absolute right-[4%] top-[12%] hidden select-none font-display text-[14rem] font-black leading-none tracking-[-.1em] text-white/[.035] xl:block">MD</div>
-          <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#f8f6f0] to-transparent" />
-
-          <div className="container relative z-10 flex min-h-[600px] items-center py-20 sm:min-h-[650px] lg:min-h-[720px] lg:py-24">
-            <motion.div initial="hidden" animate="show" variants={{ show: { transition: { staggerChildren: .1 } } }} className="max-w-[650px]">
-              <motion.div variants={ENTER} transition={{ duration: .55, ease: [0.16, 1, .3, 1] }} className="mb-6 inline-flex items-center gap-2 bg-[#f5b721] px-4 py-2.5 text-[10px] font-black uppercase tracking-[0.16em] text-black shadow-[7px_7px_0_rgba(238,60,45,.9)]">
-                <Sparkles className="h-3.5 w-3.5" /> Recargas digitais em Angola
-              </motion.div>
-              <motion.p variants={ENTER} transition={{ duration: .55 }} className="font-display text-xl font-bold uppercase tracking-[.12em] text-[#f5b721] md:text-2xl">MD Recargas</motion.p>
-              <motion.h1 variants={ENTER} transition={{ duration: .7, ease: [0.16, 1, .3, 1] }} className="md-hero-title font-display mt-3 text-5xl font-black uppercase tracking-[-.055em] text-white sm:text-7xl md:text-8xl lg:text-[7.4rem]">
-                <span className="block">Carregue.</span><span className="block">Jogue.</span><span className="block text-[#f5b721]">Domine.</span>
-              </motion.h1>
-              <motion.p variants={ENTER} transition={{ duration: .6 }} className="mt-8 max-w-xl text-sm font-medium leading-7 text-white/78 sm:text-base sm:leading-8">
-                Encontre a recarga certa para o seu jogo favorito, com pagamento seguro, atendimento rápido e entrega sem complicação.
-              </motion.p>
-              <motion.div variants={ENTER} transition={{ duration: .6 }} className="mt-9 flex flex-col gap-3 sm:flex-row">
-                <Link href="/produtos"><Button className="md-gold-button h-14 w-full rounded-none px-7 text-[11px] font-black uppercase tracking-[0.14em] sm:w-auto">Ver recargas <ArrowRight className="ml-2 h-4 w-4" /></Button></Link>
-                <Link href="/acompanhar-pedido"><Button variant="outline" className="md-outline-button h-14 w-full rounded-none px-7 text-[11px] font-black uppercase tracking-[0.14em] sm:w-auto">Acompanhar pedido</Button></Link>
-              </motion.div>
-              {heroProduct && <motion.div variants={ENTER} transition={{ duration: .6 }}><Link href={`/produto/${heroProduct.slug}`} className="mt-11 inline-flex items-center gap-3 border-t border-white/20 pt-4 text-xs font-bold text-white/74 transition-colors hover:text-[#f5b721]"><span className="h-px w-10 bg-[#f5b721]" /> Em destaque: {heroProduct.name} <ChevronRight className="h-4 w-4" /></Link></motion.div>}
-            </motion.div>
-          </div>
-        </section>
+        <HomeHero heroProduct={heroProduct} />
 
         <section className="md-stats-strip overflow-hidden text-white">
           <div className="container grid divide-y divide-white/10 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">

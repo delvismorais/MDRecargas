@@ -1,51 +1,140 @@
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { CheckCircle2, ArrowRight, Home, MessageCircle, Package, Clock, Headphones } from "lucide-react";
-import { getWhatsAppLink } from "@/const";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { formatPrice, getWhatsAppLink, PAYMENT_METHODS } from "@/const";
+import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
+import { ArrowRight, Building2, CheckCircle2, ClipboardCopy, FileText, Home, Loader2, MessageCircle, PackageCheck, Send, Upload } from "lucide-react";
 import { motion } from "framer-motion";
 
-const STEPS = [
-  { icon: Package, title: "Pedido recebido", desc: "Seu pedido foi registrado e já está em processamento." },
-  { icon: Clock, title: "Acompanhe o pedido", desc: "Consulte o status e os detalhes sempre que precisar." },
-  { icon: Headphones, title: "Suporte disponível", desc: "Fale conosco se precisar de alguma ajuda." },
-];
+const ACCEPTED_PROOF_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+
+function readFileAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+    reader.onerror = () => reject(new Error("Não foi possível ler o arquivo."));
+    reader.readAsDataURL(file);
+  });
+}
 
 export default function OrderSuccess() {
   const [, setLocation] = useLocation();
   const searchParams = new URLSearchParams(window.location.search);
-  const orderNumber = searchParams.get("orderNumber");
-  const customerName = searchParams.get("customerName");
-  const msg = searchParams.get("msg");
+  const orderNumber = searchParams.get("orderNumber") || "";
+  const customerName = searchParams.get("customerName") || "";
+  const whatsappMessage = searchParams.get("msg") || "";
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [paymentPhone, setPaymentPhone] = useState("");
 
-  useEffect(() => { if (!orderNumber) setLocation("/"); }, [orderNumber, setLocation]);
+  const orderQuery = trpc.orders.getByNumber.useQuery(orderNumber, { enabled: Boolean(orderNumber), retry: 1 });
+  const submitProofMutation = trpc.orders.submitProof.useMutation();
+  const order = orderQuery.data;
+  const method = order ? PAYMENT_METHODS[order.paymentMethod as keyof typeof PAYMENT_METHODS] : undefined;
+  const effectiveWhatsappMessage = whatsappMessage || (order ? `Olá, preciso de ajuda com o pedido *${order.orderNumber}*.\nMétodo: ${method?.name || order.paymentMethod}\nReferência: ${order.paymentReference || order.orderNumber}\nTotal: ${formatPrice(order.totalAmount)}` : "");
+
+  useEffect(() => {
+    if (!orderNumber) {
+      setLocation("/");
+      return;
+    }
+    try {
+      const savedPhone = sessionStorage.getItem(`md-payment-phone-${orderNumber}`);
+      if (savedPhone) setPaymentPhone(savedPhone);
+    } catch {}
+  }, [orderNumber, setLocation]);
+
+  useEffect(() => {
+    if (order?.customerPhone && !paymentPhone) setPaymentPhone(order.customerPhone);
+  }, [order?.customerPhone, paymentPhone]);
+
+  const paymentRows = useMemo(() => {
+    if (!method) return [];
+    const rows: Array<{ label: string; value: string }> = [];
+    if (method.number) rows.push({ label: order?.paymentMethod.startsWith("iban_") ? "IBAN" : "Número", value: method.number });
+    if ("holder" in method && method.holder) rows.push({ label: "Titular", value: method.holder });
+    if ("description" in method && method.description) rows.push({ label: "Instrução", value: method.description });
+    return rows;
+  }, [method, order?.paymentMethod]);
+
+  const copy = async (value: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(`${label} copiado.`);
+    } catch {
+      toast.error("Não foi possível copiar. Selecione o texto manualmente.");
+    }
+  };
+
+  const handleProofChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] || null;
+    if (!file) return;
+    if (!ACCEPTED_PROOF_TYPES.includes(file.type)) {
+      toast.error("Envie uma imagem JPG, PNG, WEBP ou um PDF.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("O comprovativo deve ter no máximo 5 MB.");
+      return;
+    }
+    setProofFile(file);
+  };
+
+  const handleSubmitProof = async () => {
+    if (!proofFile) {
+      toast.error("Escolha o comprovativo antes de enviar.");
+      return;
+    }
+    if (!paymentPhone.trim()) {
+      toast.error("Informe o telefone usado no pedido para validar o comprovativo.");
+      return;
+    }
+    try {
+      const fileData = await readFileAsBase64(proofFile);
+      await submitProofMutation.mutateAsync({
+        orderNumber,
+        customerPhone: paymentPhone.trim(),
+        fileData,
+        fileName: proofFile.name,
+        mimeType: proofFile.type as "image/jpeg" | "image/png" | "image/webp" | "application/pdf",
+      });
+      toast.success("Comprovativo enviado. O pedido foi marcado como pago.");
+      setProofFile(null);
+      await orderQuery.refetch();
+    } catch (error: any) {
+      toast.error(error.message || "Não foi possível enviar o comprovativo.");
+    }
+  };
+
   if (!orderNumber) return null;
 
   return (
     <div className="min-h-screen bg-[#f8f6f0] text-[#171717]">
       <Header />
-      <main className="md-paper md-card-grid py-12 md:py-18">
-        <div className="container max-w-3xl">
+      <main className="md-paper md-card-grid py-9 sm:py-12 md:py-18">
+        <div className="container max-w-4xl">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center">
             <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#171717] text-[#f5b721] shadow-[7px_8px_0_rgba(238,60,45,.8)]"><CheckCircle2 className="h-10 w-10" /></span>
-            <p className="md-section-kicker mt-8">Compra confirmada</p>
-            <h1 className="font-display mt-3 text-6xl font-black uppercase leading-[.78] tracking-[-.055em] sm:text-7xl">Tudo certo{customerName ? <><br /><span className="text-[#ee3c2d]">{customerName.split(" ")[0]}.</span></> : "."}</h1>
-            <p className="mx-auto mt-6 max-w-lg text-sm leading-7 text-black/60">Obrigado por escolher a MD Recargas. Guarde o número abaixo para acompanhar a entrega.</p>
+            <p className="md-section-kicker mt-6 sm:mt-8">Pedido criado com sucesso</p>
+            <h1 className="font-display mt-3 text-5xl font-black uppercase leading-[.8] tracking-[-.055em] sm:text-7xl">Agora é só<br /><span className="text-[#ee3c2d]">efetuar o pagamento.</span></h1>
+            <p className="mx-auto mt-6 max-w-2xl text-sm leading-7 text-black/60">{customerName ? `${customerName.split(" ")[0]}, ` : ""}use os dados abaixo, inclua a referência na descrição do pagamento e envie o comprovativo nesta mesma página.</p>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .15 }} className="mt-10">
-            <Card className="rounded-none border-[#171717] bg-[#171717] text-white shadow-none"><CardContent className="p-6 text-center sm:p-8"><p className="text-[10px] font-black uppercase tracking-[.16em] text-[#f5b721]">Número do pedido</p><p className="mt-3 font-mono text-3xl font-black tracking-[.12em] text-white sm:text-4xl">{orderNumber}</p><p className="mt-3 text-xs text-white/50">Use este código sempre que quiser consultar o pedido.</p></CardContent></Card>
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .12 }} className="mt-8 sm:mt-10 grid gap-4 lg:grid-cols-[.82fr_1.18fr]">
+            <Card className="rounded-none border-[#171717] bg-[#171717] text-white shadow-none"><CardContent className="p-6 sm:p-8"><p className="text-[10px] font-black uppercase tracking-[.16em] text-[#f5b721]">Número do pedido</p><p className="mt-3 font-mono text-3xl font-black tracking-[.12em] text-white sm:text-4xl">{orderNumber}</p><p className="mt-6 text-[10px] font-black uppercase tracking-[.15em] text-[#f5b721]">Referência para descrição</p><button onClick={() => copy(order?.paymentReference || orderNumber, "Referência")} className="mt-3 flex w-full items-center justify-between border border-[#f5b721]/55 bg-white/5 px-4 py-3 text-left font-mono text-xl font-black tracking-[.18em] text-white transition-colors hover:bg-[#f5b721] hover:text-black"><span>{order?.paymentReference || "A gerar..."}</span><ClipboardCopy className="h-4 w-4" /></button><p className="mt-3 text-xs leading-5 text-white/55">Escreva esta referência na descrição, mensagem ou observação do pagamento.</p></CardContent></Card>
+
+            <Card className="rounded-none border-black/15 bg-[#fbfaf6] shadow-none"><CardContent className="p-6 sm:p-8"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center bg-[#f5b721] text-black"><Building2 className="h-5 w-5" /></span><div><p className="text-[10px] font-black uppercase tracking-[.14em] text-[#ee3c2d]">Método selecionado</p><h2 className="font-display text-3xl font-black uppercase leading-none">{method?.name || "A carregar..."}</h2></div></div><div className="mt-6 space-y-3">{paymentRows.length ? paymentRows.map((row) => <div key={row.label} className="border-l-2 border-[#f5b721] bg-black/[.035] px-4 py-3"><p className="text-[9px] font-black uppercase tracking-[.14em] text-black/48">{row.label}</p><div className="mt-1 flex items-center justify-between gap-3"><p className="break-all text-sm font-bold text-[#171717]">{row.value}</p><button onClick={() => copy(row.value, row.label)} className="shrink-0 p-1.5 text-[#ee3c2d] hover:bg-[#ee3c2d] hover:text-white" aria-label={`Copiar ${row.label}`}><ClipboardCopy className="h-4 w-4" /></button></div></div>) : <p className="text-sm text-black/60">Os dados deste método serão confirmados pela equipa no WhatsApp.</p>}</div>{order && <p className="mt-6 border-t border-black/10 pt-4 text-sm font-semibold">Total a pagar: <span className="font-display text-2xl text-[#ee3c2d]">{formatPrice(order.totalAmount)}</span></p>}</CardContent></Card>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .25 }} className="mt-5 grid gap-3 sm:grid-cols-3">
-            {STEPS.map(({ icon: Icon, title, desc }) => <Card key={title} className="rounded-none border-black/15 bg-[#fbfaf6] shadow-none"><CardContent className="p-5"><Icon className="h-5 w-5 text-[#ee3c2d]" /><h2 className="mt-4 text-sm font-black uppercase tracking-[.06em]">{title}</h2><p className="mt-2 text-xs leading-5 text-black/55">{desc}</p></CardContent></Card>)}
-          </motion.div>
+          <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .22 }} className="mt-5"><Card className="rounded-none border-[#f5b721] bg-[#fff8e6] shadow-none"><CardContent className="p-6 sm:p-8"><div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"><div><p className="text-[10px] font-black uppercase tracking-[.14em] text-[#ee3c2d]">Passo final</p><h2 className="font-display mt-2 text-4xl font-black uppercase leading-[.86]">Envie o comprovativo.</h2><p className="mt-3 max-w-xl text-sm leading-6 text-black/65">Depois do envio, o pedido muda automaticamente para <strong>Pago</strong> e fica disponível para a equipa conferir no painel administrativo.</p></div>{order?.proofUrl && <span className="inline-flex items-center gap-2 border border-green-600 bg-green-50 px-3 py-2 text-[10px] font-black uppercase tracking-[.1em] text-green-800"><PackageCheck className="h-4 w-4" /> Comprovativo enviado</span>}</div>{order?.proofUrl ? <div className="mt-6 flex flex-col gap-3 sm:flex-row"><a href={order.proofUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center justify-center gap-2 border border-[#171717] bg-white px-5 text-[10px] font-black uppercase tracking-[.12em] text-[#171717] hover:bg-[#171717] hover:text-white"><FileText className="h-4 w-4" /> Ver comprovativo enviado</a><p className="self-center text-sm text-black/60">Estado atual: <strong>{order.status === "paid" ? "Pago" : order.status}</strong></p></div> : <div className="mt-6 grid gap-3 sm:grid-cols-[1fr_auto]"><div><Label htmlFor="proofFile">Imagem ou PDF do comprovativo</Label><Input id="proofFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={handleProofChange} className="mt-2 bg-white" />{proofFile && <p className="mt-2 text-xs font-semibold text-black/62">Selecionado: {proofFile.name}</p>}</div><div className="sm:pt-7"><Button onClick={handleSubmitProof} disabled={!proofFile || submitProofMutation.isPending || orderQuery.isLoading} className="md-gold-button h-12 w-full rounded-none px-5 text-[10px] font-black uppercase tracking-[.12em]">{submitProofMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />} Enviar comprovativo</Button></div></div>}</CardContent></Card></motion.section>
 
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .35 }} className="mt-7 grid gap-3 sm:grid-cols-2">
-            {msg && <Button onClick={() => { window.location.href = getWhatsAppLink(decodeURIComponent(msg)); }} className="h-14 rounded-none bg-[#24824d] text-[10px] font-black uppercase tracking-[.12em] text-white hover:bg-[#171717]"><MessageCircle className="mr-2 h-4 w-4" /> Continuar no WhatsApp</Button>}
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .32 }} className="mt-7 grid gap-3 sm:grid-cols-3">
+            {effectiveWhatsappMessage && <Button onClick={() => { window.location.href = getWhatsAppLink(effectiveWhatsappMessage); }} className="h-14 rounded-none bg-[#24824d] text-[10px] font-black uppercase tracking-[.12em] text-white hover:bg-[#171717]"><MessageCircle className="mr-2 h-4 w-4" /> Continuar no WhatsApp</Button>}
             <Button onClick={() => setLocation(`/pedido/${orderNumber}`)} className="md-gold-button h-14 rounded-none text-[10px] font-black uppercase tracking-[.12em]">Acompanhar pedido <ArrowRight className="ml-2 h-4 w-4" /></Button>
             <Button onClick={() => setLocation("/")} variant="outline" className="h-14 rounded-none border-black/25 text-[10px] font-black uppercase tracking-[.12em] hover:bg-[#171717] hover:text-white"><Home className="mr-2 h-4 w-4" /> Voltar ao início</Button>
           </motion.div>
