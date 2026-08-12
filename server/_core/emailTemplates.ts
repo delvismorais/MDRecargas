@@ -1,3 +1,13 @@
+export interface EmailTemplateData {
+  customerName: string;
+  orderNumber: string;
+  status: string;
+  totalAmount: number;
+  paymentMethod: string;
+  paymentReference?: string;
+  items?: Array<{ name?: string; productName?: string; quantity: number; productPrice: number }>;
+}
+
 export function generateEmailSubject(status: string, orderNumber: string): string {
   switch (status) {
     case 'paid':
@@ -13,15 +23,43 @@ export function generateEmailSubject(status: string, orderNumber: string): strin
   }
 }
 
-export function generateEmailHTML(data: {
-  customerName: string;
-  orderNumber: string;
-  status: string;
-  totalAmount: number;
-  paymentMethod: string;
-  paymentReference?: string;
-  items?: Array<{ name?: string; productName?: string; quantity: number; productPrice: number }>;
-}): string {
+export function generateEmailText(data: EmailTemplateData): string {
+  const statusLabels: Record<string, string> = {
+    pending: 'AGUARDANDO PAGAMENTO',
+    paid: 'PAGO E CONFIRMADO',
+    processing: 'EM PROCESSAMENTO',
+    completed: 'ENTREGA CONCLUÍDA',
+    cancelled: 'CANCELADO',
+  };
+  const status = statusLabels[data.status] || data.status.toUpperCase();
+  const formattedTotal = (data.totalAmount / 100).toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' });
+  
+  let itemsText = '';
+  if (data.items && data.items.length > 0) {
+    itemsText = data.items.map(item => `- ${item.quantity}x ${item.productName || item.name}: ${(item.productPrice / 100).toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' })}`).join('\n');
+  }
+
+  return `
+MD RECARGAS - ATUALIZAÇÃO DE PEDIDO
+----------------------------------
+Olá, ${data.customerName}!
+
+O estado do seu pedido #${data.orderNumber} foi atualizado para: ${status}.
+
+DETALHES:
+- Método: ${data.paymentMethod.toUpperCase()}
+${data.paymentReference ? `- Referência: ${data.paymentReference}` : ''}
+- Total: ${formattedTotal}
+
+ITENS:
+${itemsText || 'Consulte no site.'}
+
+Acompanhe em: https://recargas.morasio.shop/pedido/${data.orderNumber}
+Dúvidas? WhatsApp: +244 973 929 712
+  `.trim();
+}
+
+export function generateEmailHTML(data: EmailTemplateData): string {
   const statusLabels: Record<string, { text: string; color: string }> = {
     pending: { text: 'AGUARDANDO PAGAMENTO', color: '#f5b721' },
     paid: { text: 'PAGO E CONFIRMADO', color: '#10b981' },
@@ -33,7 +71,6 @@ export function generateEmailHTML(data: {
   const status = statusLabels[data.status] || { text: data.status.toUpperCase(), color: '#f5b721' };
   const formattedTotal = (data.totalAmount / 100).toLocaleString('pt-AO', { style: 'currency', currency: 'AOA' });
 
-  // Gerar lista de itens de forma universal
   const itemsHtml = data.items && data.items.length > 0 
     ? data.items.map(item => `
         <div style="padding: 12px 0; border-bottom: 1px solid #333; display: flex; justify-content: space-between;">
