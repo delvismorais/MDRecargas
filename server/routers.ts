@@ -754,29 +754,23 @@ export const appRouter = router({
 
       importMarketingContacts: protectedProcedure
         .input(z.array(z.object({
-          name: z.string().optional(),
-          email: z.string().optional(),
-          phone: z.string().optional(),
-          source: z.string().optional(),
-        })))
+          name: z.string().trim().max(255).optional(),
+          email: z.string().trim().max(320).optional(),
+          phone: z.string().trim().max(50).optional(),
+        })).min(1).max(500))
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-          const { getDb } = await import("./db");
-          const { manualLeads } = await import("../drizzle/schema");
-          const db = await getDb();
-          if (!db) throw new Error("Database not available");
-          
-          const leadsToInsert = input.map(item => ({
-            name: item.name || "N/A",
-            email: item.email || null,
-            phone: item.phone || null,
-          })).filter(item => item.email || item.phone);
+          const { importManualLeads } = await import("./db_marketing");
+          return importManualLeads(input);
+        }),
 
-          if (leadsToInsert.length === 0) return { success: true, count: 0 };
-
-          // Use a loop or a more robust insert if needed, but values() should work if schema matches
-          await db.insert(manualLeads).values(leadsToInsert);
-          return { success: true, count: leadsToInsert.length };
+      deleteMarketingContact: protectedProcedure
+        .input(z.object({ id: z.string().regex(/^manual_\d+$/) }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { deleteManualLead } = await import("./db_marketing");
+          await deleteManualLead(Number(input.id.replace("manual_", "")));
+          return { success: true };
         }),
     }),
     // Products management

@@ -1,196 +1,217 @@
-/**
- * Marketing & Leads Aggregation Module
- * Consolidates contact data from multiple sources: users, orders, blog comments, and newsletter subscribers
- */
+import { desc, eq } from "drizzle-orm";
+
+export type LeadSource = "user" | "order" | "comment" | "newsletter" | "manual";
+export type MarketingPermission = "subscribed" | "permission_required";
 
 export interface Lead {
-  id: string; // Unique identifier combining source and source ID
+  id: string;
   name: string;
   email: string;
   phone: string | null;
-  source: 'user' | 'order' | 'comment' | 'newsletter'; // Data source
-  sourceId: number; // ID in the source table
+  source: LeadSource[];
+  sourceIds: string[];
   createdAt: Date;
+  emailMarketingPermission: MarketingPermission;
+  whatsappMarketingPermission: MarketingPermission;
 }
 
+type RawLead = Omit<Lead, "source" | "sourceIds" | "emailMarketingPermission" | "whatsappMarketingPermission"> & {
+  source: LeadSource;
+  sourceId: string;
+};
+
+function cleanText(value: unknown): string {
+  return String(value || "").trim();
+}
+
+function normalizeEmail(value: unknown): string {
+  return cleanText(value).toLowerCase();
+}
+
+function normalizePhone(value: unknown): string {
+  return cleanText(value).replace(/[^\d+]/g, "");
+}
+
+function displayName(value: unknown): string {
+  const result = cleanText(value);
+  return result && result !== "N/A" ? result : "Contacto sem nome";
+}
+
+function mergeLead(groups: Lead[], raw: RawLead) {
+  const email = normalizeEmail(raw.email);
+  const phone = normalizePhone(raw.phone);
+  if (!email && !phone) return;
+
+  const existing = groups.find((item) =>
+    (email && normalizeEmail(item.email) === email) ||
+    (phone && normalizePhone(item.phone) === phone),
+  );
+
+  if (!existing) {
+    groups.push({
+      id: `${raw.source}_${raw.sourceId}`,
+      name: displayName(raw.name),
+      email,
+      phone: phone || null,
+      source: [raw.source],
+      sourceIds: [`${raw.source}_${raw.sourceId}`],
+      createdAt: raw.createdAt,
+      // Só inscrições explícitas da newsletter entram como autorizadas para campanhas.
+      // Pedidos, logins e comentários continuam visíveis como contactos operacionais.
+      emailMarketingPermission: raw.source === "newsletter" ? "subscribed" : "permission_required",
+      whatsappMarketingPermission: "permission_required",
+    });
+    return;
+  }
+
+  if (!existing.source.includes(raw.source)) existing.source.push(raw.source);
+  if (!existing.sourceIds.includes(`${raw.source}_${raw.sourceId}`)) existing.sourceIds.push(`${raw.source}_${raw.sourceId}`);
+  if (!existing.email && email) existing.email = email;
+  if (!existing.phone && phone) existing.phone = phone;
+  if (existing.name === "Contacto sem nome" && displayName(raw.name) !== "Contacto sem nome") existing.name = displayName(raw.name);
+  if (new Date(raw.createdAt).getTime() > new Date(existing.createdAt).getTime()) existing.createdAt = raw.createdAt;
+  if (raw.source === "newsletter") existing.emailMarketingPermission = "subscribed";
+}
+
+async function safelyAdd(
+  leads: Lead[],
+  source: LeadSource,
+  loader: () => Promise<Array<{ id: number; name?: unknown; email?: unknown; phone?: unknown; createdAt: Date }>>,
+) {
+  try {
+    const records = await loader();
+    records.forEach((record) => mergeLead(leads, {
+      id: `${source}_${record.id}`,
+      name: displayName(record.name),
+      email: cleanText(record.email),
+      phone: cleanText(record.phone) || null,
+      source,
+      sourceId: String(record.id),
+      createdAt: record.createdAt,
+    }));
+  } catch (error) {
+    // Cada origem é opcional durante transições de schema. Um problema isolado não pode ocultar os restantes contactos.
+    console.warn(`[Marketing] Não foi possível ler a fonte ${source}:`, error);
+  }
+}
+
+/**
+ * Consolida os contactos existentes no site. Esta função é de leitura e não altera
+ * utilizadores, pedidos nem subscrições. A lista separa contactos autorizados da
+ * newsletter de contactos operacionais, evitando tratar automaticamente pedidos ou
+ * logins como consentimento para campanhas.
+ */
 export async function getAllLeads(): Promise<Lead[]> {
   const db = await (await import("./db")).getDb();
   if (!db) return [];
 
   const { users, orders, blogComments, blogCommentReplies, newsletterSubscribers, manualLeads } = await import("../drizzle/schema");
-  const { union, select } = await import("drizzle-orm");
-
   const leads: Lead[] = [];
 
-  try {
-    // 1. Extract leads from users table
-    const userLeads = await db.select({
-      id: users.id,
-      name: users.name,
-      email: users.email,
-      phone: users.phone,
-      createdAt: users.createdAt,
-    }).from(users);
+  await safelyAdd(leads, "user", async () => db.select({
+    id: users.id,
+    name: users.name,
+    email: users.email,
+    phone: users.phone,
+    createdAt: users.createdAt,
+  }).from(users));
 
-    leads.push(...userLeads.map((u: any) => ({
-      id: `user_${u.id}`,
-      name: u.name || 'N/A',
-      email: u.email || '',
-      phone: u.phone || null,
-      source: 'user' as any,
-      sourceId: u.id,
-      createdAt: u.createdAt,
-    })));
+  await safelyAdd(leads, "order", async () => db.select({
+    id: orders.id,
+    name: orders.customerName,
+    email: orders.customerEmail,
+    phone: orders.customerPhone,
+    createdAt: orders.createdAt,
+  }).from(orders));
 
-    // 2. Extract leads from orders table (customers who didn't create accounts)
-    const orderLeads = await db.select({
-      id: orders.id,
-      customerName: orders.customerName,
-      customerEmail: orders.customerEmail,
-      customerPhone: orders.customerPhone,
-      createdAt: orders.createdAt,
-    }).from(orders);
+  await safelyAdd(leads, "comment", async () => db.select({
+    id: blogComments.id,
+    name: blogComments.authorName,
+    email: blogComments.authorEmail,
+    createdAt: blogComments.createdAt,
+  }).from(blogComments));
 
-    leads.push(...orderLeads.map((o: any) => ({
-      id: `order_${o.id}`,
-      name: o.customerName || 'N/A',
-      email: o.customerEmail || '',
-      phone: o.customerPhone || null,
-      source: 'order' as any,
-      sourceId: o.id,
-      createdAt: o.createdAt,
-    })));
+  await safelyAdd(leads, "comment", async () => db.select({
+    id: blogCommentReplies.id,
+    name: blogCommentReplies.authorName,
+    email: blogCommentReplies.authorEmail,
+    createdAt: blogCommentReplies.createdAt,
+  }).from(blogCommentReplies));
 
-    // 3. Extract leads from blog comments
-    const commentLeads = await db.select({
-      id: blogComments.id,
-      authorName: blogComments.authorName,
-      authorEmail: blogComments.authorEmail,
-      createdAt: blogComments.createdAt,
-    }).from(blogComments);
+  await safelyAdd(leads, "newsletter", async () => db.select({
+    id: newsletterSubscribers.id,
+    name: newsletterSubscribers.name,
+    email: newsletterSubscribers.email,
+    createdAt: newsletterSubscribers.createdAt,
+  }).from(newsletterSubscribers).where(eq(newsletterSubscribers.isActive, 1)));
 
-    leads.push(...commentLeads.map((c: any) => ({
-      id: `comment_${c.id}`,
-      name: c.authorName || 'N/A',
-      email: c.authorEmail || '',
-      phone: null,
-      source: 'comment' as any,
-      sourceId: c.id,
-      createdAt: c.createdAt,
-    })));
+  await safelyAdd(leads, "manual", async () => db.select({
+    id: manualLeads.id,
+    name: manualLeads.name,
+    email: manualLeads.email,
+    phone: manualLeads.phone,
+    createdAt: manualLeads.createdAt,
+  }).from(manualLeads));
 
-    // 4. Extract leads from blog comment replies
-    const replyLeads = await db.select({
-      id: blogCommentReplies.id,
-      authorName: blogCommentReplies.authorName,
-      authorEmail: blogCommentReplies.authorEmail,
-      createdAt: blogCommentReplies.createdAt,
-    }).from(blogCommentReplies);
+  return leads.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+}
 
-    leads.push(...replyLeads.map((r: any) => ({
-      id: `reply_${r.id}`,
-      name: r.authorName || 'N/A',
-      email: r.authorEmail || '',
-      phone: null,
-      source: 'comment' as any,
-      sourceId: r.id,
-      createdAt: r.createdAt,
-    })));
+export interface MarketingContactInput {
+  name?: string;
+  email?: string;
+  phone?: string;
+}
 
-    // 5. Extract leads from newsletter subscribers
-    const newsletterLeads = await db.select({
-      id: newsletterSubscribers.id,
-      name: newsletterSubscribers.name,
-      email: newsletterSubscribers.email,
-      createdAt: newsletterSubscribers.createdAt,
-    }).from(newsletterSubscribers).where((col: any) => col.isActive === 1);
+/** Insere apenas contactos novos no repositório manual, normalizando dados e ignorando duplicados existentes. */
+export async function importManualLeads(inputs: MarketingContactInput[]) {
+  const db = await (await import("./db")).getDb();
+  if (!db) throw new Error("Banco de dados indisponível");
+  const { manualLeads } = await import("../drizzle/schema");
 
-    leads.push(...newsletterLeads.map((n: any) => ({
-      id: `newsletter_${n.id}`,
-      name: n.name || 'N/A',
-      email: n.email || '',
-      phone: null,
-      source: 'newsletter' as any,
-      sourceId: n.id,
-      createdAt: n.createdAt,
-    })));
+  const existing = await db.select({ email: manualLeads.email, phone: manualLeads.phone }).from(manualLeads);
+  const identity = new Set(existing.flatMap((item) => [normalizeEmail(item.email), normalizePhone(item.phone)]).filter(Boolean));
+  const batchIdentity = new Set<string>();
+  const rows: Array<{ name: string; email: string | null; phone: string | null }> = [];
 
-    // 6. Extract leads from manualLeads table
-    const manualLeadsData = await db.select({
-      id: manualLeads.id,
-      name: manualLeads.name,
-      email: manualLeads.email,
-      phone: manualLeads.phone,
-      createdAt: manualLeads.createdAt,
-    }).from(manualLeads);
-
-    leads.push(...manualLeadsData.map((m: any) => ({
-      id: `manual_${m.id}`,
-      name: m.name || 'N/A',
-      email: m.email || '',
-      phone: m.phone || null,
-      source: 'manual' as any,
-      sourceId: m.id,
-      createdAt: m.createdAt,
-    })));
-
-    // Remove duplicates by email or phone (keep the most recent entry)
-    const uniqueLeads = new Map<string, Lead>();
-    leads.forEach(lead => {
-      if (!lead.email && !lead.phone) return;
-      const key = (lead.email || lead.phone || "").toLowerCase();
-      const existing = uniqueLeads.get(key);
-      if (!existing || lead.createdAt > existing.createdAt) {
-        uniqueLeads.set(key, lead);
-      }
+  for (const input of inputs) {
+    const email = normalizeEmail(input.email);
+    const phone = normalizePhone(input.phone);
+    const key = email || phone;
+    if (!key || identity.has(key) || batchIdentity.has(key)) continue;
+    batchIdentity.add(key);
+    rows.push({
+      name: displayName(input.name),
+      email: email || null,
+      phone: phone || null,
     });
-
-    // Sort by creation date (most recent first)
-    return Array.from(uniqueLeads.values()).sort((a, b) => 
-      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
-  } catch (error) {
-    console.error("Error fetching leads:", error);
-    return [];
   }
+
+  if (rows.length) await db.insert(manualLeads).values(rows);
+  return { inserted: rows.length, skipped: Math.max(0, inputs.length - rows.length) };
 }
 
-/**
- * Export leads to CSV format
- */
+/** Remove exclusivamente contactos adicionados ou importados pelo painel administrativo. */
+export async function deleteManualLead(id: number) {
+  const db = await (await import("./db")).getDb();
+  if (!db) throw new Error("Banco de dados indisponível");
+  const { manualLeads } = await import("../drizzle/schema");
+  await db.delete(manualLeads).where(eq(manualLeads.id, id));
+}
+
+function quoteCSV(value: unknown) {
+  return `"${String(value ?? "").replace(/"/g, '""')}"`;
+}
+
 export function leadsToCSV(leads: Lead[]): string {
-  const headers = ['Nome', 'Email', 'Telefone', 'Fonte', 'Data'];
-  const rows = leads.map(lead => [
-    `"${lead.name.replace(/"/g, '""')}"`,
-    `"${lead.email.replace(/"/g, '""')}"`,
-    lead.phone ? `"${lead.phone.replace(/"/g, '""')}"` : '""',
-    lead.source,
-    new Date(lead.createdAt).toLocaleDateString('pt-BR'),
-  ]);
-
-  return [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-}
-
-/**
- * Export leads to plain text format
- */
-export function leadsToText(leads: Lead[]): string {
-  const lines = [
-    '=== LISTA DE LEADS - MARKETING ===',
-    `Total de leads: ${leads.length}`,
-    `Gerado em: ${new Date().toLocaleString('pt-BR')}`,
-    '',
-    ...leads.map(lead => 
-      `Nome: ${lead.name}\nEmail: ${lead.email}\nTelefone: ${lead.phone || 'N/A'}\nFonte: ${lead.source}\nData: ${new Date(lead.createdAt).toLocaleDateString('pt-BR')}\n`
-    ),
-  ];
-
-  return lines.join('\n');
-}
-
-/**
- * Export leads to JSON format
- */
-export function leadsToJSON(leads: Lead[]): string {
-  return JSON.stringify(leads, null, 2);
+  const headers = ["Nome", "Email", "Telefone / WhatsApp", "Fontes", "Email marketing", "WhatsApp marketing", "Data"];
+  const rows = leads.map((lead) => [
+    quoteCSV(lead.name),
+    quoteCSV(lead.email),
+    quoteCSV(lead.phone || ""),
+    quoteCSV(lead.source.join(" | ")),
+    quoteCSV(lead.emailMarketingPermission === "subscribed" ? "Subscrito" : "Confirmar autorização"),
+    quoteCSV(lead.whatsappMarketingPermission === "subscribed" ? "Autorizado" : "Confirmar autorização"),
+    quoteCSV(new Date(lead.createdAt).toLocaleDateString("pt-AO")),
+  ].join(","));
+  return `\uFEFF${[headers.join(","), ...rows].join("\n")}`;
 }

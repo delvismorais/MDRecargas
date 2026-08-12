@@ -1,339 +1,252 @@
-import { useState, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import AdminLayout from "./AdminLayout";
 import { trpc } from "@/lib/trpc";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Download, Search, Loader2, Users, Upload, Plus, FileText, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Download, Search, Loader2, Users, Upload, Plus, FileText, Mail, MessageCircle, ShieldCheck, Trash2, RefreshCw, Database } from "lucide-react";
 import { toast } from "sonner";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+
+type ContactFilter = "all" | "email" | "whatsapp" | "subscribed";
+
+type ContactDraft = { name: string; email: string; phone: string };
+
+const sourceLabels: Record<string, string> = {
+  user: "Conta",
+  order: "Pedido",
+  comment: "Blog",
+  newsletter: "Newsletter",
+  manual: "Manual",
+};
+
+function csvValue(value: unknown) {
+  return `"${String(value ?? "").replace(/"/g, '""')}"`;
+}
+
+function parseDelimitedLine(line: string, delimiter: string) {
+  const result: string[] = [];
+  let current = "";
+  let quoted = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const character = line[i];
+    if (character === '"') {
+      if (quoted && line[i + 1] === '"') { current += '"'; i += 1; }
+      else quoted = !quoted;
+    } else if (character === delimiter && !quoted) {
+      result.push(current.trim());
+      current = "";
+    } else current += character;
+  }
+  result.push(current.trim());
+  return result;
+}
+
+function inferContacts(text: string): ContactDraft[] {
+  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter((line) => line.trim());
+  if (!lines.length) return [];
+  const first = lines[0].toLowerCase();
+  const delimiter = first.includes(";") ? ";" : first.includes("\t") ? "\t" : ",";
+  const header = parseDelimitedLine(lines[0].toLowerCase(), delimiter);
+  const hasHeader = header.some((item) => /nome|name|email|e-mail|telefone|telemovel|telefone|whatsapp|numero/.test(item));
+  const indexOf = (pattern: RegExp) => header.findIndex((item) => pattern.test(item));
+  const nameIndex = hasHeader ? indexOf(/nome|name/) : 0;
+  const emailIndex = hasHeader ? indexOf(/e-?mail/) : 2;
+  const phoneIndex = hasHeader ? indexOf(/telefone|telemovel|whatsapp|numero|phone/) : 1;
+  const contacts: ContactDraft[] = [];
+
+  for (const line of lines.slice(hasHeader ? 1 : 0)) {
+    const values = parseDelimitedLine(line, delimiter);
+    let name = nameIndex >= 0 ? values[nameIndex] || "" : "";
+    let email = emailIndex >= 0 ? values[emailIndex] || "" : "";
+    let phone = phoneIndex >= 0 ? values[phoneIndex] || "" : "";
+    if (!hasHeader) {
+      if (values.length === 1) {
+        if (values[0].includes("@")) email = values[0];
+        else if (/^\+?[\d\s()-]{7,}$/.test(values[0])) phone = values[0];
+        else name = values[0];
+      } else if (values.length === 2) {
+        name = values[0];
+        if (values[1].includes("@")) email = values[1]; else phone = values[1];
+      }
+    }
+    if (name || email || phone) contacts.push({ name: name.trim(), email: email.trim(), phone: phone.trim() });
+  }
+  return contacts;
+}
 
 export default function AdminMarketing() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [contactFilter, setContactFilter] = useState<ContactFilter>("all");
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   const [isManualDialogOpen, setIsManualDialogOpen] = useState(false);
   const [importLoading, setImportLoading] = useState(false);
+  const [manualContact, setManualContact] = useState<ContactDraft>({ name: "", email: "", phone: "" });
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // Dados para cadastro manual
-  const [manualContact, setManualContact] = useState({
-    name: "",
-    email: "",
-    phone: "",
-  });
-
   const utils = trpc.useUtils();
   const marketingQuery = trpc.admin.getMarketingData.useQuery();
   const importMutation = trpc.admin.importMarketingContacts.useMutation();
+  const deleteMutation = trpc.admin.deleteMarketingContact.useMutation();
+  const contacts = marketingQuery.data || [];
 
-  const filteredData = marketingQuery.data?.filter(
-    (item) =>
-      (item.name || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (item.email || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (item.phone || "").toLowerCase().includes(searchTerm.toLowerCase())
-  ) || [];
+  const metrics = useMemo(() => ({
+    total: contacts.length,
+    email: contacts.filter((item) => Boolean(item.email)).length,
+    whatsapp: contacts.filter((item) => Boolean(item.phone)).length,
+    subscribed: contacts.filter((item) => item.emailMarketingPermission === "subscribed").length,
+  }), [contacts]);
+
+  const filteredData = useMemo(() => contacts.filter((item) => {
+    const query = searchTerm.trim().toLowerCase();
+    const searchMatches = !query || [item.name, item.email, item.phone, item.source.join(" ")].filter(Boolean).join(" ").toLowerCase().includes(query);
+    const filterMatches = contactFilter === "all"
+      || (contactFilter === "email" && Boolean(item.email))
+      || (contactFilter === "whatsapp" && Boolean(item.phone))
+      || (contactFilter === "subscribed" && item.emailMarketingPermission === "subscribed");
+    return searchMatches && filterMatches;
+  }), [contacts, contactFilter, searchTerm]);
+
+  const invalidateMarketing = async () => {
+    await utils.admin.getMarketingData.invalidate();
+  };
 
   const exportToCSV = () => {
     if (!filteredData.length) return;
-
-    const headers = ["Nome", "Email", "Telefone", "Origem"];
-    const csvContent = [
-      headers.join(","),
-      ...filteredData.map((item) =>
-        [
-          `"${item.name || ""}"`,
-          `"${item.email || ""}"`,
-          `"${item.phone || ""}"`,
-          `"${Array.isArray(item.source) ? item.source.join(" | ") : item.source}"`
-        ].join(",")
-      ),
-    ].join("\n");
-
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const link = document.createElement("a");
+    const headers = ["Nome", "E-mail", "Telefone / WhatsApp", "Fontes", "Estado de email marketing", "Estado de WhatsApp", "Registado em"];
+    const rows = filteredData.map((item) => [
+      csvValue(item.name),
+      csvValue(item.email),
+      csvValue(item.phone || ""),
+      csvValue(item.source.map((source) => sourceLabels[source] || source).join(" | ")),
+      csvValue(item.emailMarketingPermission === "subscribed" ? "Subscrito" : "Confirmar autorização"),
+      csvValue(item.whatsappMarketingPermission === "subscribed" ? "Autorizado" : "Confirmar autorização"),
+      csvValue(new Date(item.createdAt).toLocaleDateString("pt-AO")),
+    ].join(","));
+    const blob = new Blob([`\uFEFF${[headers.join(","), ...rows].join("\n")}`], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
-    link.setAttribute("href", url);
-    link.setAttribute("download", `marketing_data_${new Date().toISOString().split('T')[0]}.csv`);
-    link.style.visibility = "hidden";
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `contactos_md_recargas_${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(link);
     link.click();
-    document.body.removeChild(link);
-    toast.success("Lista exportada com sucesso!");
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast.success(`${filteredData.length} contacto(s) exportado(s).`);
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const saveContacts = async (records: ContactDraft[], successMessage: string) => {
+    if (!records.length) return;
     setImportLoading(true);
     try {
-      const text = await file.text();
-      const lines = text.split("\n").filter(line => line.trim());
-      const contacts: any[] = [];
-
-      // Pular cabeçalho se existir (detecta se a primeira linha contém "nome" ou "email")
-      const firstLine = lines[0].toLowerCase();
-      const hasHeader = firstLine.includes("nome") || firstLine.includes("email") || firstLine.includes("numero") || firstLine.includes("telefone");
-      const startIdx = hasHeader ? 1 : 0;
-
-      for (let i = startIdx; i < lines.length; i++) {
-        const line = lines[i].trim();
-        if (!line) continue;
-
-        // Suporta vírgula, ponto-e-vírgula ou tabulação
-        const parts = line.split(/[,;\t]/).map(p => p.trim().replace(/^["']|["']$/g, ''));
-        
-        if (parts.length >= 1) {
-          // Mapeamento: Nome, Numero/Telefone, Email
-          // Se tiver 3 partes, assume Nome, Telefone, Email
-          // Se tiver 2 partes, tenta identificar se é Nome/Telefone ou Nome/Email
-          let name = "", phone = "", email = "";
-          
-          if (parts.length >= 3) {
-            name = parts[0];
-            phone = parts[1];
-            email = parts[2];
-          } else if (parts.length === 2) {
-            name = parts[0];
-            if (parts[1].includes("@")) {
-              email = parts[1];
-            } else {
-              phone = parts[1];
-            }
-          } else {
-            // Apenas uma parte, tenta ver o que é
-            if (parts[0].includes("@")) {
-              email = parts[0];
-            } else if (/^\+?\d+$/.test(parts[0].replace(/\s/g, ""))) {
-              phone = parts[0];
-            } else {
-              name = parts[0];
-            }
-          }
-
-          if (name || email || phone) {
-            contacts.push({ name, email, phone, source: "Importado" });
-          }
-        }
-      }
-
-      if (contacts.length > 0) {
-        await importMutation.mutateAsync(contacts);
-        toast.success(`${contacts.length} contatos importados com sucesso!`);
-        utils.admin.getMarketingData.invalidate();
-        setIsImportDialogOpen(false);
-      } else {
-        toast.error("Nenhum contato válido encontrado no arquivo.");
-      }
-    } catch (error) {
-      console.error("Erro ao importar:", error);
-      toast.error("Erro ao processar o arquivo.");
+      const result = await importMutation.mutateAsync(records);
+      await invalidateMarketing();
+      toast.success(`${successMessage} ${result.inserted} novo(s), ${result.skipped} duplicado(s) ignorado(s).`);
+      return result;
+    } catch (error: any) {
+      toast.error(error?.message || "Não foi possível guardar os contactos.");
+      return null;
     } finally {
       setImportLoading(false);
+    }
+  };
+
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const contactsToImport = inferContacts(await file.text());
+      if (!contactsToImport.length) {
+        toast.error("Nenhum contacto válido foi encontrado. Use colunas Nome, Telefone e E-mail.");
+        return;
+      }
+      const result = await saveContacts(contactsToImport, "Importação concluída:");
+      if (result) setIsImportDialogOpen(false);
+    } catch {
+      toast.error("Não foi possível ler o ficheiro selecionado.");
+    } finally {
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
   const handleManualSubmit = async () => {
     if (!manualContact.name && !manualContact.email && !manualContact.phone) {
-      toast.error("Preencha pelo menos um campo.");
+      toast.error("Preencha pelo menos um dos campos de contacto.");
       return;
     }
-
-    setImportLoading(true);
-    try {
-      await importMutation.mutateAsync([{ ...manualContact, source: "Manual" }]);
-      toast.success("Contato adicionado com sucesso!");
-      utils.admin.getMarketingData.invalidate();
+    const result = await saveContacts([manualContact], "Contacto guardado:");
+    if (result) {
       setManualContact({ name: "", email: "", phone: "" });
       setIsManualDialogOpen(false);
-    } catch (error) {
-      toast.error("Erro ao adicionar contato.");
-    } finally {
-      setImportLoading(false);
     }
   };
 
+  const removeManualContact = async (id: string) => {
+    try {
+      await deleteMutation.mutateAsync({ id });
+      await invalidateMarketing();
+      toast.success("Contacto manual removido.");
+    } catch (error: any) {
+      toast.error(error?.message || "Não foi possível remover este contacto.");
+    }
+  };
+
+  const filterButtons: Array<{ id: ContactFilter; label: string; value: number }> = [
+    { id: "all", label: "Todos", value: metrics.total },
+    { id: "email", label: "Com e-mail", value: metrics.email },
+    { id: "whatsapp", label: "Com WhatsApp", value: metrics.whatsapp },
+    { id: "subscribed", label: "Subscritos", value: metrics.subscribed },
+  ];
+
   return (
     <AdminLayout>
-      <div className="space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2">
-              <Users className="h-6 w-6 text-blue-600" />
-              Gestão de Marketing
-            </h1>
-            <p className="text-muted-foreground">
-              Centralize todos os contatos do site e importe novas listas.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Dialog open={isManualDialogOpen} onOpenChange={setIsManualDialogOpen}>
-              <DialogTrigger asChild>
-                <Button variant="outline" className="gap-2">
-                  <Plus className="h-4 w-4" />
-                  Adicionar Manual
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Adicionar Contato Manualmente</DialogTitle>
-                  <DialogDescription>Insira os dados do novo contato para a lista de marketing.</DialogDescription>
-                </DialogHeader>
-                <div className="space-y-4 py-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Nome</Label>
-                    <Input 
-                      id="name" 
-                      value={manualContact.name} 
-                      onChange={(e) => setManualContact({...manualContact, name: e.target.value})}
-                      placeholder="Nome completo"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="phone">Telefone / WhatsApp</Label>
-                    <Input 
-                      id="phone" 
-                      value={manualContact.phone} 
-                      onChange={(e) => setManualContact({...manualContact, phone: e.target.value})}
-                      placeholder="Ex: +244 923..."
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="email">E-mail</Label>
-                    <Input 
-                      id="email" 
-                      type="email"
-                      value={manualContact.email} 
-                      onChange={(e) => setManualContact({...manualContact, email: e.target.value})}
-                      placeholder="exemplo@email.com"
-                    />
-                  </div>
-                </div>
-                <DialogFooter>
-                  <Button variant="ghost" onClick={() => setIsManualDialogOpen(false)}>Cancelar</Button>
-                  <Button onClick={handleManualSubmit} disabled={importLoading}>
-                    {importLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-                    Salvar Contato
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-
-            <Dialog open={isImportDialogOpen} onOpenChange={setIsImportDialogOpen}>
-              <DialogTrigger asChild>
-                <Button variant="outline" className="gap-2">
-                  <Upload className="h-4 w-4" />
-                  Importar CSV/TXT
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Importar Lista de Contatos</DialogTitle>
-                  <DialogDescription>
-                    Carregue um arquivo CSV ou TXT. O sistema tentará identificar Nome, Telefone e E-mail.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="py-8 flex flex-col items-center justify-center border-2 border-dashed rounded-lg border-muted-foreground/25 bg-muted/50">
-                  <FileText className="h-12 w-12 text-muted-foreground mb-4" />
-                  <p className="text-sm text-muted-foreground mb-4 text-center px-4">
-                    Formatos aceitos: .csv, .txt<br/>
-                    Colunas sugeridas: Nome, Telefone, Email
-                  </p>
-                  <input
-                    type="file"
-                    accept=".csv,.txt"
-                    className="hidden"
-                    ref={fileInputRef}
-                    onChange={handleFileUpload}
-                  />
-                  <Button 
-                    onClick={() => fileInputRef.current?.click()} 
-                    disabled={importLoading}
-                    className="gap-2"
-                  >
-                    {importLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-                    Selecionar Arquivo
-                  </Button>
-                </div>
-              </DialogContent>
-            </Dialog>
-
-            <Button onClick={exportToCSV} disabled={!filteredData.length} className="gap-2 bg-green-600 hover:bg-green-700">
-              <Download className="h-4 w-4" />
-              Exportar CSV
-            </Button>
-          </div>
-        </div>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Buscar por nome, email ou telefone..."
-                  className="pl-8"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
+      <div className="space-y-6 md:space-y-8">
+        <section className="overflow-hidden border border-black/10 bg-[#171717] px-5 py-6 text-white shadow-[7px_7px_0_rgba(245,183,33,.32)] sm:px-7 sm:py-8">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-2xl">
+              <p className="text-[10px] font-black uppercase tracking-[.18em] text-[#f5b721]">Base de relacionamento</p>
+              <h1 className="mt-2 font-display text-4xl font-black uppercase leading-none sm:text-5xl">Contactos de marketing</h1>
+              <p className="mt-3 text-sm leading-6 text-white/72">Centralize os contactos usados no site, filtre e exporte listas. Subscrições da newsletter são identificadas separadamente; pedidos e logins permanecem como contactos operacionais até existir autorização para campanha.</p>
             </div>
+            <div className="flex flex-wrap gap-2">
+              <Dialog open={isManualDialogOpen} onOpenChange={setIsManualDialogOpen}>
+                <DialogTrigger asChild><Button className="gap-2 rounded-none bg-[#f5b721] text-black hover:bg-[#ee3c2d] hover:text-white"><Plus className="h-4 w-4" />Adicionar contacto</Button></DialogTrigger>
+                <DialogContent>
+                  <DialogHeader><DialogTitle>Adicionar contacto</DialogTitle><DialogDescription>Use para contactos obtidos com autorização. O sistema valida e evita duplicados de e-mail ou telefone.</DialogDescription></DialogHeader>
+                  <div className="space-y-4 py-2">
+                    <div className="space-y-2"><Label htmlFor="marketing-name">Nome</Label><Input id="marketing-name" value={manualContact.name} onChange={(event) => setManualContact({ ...manualContact, name: event.target.value })} placeholder="Nome completo" /></div>
+                    <div className="space-y-2"><Label htmlFor="marketing-phone">Telefone / WhatsApp</Label><Input id="marketing-phone" value={manualContact.phone} onChange={(event) => setManualContact({ ...manualContact, phone: event.target.value })} placeholder="Ex.: +244 923 000 000" /></div>
+                    <div className="space-y-2"><Label htmlFor="marketing-email">E-mail</Label><Input id="marketing-email" type="email" value={manualContact.email} onChange={(event) => setManualContact({ ...manualContact, email: event.target.value })} placeholder="cliente@exemplo.com" /></div>
+                  </div>
+                  <DialogFooter><Button variant="ghost" onClick={() => setIsManualDialogOpen(false)}>Cancelar</Button><Button onClick={handleManualSubmit} disabled={importLoading}>{importLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Guardar contacto</Button></DialogFooter>
+                </DialogContent>
+              </Dialog>
+              <Dialog open={isImportDialogOpen} onOpenChange={setIsImportDialogOpen}>
+                <DialogTrigger asChild><Button variant="outline" className="gap-2 rounded-none border-white/20 bg-transparent text-white hover:border-[#f5b721] hover:bg-white hover:text-black"><Upload className="h-4 w-4" />Importar lista</Button></DialogTrigger>
+                <DialogContent>
+                  <DialogHeader><DialogTitle>Importar contactos</DialogTitle><DialogDescription>Envie CSV ou TXT com colunas Nome, Telefone/WhatsApp e E-mail. O formato com vírgula, ponto e vírgula ou tabulação é aceito.</DialogDescription></DialogHeader>
+                  <div className="my-3 flex flex-col items-center border-2 border-dashed border-black/15 bg-[#f8f6f0] px-5 py-9 text-center"><FileText className="mb-3 h-10 w-10 text-[#ee3c2d]" /><p className="max-w-sm text-sm text-black/65">Linhas repetidas e contactos já existentes na lista manual são ignorados automaticamente.</p><input ref={fileInputRef} type="file" accept=".csv,.txt,text/csv,text/plain" className="hidden" onChange={handleFileUpload} /><Button className="mt-5 gap-2" onClick={() => fileInputRef.current?.click()} disabled={importLoading}>{importLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}Selecionar ficheiro</Button></div>
+                </DialogContent>
+              </Dialog>
+              <Button onClick={exportToCSV} disabled={!filteredData.length} className="gap-2 rounded-none bg-white text-black hover:bg-[#f5b721]"><Download className="h-4 w-4" />Exportar CSV</Button>
+            </div>
+          </div>
+        </section>
+
+        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {filterButtons.map((item) => <button key={item.id} onClick={() => setContactFilter(item.id)} className={`border p-4 text-left transition-all ${contactFilter === item.id ? "border-[#f5b721] bg-[#171717] text-white shadow-[4px_4px_0_rgba(245,183,33,.35)]" : "border-black/10 bg-white hover:border-[#ee3c2d]"}`}><p className={`text-[10px] font-black uppercase tracking-[.14em] ${contactFilter === item.id ? "text-[#f5b721]" : "text-black/45"}`}>{item.label}</p><p className="mt-2 font-display text-4xl font-black leading-none">{item.value}</p></button>)}
+        </section>
+
+        <Card className="border-black/10 shadow-none">
+          <CardHeader className="gap-4 border-b border-black/8 pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <div><CardTitle className="flex items-center gap-2"><Database className="h-5 w-5 text-[#ee3c2d]" />Lista consolidada</CardTitle><CardDescription className="mt-1">Contas, compras, blogues, newsletter e importações manuais em uma única vista.</CardDescription></div>
+            <Button variant="outline" size="sm" className="gap-2 self-start" onClick={() => marketingQuery.refetch()} disabled={marketingQuery.isFetching}><RefreshCw className={`h-4 w-4 ${marketingQuery.isFetching ? "animate-spin" : ""}`} />Atualizar</Button>
           </CardHeader>
-          <CardContent>
-            {marketingQuery.isLoading ? (
-              <div className="flex flex-col items-center justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-blue-600 mb-2" />
-                <p className="text-muted-foreground">Carregando dados...</p>
-              </div>
-            ) : filteredData.length > 0 ? (
-              <div className="rounded-md border overflow-hidden">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Nome</TableHead>
-                      <TableHead>Email</TableHead>
-                      <TableHead>Telefone</TableHead>
-                      <TableHead>Origem</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredData.map((item, index) => (
-                      <TableRow key={index}>
-                        <TableCell className="font-medium">{item.name || "N/A"}</TableCell>
-                        <TableCell>{item.email || "N/A"}</TableCell>
-                        <TableCell>{item.phone || "N/A"}</TableCell>
-                        <TableCell>
-                          <div className="flex flex-wrap gap-1">
-                            {Array.isArray(item.source) ? (
-                              item.source.map((s, i) => (
-                                <span key={i} className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
-                                  {s}
-                                </span>
-                              ))
-                            ) : (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
-                                {item.source === 'user' ? 'Usuário' : 
-                                 item.source === 'order' ? 'Pedido' : 
-                                 item.source === 'comment' ? 'Comentário' : 
-                                 item.source === 'newsletter' ? 'Newsletter' : 
-                                 item.source === 'manual' ? 'Manual' : item.source}
-                              </span>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            ) : (
-              <div className="text-center py-12 border rounded-md border-dashed">
-                <p className="text-muted-foreground">Nenhum dado encontrado.</p>
-              </div>
-            )}
+          <CardContent className="pt-5">
+            <div className="relative mb-4"><Search className="absolute left-3 top-3 h-4 w-4 text-black/40" /><Input className="h-10 border-black/15 pl-9" placeholder="Pesquisar nome, e-mail, telefone, WhatsApp ou origem..." value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} /></div>
+            {marketingQuery.isLoading ? <div className="flex flex-col items-center py-16 text-black/55"><Loader2 className="mb-3 h-8 w-8 animate-spin text-[#ee3c2d]" />A consolidar contactos...</div> : marketingQuery.isError ? <div className="border border-[#ee3c2d]/35 bg-red-50 px-5 py-8 text-center"><p className="font-bold">Não foi possível carregar os contactos.</p><p className="mt-1 text-sm text-black/60">Tente atualizar. As fontes que existirem no banco serão carregadas individualmente.</p><Button className="mt-4" onClick={() => marketingQuery.refetch()}>Tentar novamente</Button></div> : filteredData.length ? <div className="overflow-x-auto border border-black/10"><Table><TableHeader><TableRow className="bg-[#f8f6f0]"><TableHead>Contacto</TableHead><TableHead>Dados</TableHead><TableHead>Origem</TableHead><TableHead>Permissão</TableHead><TableHead className="text-right">Ação</TableHead></TableRow></TableHeader><TableBody>{filteredData.map((item) => <TableRow key={item.id}><TableCell><p className="font-semibold text-black">{item.name}</p><p className="mt-0.5 text-xs text-black/45">Registado em {new Date(item.createdAt).toLocaleDateString("pt-AO")}</p></TableCell><TableCell className="min-w-[220px]"><div className="space-y-1 text-sm">{item.email && <p className="flex items-center gap-2"><Mail className="h-3.5 w-3.5 text-[#ee3c2d]" />{item.email}</p>}{item.phone && <p className="flex items-center gap-2"><MessageCircle className="h-3.5 w-3.5 text-[#0c8066]" />{item.phone}</p>}</div></TableCell><TableCell><div className="flex max-w-[160px] flex-wrap gap-1">{item.source.map((source: string) => <Badge key={source} variant="secondary" className="rounded-full bg-black/6 text-[10px] text-black/70">{sourceLabels[source] || source}</Badge>)}</div></TableCell><TableCell><div className="space-y-1"><p className={`flex items-center gap-1 text-xs font-semibold ${item.emailMarketingPermission === "subscribed" ? "text-[#0c8066]" : "text-[#8a5d00]"}`}><ShieldCheck className="h-3.5 w-3.5" />E-mail: {item.emailMarketingPermission === "subscribed" ? "subscrito" : "confirmar"}</p><p className="text-xs text-black/45">WhatsApp: confirmar autorização</p></div></TableCell><TableCell className="text-right">{item.source.length === 1 && item.source[0] === "manual" ? <Button variant="ghost" size="icon" className="text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => removeManualContact(item.id)} disabled={deleteMutation.isPending}><Trash2 className="h-4 w-4" /><span className="sr-only">Remover contacto manual</span></Button> : <span className="text-xs text-black/38">Origem do site</span>}</TableCell></TableRow>)}</TableBody></Table></div> : <div className="border border-dashed border-black/15 py-14 text-center"><Users className="mx-auto mb-3 h-10 w-10 text-black/25" /><p className="font-semibold">Nenhum contacto encontrado com estes filtros.</p><p className="mt-1 text-sm text-black/50">Importe uma lista, adicione um contacto ou reveja a pesquisa.</p></div>}
           </CardContent>
         </Card>
       </div>

@@ -1,62 +1,62 @@
-# MD Recargas — E-commerce de Recargas de Jogos em Angola
+# MD Recargas
 
 [![MD Recargas](https://i.postimg.cc/br7rzzVH/MD-Recargas.png)](https://recargas.morasio.shop)
 
-Plataforma de e-commerce e recargas digitais em Angola com estilo gaming/editorial premium, inspirada em referências internacionais de alto padrão e desenvolvida para garantir uma experiência rápida, segura e totalmente em português (pt-AO) [1].
+> **Carregue. Jogue. Domine.**
 
-- **Site de Produção:** [https://recargas.morasio.shop](https://recargas.morasio.shop)
-- **E-mail Oficial:** `recargas@morasio.shop` (Zoho Mail SMTP)
-- **Suporte / WhatsApp:** `+244 973 929 712`
+A **MD Recargas** é uma plataforma angolana para recargas digitais, jogos, gift cards e serviços online. A experiência foi pensada para tornar a compra simples: o cliente escolhe o produto, recebe instruções claras de pagamento, acompanha o pedido e conta com suporte humano quando precisar.
+
+| Acesso | Contacto |
+|---|---|
+| **Plataforma** | [recargas.morasio.shop](https://recargas.morasio.shop) |
+| **E-mail** | [recargas@morasio.shop](mailto:recargas@morasio.shop) |
+| **WhatsApp / Suporte** | [+244 973 929 712](https://wa.me/244973929712) |
+
+## A plataforma
+
+A MD Recargas reúne um catálogo de recargas e produtos digitais, checkout guiado, pagamento por métodos locais, envio de comprovativo, acompanhamento de pedido e um Assistente MD para orientar clientes sobre produtos, campanhas, pagamentos e pedidos.
+
+| Função | Experiência para o cliente |
+|---|---|
+| **Recargas e produtos digitais** | Catálogo organizado por categorias, variantes e ofertas. |
+| **Pagamento orientado** | Dados de pagamento e referência exclusiva apresentados após a criação do pedido. |
+| **Comprovativos** | Upload de imagem ou PDF, com atualização do estado para pagamento confirmado. |
+| **Acompanhamento** | Consulta clara do estado de cada pedido, etapas de processamento e fatura. |
+| **Suporte MD** | Atendimento pelo WhatsApp e Assistente MD integrado à plataforma. |
+| **Notificações** | E-mails de pedido e atualizações com identidade visual MD Recargas. |
+
+## Visão da interface
+
+### Página inicial
+
+![Página inicial da MD Recargas](https://recargas.morasio.shop/images/md-home-screenshot.png)
+
+### Suporte e Assistente MD
+
+![Central de suporte da MD Recargas](https://recargas.morasio.shop/images/md-support-screenshot.png)
+
+## Identidade MD Recargas
+
+A plataforma adota uma linguagem gaming/editorial de alto contraste, com superfícies escuras, dourado, vermelho e fundo papel. A navegação, as páginas de compra, o acompanhamento de pedido e as comunicações por e-mail usam a mesma identidade para manter uma experiência reconhecível em desktop e mobile.
+
+## Autor e contactos
+
+| Informação | Dados |
+|---|---|
+| **Responsável** | Delvis de Morais |
+| **Marca** | MD Recargas / Morásio Digital |
+| **E-mail oficial** | [recargas@morasio.shop](mailto:recargas@morasio.shop) |
+| **WhatsApp** | [+244 973 929 712](https://wa.me/244973929712) |
+
+## Donativos e apoio
+
+Se desejar apoiar a evolução da plataforma, utilize apenas os dados oficiais abaixo e confirme sempre o titular antes de efetuar uma transferência.
+
+| Banco | IBAN | Titular |
+|---|---|---|
+| **BAI** | `0040.0000.9841.5347.1016.4` | Delvis de Jesus Manuel de Morais |
+| **BFA** | `0006.0000.6124.2719.3019.8` | Delvis de Jesus Manuel de Morais |
 
 ---
 
-## 📸 Pré-visualização da Interface Atualizada
-
-### Página Inicial & Hero Rotativo
-> A nova página inicial combina um hero rotativo com transições contínuas, logotipos ampliados, tipografia de alto impacto e barras de acesso rápido.
-
-![Página Inicial MD Recargas](/images/md-home-screenshot.png)
-
-### Central de Suporte & Assistente MD
-> A Central de Suporte oferece atendimento humanizado, FAQs e integração com o Assistente MD (com fallback inteligente consultando o catálogo em tempo real).
-
-![Central de Suporte MD Recargas](/images/md-support-screenshot.png)
-
----
-
-## ✨ Principais Funcionalidades & Redesenho Visual
-
-- **Identidade Unificada (Estilo Gaming/Editorial):** Paleta sofisticada baseada em superfícies escuras (`#171717`), dourado (`#f5b721`), vermelho (`#ee3c2d`) e fundo papel estruturado (`#f8f6f0`), aplicada de ponta a ponta em todas as páginas públicas (Início, Produtos, Detalhe, Carrinho, Checkout, Sucesso, Blog, Suporte, Perfil, Rastreio e Páginas Institucionais).
-- **Logotipos Ampliados:** O logotipo institucional foi redimensionado no cabeçalho e no rodapé para garantir máxima legibilidade e destaque de marca.
-- **Hero Rotativo & Animações Contínuas:** Banners dinâmicos na página inicial com rotação automática de 4 segundos e CTAs com animações persistentes e acessíveis.
-- **Checkout e Pagamento Pós-Confirmação:** A escolha do método ocorre no checkout, mas os dados bancários detalhados (IBANs, PayPay, Unitel Money) são apresentados na tela de sucesso junto a uma **referência exclusiva de pagamento**.
-- **Comprovativos e Atualização Automática:** Upload integrado de comprovativo (imagem ou PDF). Ao enviar o comprovativo, o pedido muda automaticamente para o estado **Pago** e fica acessível no painel administrativo com pré-visualização.
-- **Sistema de Favoritos:** Clientes autenticados podem guardar e gerenciar seus produtos favoritos diretamente no catálogo, na página do produto e na nova aba de favoritos no perfil.
-- **Assistente MD Inteligente:** Assistente virtual unificado com atalhos rápidos e sistema determinístico de fallback em tempo real para responder sobre produtos, preços, prazos e políticas mesmo sem chave Gemini configurada.
-- **E-mails via Zoho Mail:** Serviço SMTP robusto (`smtp.zoho.com:587`) para notificações automáticas de pedidos e disparos manuais pelo painel administrativo.
-
----
-
-## 🛠️ Stack Tecnológica
-
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, Framer Motion, Wouter.
-- **Backend:** Node.js, Express, tRPC 11.
-- **Banco de Dados:** MySQL / TiDB com Drizzle ORM e migrações incrementais seguras.
-
----
-
-## 👤 Autor & Dados Comerciais
-
-- **Empresa:** Morásio Digital (MD)
-- **Responsável:** Delvis de Morais (Angola)
-- **Contacto:** `recargas@morasio.shop` | `+244 973 929 712`
-
-### Apoio & Contribuição (IBANs Oficiais)
-- **Banco BAI:** `0040.0000.9841.5347.1016.4` (Titular: Delvis de Jesus Manuel de Morais)
-- **Banco BFA:** `0006.0000.6124.2719.3019.8` (Titular: Delvis de Jesus Manuel de Morais)
-
----
-
-## 📚 Referências
-
-[1] Demonstração de Referência Visual TemplateMonster: [https://demo.templatemonster.com/demo/301032.html](https://demo.templatemonster.com/demo/301032.html).
+**MD Recargas** — recargas digitais, compras claras e suporte próximo em Angola.

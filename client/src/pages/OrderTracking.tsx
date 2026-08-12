@@ -9,43 +9,56 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { trpc } from "@/lib/trpc";
 import { formatPrice, APP_TITLE } from "@/const";
-import { Search, Package, CheckCircle, Clock, XCircle, AlertCircle, Download, Loader2, CreditCard } from "lucide-react";
+import { Search, Package, CheckCircle, Clock, XCircle, AlertCircle, Download, Loader2, CreditCard, BadgeCheck, PackageCheck, RotateCcw } from "lucide-react";
 import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { getItemIdLabel, getItemIdValue } from "@/lib/invoiceHelpers";
-const statusIcons: Record<string, any> = {
-  pending: Clock,
-  paid: CheckCircle,
-  processing: Package,
-  completed: CheckCircle,
-  cancelled: XCircle,
-};
-
-const statusColors: Record<string, string> = {
-  pending: "bg-yellow-500",
-  paid: "bg-blue-500",
-  processing: "bg-purple-500",
-  completed: "bg-green-500",
-  cancelled: "bg-red-500",
-};
-
-const statusLabels: Record<string, string> = {
-  pending: "Pendente",
-  paid: "Pago",
-  processing: "Processando",
-  completed: "Concluído",
-  cancelled: "Cancelado",
-};
-
-const statusDescriptions: Record<string, string> = {
-  pending: "Seu pedido foi recebido e está aguardando confirmação de pagamento.",
-  paid: "Pagamento confirmado! Estamos processando sua recarga.",
-  processing: "Sua recarga está sendo processada. Você receberá em breve.",
-  completed: "Recarga concluída com sucesso! Verifique sua conta.",
-  cancelled: "Este pedido foi cancelado.",
+const statusMeta: Record<string, { label: string; description: string; icon: any; accent: string; panel: string }> = {
+  pending: {
+    label: "Aguardando pagamento",
+    description: "Recebemos o seu pedido. Faça o pagamento e envie o comprovativo para a equipa confirmar a recarga.",
+    icon: Clock,
+    accent: "#f5b721",
+    panel: "border-[#f5b721]/30 bg-[#f5b721]/10 text-[#8b5a00]",
+  },
+  paid: {
+    label: "Pagamento confirmado",
+    description: "O seu comprovativo foi confirmado. A equipa já pode iniciar a preparação da recarga.",
+    icon: BadgeCheck,
+    accent: "#159b75",
+    panel: "border-[#159b75]/30 bg-[#159b75]/10 text-[#08684f]",
+  },
+  processing: {
+    label: "Recarga em processamento",
+    description: "A sua recarga está a ser preparada. Mantenha-se nesta página para acompanhar a próxima atualização.",
+    icon: PackageCheck,
+    accent: "#ee3c2d",
+    panel: "border-[#ee3c2d]/30 bg-[#ee3c2d]/10 text-[#a4271c]",
+  },
+  completed: {
+    label: "Pedido concluído",
+    description: "A recarga foi concluída com sucesso. Obrigado por escolher a MD Recargas.",
+    icon: CheckCircle,
+    accent: "#159b75",
+    panel: "border-[#159b75]/30 bg-[#159b75]/10 text-[#08684f]",
+  },
+  cancelled: {
+    label: "Pedido cancelado",
+    description: "Este pedido foi cancelado. Se precisar de apoio, fale com a equipa pelo WhatsApp.",
+    icon: XCircle,
+    accent: "#ee3c2d",
+    panel: "border-[#ee3c2d]/30 bg-[#ee3c2d]/10 text-[#a4271c]",
+  },
+  refunded: {
+    label: "Pedido reembolsado",
+    description: "O pedido foi reembolsado. Caso tenha dúvidas, contacte a equipa com o número do pedido.",
+    icon: RotateCcw,
+    accent: "#667085",
+    panel: "border-[#667085]/30 bg-[#667085]/10 text-[#475467]",
+  },
 };
 
 const compressImage = (base64: string, quality: number = 0.6): Promise<string> => {
@@ -265,7 +278,16 @@ export default function OrderTracking() {
     }
   };
 
-  const StatusIcon = order ? statusIcons[order.status] : Clock;
+  const currentStatus = order ? (statusMeta[order.status] || statusMeta.pending) : statusMeta.pending;
+  const StatusIcon = currentStatus.icon;
+  const progressIndex: Record<string, number> = { pending: 1, paid: 2, processing: 3, completed: 4 };
+  const currentProgress = order ? (progressIndex[order.status] || 0) : 0;
+  const timeline = [
+    { label: "Pedido recebido", note: "Pedido criado com sucesso", icon: Package },
+    { label: "Pagamento confirmado", note: "Comprovativo validado pela equipa", icon: BadgeCheck },
+    { label: "Recarga em processamento", note: "Preparação e entrega em curso", icon: PackageCheck },
+    { label: "Pedido concluído", note: "Recarga entregue ao cliente", icon: CheckCircle },
+  ];
 
   return (
     <div className="md-legacy-page md-track-page min-h-screen flex flex-col">
@@ -331,74 +353,56 @@ export default function OrderTracking() {
                 </Card>
               ) : (
                 <div className="space-y-6">
-                  {/* Status Card */}
-                  <Card>
-                    <CardHeader>
-                      <div className="flex items-center justify-between">
-                        <CardTitle>Status do Pedido</CardTitle>
-                        <Badge className={statusColors[order.status]}>
-                          {statusLabels[order.status]}
+                  {/* Estado do pedido */}
+                  <Card className="md-track-panel overflow-hidden border-black/10 shadow-[5px_5px_0_rgba(23,23,23,.08)]">
+                    <CardHeader className="border-b border-black/8 bg-[#fffefb] pb-4">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          <p className="text-[10px] font-black uppercase tracking-[.16em] text-black/42">Acompanhamento em tempo real</p>
+                          <CardTitle className="mt-1 text-xl">Estado do pedido</CardTitle>
+                        </div>
+                        <Badge className="w-fit rounded-none border-0 px-3 py-1.5 text-[10px] font-black uppercase tracking-[.1em] text-[#171717]" style={{ backgroundColor: currentStatus.accent }}>
+                          {currentStatus.label}
                         </Badge>
                       </div>
                     </CardHeader>
-                    <CardContent className="space-y-6">
-                      <div className="flex items-center gap-4">
-                        <div className={`h-16 w-16 rounded-full ${statusColors[order.status]} bg-opacity-10 flex items-center justify-center flex-shrink-0`}>
-                          <StatusIcon className={`h-8 w-8 ${statusColors[order.status].replace('bg-', 'text-')}`} />
+                    <CardContent className="space-y-6 pt-6">
+                      <div className="flex gap-4 border-l-4 pl-4" style={{ borderColor: currentStatus.accent }}>
+                        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: `${currentStatus.accent}1A`, color: currentStatus.accent }}>
+                          <StatusIcon className="h-7 w-7" strokeWidth={2.2} />
                         </div>
-                        <div>
-                          <p className="font-bold text-lg">{order.orderNumber}</p>
-                          <p className="text-sm text-muted-foreground">
-                            {new Date(order.createdAt).toLocaleString("pt-AO")}
-                          </p>
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-black uppercase tracking-[.13em] text-black/42">Pedido #{order.orderNumber}</p>
+                          <p className="mt-1 font-display text-2xl font-black uppercase leading-none text-[#171717]">{currentStatus.label}</p>
+                          <p className="mt-2 text-sm text-black/56">Atualizado a partir do registo do pedido em {new Date(order.createdAt).toLocaleString("pt-AO")}</p>
                         </div>
                       </div>
 
-                      <p className="md-status-note text-sm p-3 rounded">
-                        {statusDescriptions[order.status]}
+                      <p className={`border px-4 py-3 text-sm leading-6 ${currentStatus.panel}`}>
+                        {currentStatus.description}
                       </p>
 
-                      {order.status === "pending" && <Button onClick={() => setLocation(`/sucesso?orderNumber=${order.orderNumber}`)} className="md-gold-button h-12 w-full rounded-none text-[10px] font-black uppercase tracking-[.12em]"><CreditCard className="mr-2 h-4 w-4" /> Ver pagamento e enviar comprovativo</Button>}
+                      {order.status === "pending" && <Button onClick={() => setLocation(`/sucesso?orderNumber=${order.orderNumber}`)} className="md-gold-button h-12 w-full rounded-none text-[10px] font-black uppercase tracking-[.12em]"><CreditCard className="mr-2 h-4 w-4" />Ver pagamento e enviar comprovativo</Button>}
 
-                      {/* Status Timeline */}
-                      <div className="space-y-4">
-                        <div className={`flex items-center gap-3 ${['pending', 'paid', 'processing', 'completed'].includes(order.status) ? 'text-foreground' : 'text-muted-foreground'}`}>
-                          <div className={`h-3 w-3 rounded-full ${['pending', 'paid', 'processing', 'completed'].includes(order.status) ? 'bg-primary' : 'bg-muted'}`} />
-                          <span className="text-sm font-medium">Pedido Recebido</span>
+                      {['cancelled', 'refunded'].includes(order.status) ? (
+                        <div className="border border-black/10 bg-black/[.025] px-4 py-4 text-sm text-black/60">Para esclarecer este estado, contacte o suporte pelo WhatsApp com o número <strong>#{order.orderNumber}</strong>.</div>
+                      ) : (
+                        <div className="relative space-y-0 border-l border-black/12 pl-6 sm:pl-8">
+                          {timeline.map((step, index) => {
+                            const StepIcon = step.icon;
+                            const complete = currentProgress >= index + 1;
+                            const active = currentProgress === index + 1;
+                            return <div key={step.label} className="relative pb-6 last:pb-0">
+                              <span className="absolute -left-[37px] top-0 flex h-7 w-7 items-center justify-center rounded-full border-2 bg-[#fffefb] sm:-left-[45px]" style={{ borderColor: complete ? currentStatus.accent : '#d7d2c8', color: complete ? currentStatus.accent : '#aaa39a' }}><StepIcon className="h-3.5 w-3.5" strokeWidth={active ? 2.8 : 2} /></span>
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><p className={`text-sm font-bold ${complete ? 'text-[#171717]' : 'text-black/40'}`}>{step.label}</p>{active && <span className="text-[9px] font-black uppercase tracking-[.12em]" style={{ color: currentStatus.accent }}>Etapa atual</span>}</div>
+                              <p className="mt-1 text-xs text-black/48">{step.note}</p>
+                            </div>;
+                          })}
                         </div>
-                        <div className={`flex items-center gap-3 ${['paid', 'processing', 'completed'].includes(order.status) ? 'text-foreground' : 'text-muted-foreground'}`}>
-                          <div className={`h-3 w-3 rounded-full ${['paid', 'processing', 'completed'].includes(order.status) ? 'bg-primary' : 'bg-muted'}`} />
-                          <span className="text-sm font-medium">Pagamento Confirmado</span>
-                        </div>
-                        <div className={`flex items-center gap-3 ${['processing', 'completed'].includes(order.status) ? 'text-foreground' : 'text-muted-foreground'}`}>
-                          <div className={`h-3 w-3 rounded-full ${['processing', 'completed'].includes(order.status) ? 'bg-primary' : 'bg-muted'}`} />
-                          <span className="text-sm font-medium">Processando Recarga</span>
-                        </div>
-                        <div className={`flex items-center gap-3 ${order.status === 'completed' ? 'text-foreground' : 'text-muted-foreground'}`}>
-                          <div className={`h-3 w-3 rounded-full ${order.status === 'completed' ? 'bg-primary' : 'bg-muted'}`} />
-                          <span className="text-sm font-medium">Recarga Concluída</span>
-                        </div>
-                      </div>
+                      )}
 
-                      {/* Botão Baixar Fatura */}
-                      <Button
-                        onClick={handleDownloadInvoice}
-                        disabled={isGenerating}
-                        className="w-full gap-2 mt-4"
-                        variant="outline"
-                        size="lg"
-                      >
-                        {isGenerating ? (
-                          <>
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                            Gerando Fatura...
-                          </>
-                        ) : (
-                          <>
-                            <Download className="h-4 w-4" />
-                            Baixar Fatura em PDF
-                          </>
-                        )}
+                      <Button onClick={handleDownloadInvoice} disabled={isGenerating} className="w-full gap-2 rounded-none border-black/15 bg-[#fffefb] text-[#171717] hover:border-[#f5b721] hover:bg-[#f8f6f0]" variant="outline" size="lg">
+                        {isGenerating ? <><Loader2 className="h-4 w-4 animate-spin" />A preparar fatura...</> : <><Download className="h-4 w-4" />Baixar fatura em PDF</>}
                       </Button>
                     </CardContent>
                   </Card>
@@ -411,8 +415,8 @@ export default function OrderTracking() {
                     <CardContent className="space-y-4">
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <p className="text-sm text-muted-foreground">Status do Pedido</p>
-                          <p className="font-medium capitalize">{order.status}</p>
+                          <p className="text-sm text-muted-foreground">Estado atual</p>
+                          <p className="font-medium">{currentStatus.label}</p>
                         </div>
                         <div>
                           <p className="text-sm text-muted-foreground">Itens</p>
@@ -420,10 +424,10 @@ export default function OrderTracking() {
                         </div>
                         <div>
                           <p className="text-sm text-muted-foreground">Valor Total</p>
-                          <p className="font-medium text-primary">{formatPrice(order.totalAmount)}</p>
+                          <p className="font-medium text-[#a76e00]">{formatPrice(order.totalAmount)}</p>
                         </div>
                         <div>
-                          <p className="text-sm text-muted-foreground">Método de Pagamento</p>
+                          <p className="text-sm text-muted-foreground">Método de pagamento</p>
                           <p className="font-medium capitalize">{order.paymentMethod.replace('_', ' ')}</p>
                         </div>
                         <div>
