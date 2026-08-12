@@ -34,7 +34,7 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
   }
 
   try {
-    const response = await fetch('https://api.resend.com/emails', {
+    const response = await (globalThis as any).fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -78,7 +78,7 @@ export async function sendEmailDetailed(options: EmailOptions): Promise<{ succes
   if (!apiKey) return { success: false, error: 'RESEND_API_KEY ausente no Render.' };
 
   try {
-    const response = await fetch('https://api.resend.com/emails', {
+    const response = await (globalThis as any).fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -95,7 +95,7 @@ export async function sendEmailDetailed(options: EmailOptions): Promise<{ succes
 
     const data = await response.json();
     if (response.ok) return { success: true, id: data.id };
-    return { success: false, error: data.message || 'Erro na API do Resend' };
+    return { success: false, error: (data as any).message || 'Erro na API do Resend' };
   } catch (error: any) {
     return { success: false, error: error.message || 'Falha de conexão com a API' };
   }
@@ -126,7 +126,7 @@ export async function checkEmailService() {
   
   // Simples ping na API para validar a chave
   try {
-    const response = await fetch('https://api.resend.com/domains', {
+    const response = await (globalThis as any).fetch('https://api.resend.com/domains', {
       headers: { 'Authorization': `Bearer ${apiKey}` }
     });
     return { success: response.ok, code: response.status === 200 ? 'OK' : 'INVALID_KEY' };
