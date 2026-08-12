@@ -193,7 +193,9 @@ function toGeminiTools(tools: Tool[]): any[] {
   const declarations = tools.map(tool => ({
     name: tool.function.name,
     description: tool.function.description || "",
-    parameters: tool.function.parameters || { type: "object", properties: {} },
+    // A API Gemini recebe JSON Schema padrão neste campo. O campo `parameters`
+    // exige enums SchemaType do Google e rejeita o formato OpenAI usado pelo router.
+    parametersJsonSchema: tool.function.parameters || { type: "object", properties: {} },
   }));
   return [{ functionDeclarations: declarations }];
 }
