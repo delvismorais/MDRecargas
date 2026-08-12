@@ -87,9 +87,9 @@ export default function AdminMarketing() {
   const [manualContact, setManualContact] = useState<ContactDraft>({ name: "", email: "", phone: "" });
   const fileInputRef = useRef<HTMLInputElement>(null);
   const utils = trpc.useUtils();
-  const marketingQuery = trpc.admin.getMarketingData.useQuery();
-  const importMutation = trpc.admin.importMarketingContacts.useMutation();
-  const deleteMutation = trpc.admin.deleteMarketingContact.useMutation();
+  const marketingQuery = trpc.marketing.getLeads.useQuery();
+  const importMutation = trpc.marketing.importContacts.useMutation();
+  const deleteMutation = trpc.marketing.deleteContact.useMutation();
   const contacts = marketingQuery.data || [];
 
   const metrics = useMemo(() => ({
@@ -110,7 +110,7 @@ export default function AdminMarketing() {
   }), [contacts, contactFilter, searchTerm]);
 
   const invalidateMarketing = async () => {
-    await utils.admin.getMarketingData.invalidate();
+    await utils.marketing.getLeads.invalidate();
   };
 
   const exportToCSV = () => {

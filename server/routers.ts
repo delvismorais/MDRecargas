@@ -2859,70 +2859,27 @@ freefire: router({
       return getAllLeads();
     }),
 
-    addManualLead: protectedProcedure
-      .input(z.object({
-        name: z.string(),
-        email: z.string().email(),
-        phone: z.string().nullable().optional(),
-      }))
-      .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-        const { getDb } = await import("./db");
-        const { manualLeads } = await import("../drizzle/schema");
-        const db = await getDb();
-        if (!db) throw new Error("Database not available");
-        
-        return db.insert(manualLeads).values({
-          name: input.name,
-          email: input.email,
-          phone: input.phone || null,
-        });
-      }),
-
-    deleteLead: protectedProcedure
-      .input(z.string())
-      .mutation(async ({ input, ctx }) => {
-        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-        const { getDb } = await import("./db");
-        const { manualLeads } = await import("../drizzle/schema");
-        const { eq } = await import("drizzle-orm");
-        const db = await getDb();
-        if (!db) throw new Error("Database not available");
-        
-        const [source, id] = input.split('_');
-        if (source === 'manual') {
-          return db.delete(manualLeads).where(eq(manualLeads.id, parseInt(id)));
-        }
-        return { success: false };
-      }),
-
-    importLeads: protectedProcedure
+    importContacts: protectedProcedure
       .input(z.array(z.object({
-        name: z.string(),
-        email: z.string().email(),
-        phone: z.string().nullable().optional(),
-      })))
+        name: z.string().trim().max(255).optional(),
+        email: z.string().trim().max(320).optional(),
+        phone: z.string().trim().max(50).optional(),
+      })).min(1).max(500))
       .mutation(async ({ input, ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-        const { getDb } = await import("./db");
-        const { manualLeads } = await import("../drizzle/schema");
-        const db = await getDb();
-        if (!db) throw new Error("Database not available");
-        
-        const results = await Promise.all(
-          input.map(lead =>
-            db.insert(manualLeads).values({
-              name: lead.name,
-              email: lead.email,
-              phone: lead.phone || null,
-            }).catch(() => null)
-          )
-        );
-        
-        return { imported: results.filter(r => r !== null).length };
+        const { importManualLeads } = await import("./db_marketing");
+        return importManualLeads(input);
+      }),
+
+    deleteContact: protectedProcedure
+      .input(z.object({ id: z.string().regex(/^manual_\d+$/) }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+        const { deleteManualLead } = await import("./db_marketing");
+        await deleteManualLead(Number(input.id.replace("manual_", "")));
+        return { success: true };
       }),
   }),
-
   upload: router({
     uploadImage: protectedProcedure
       .input(z.object({
