@@ -196,7 +196,7 @@ export function createOrganizationSchema() {
       '@type': 'ContactPoint',
       contactType: 'Customer Service',
       telephone: '+244 973929712',
-      email: 'morasiodigital@gmail.com',
+      email: 'recargas@morasio.shop',
     },
   };
 }

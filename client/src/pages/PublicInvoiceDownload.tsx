@@ -139,7 +139,7 @@ export default function PublicInvoiceDownload() {
 
     setIsGenerating(true);
     try {
-      const company = companyData?.company || { name: "MD Recargas", nif: "5002678500", email: "morasiodigital@gmail.com", phone: "+244 973 929 712", address: "Luanda, Angola", logo: "" };
+      const company = companyData?.company || { name: "MD Recargas", nif: "5002678500", email: "recargas@morasio.shop", phone: "+244 973 929 712", address: "Luanda, Angola", logo: "" };
 
       const doc = new jsPDF({
         orientation: "portrait",

@@ -41,18 +41,20 @@ CLOUDINARY_CLOUD_NAME=seu_cloud_name
 CLOUDINARY_API_KEY=sua_api_key
 CLOUDINARY_API_SECRET=sua_api_secret
 
-# E-mail (SMTP)
-EMAIL_HOST=smtp.exemplo.com
+# E-mail — Zoho Mail (SMTP)
+EMAIL_PROVIDER=zoho
+EMAIL_HOST=smtp.zoho.com
 EMAIL_PORT=587
-EMAIL_USER=seu_email@exemplo.com
-EMAIL_PASS=sua_senha_email
-# Se omitido, usa EMAIL_USER como remetente
-EMAIL_FROM=recargas@morasio.shop
+EMAIL_USER=mdrecargas@morasio.shop
+# Use uma senha de aplicativo Zoho; nunca a senha normal da conta.
+EMAIL_PASS=sua_senha_de_aplicativo_zoho
+# Deve coincidir com a caixa autenticada ou com um alias validado no Zoho.
+EMAIL_FROM=mdrecargas@morasio.shop
 EMAIL_REPLY_TO=recargas@morasio.shop
 # 587: false + TLS; 465: true + TLS implícito
 EMAIL_SECURE=false
 EMAIL_REQUIRE_TLS=true
-ADMIN_EMAIL=recargas@morasio.shop
+ADMIN_EMAIL=mdrecargas@morasio.shop
 
 # WhatsApp (API Oficial da Meta)
 WHATSAPP_PHONE_NUMBER_ID=seu_phone_number_id

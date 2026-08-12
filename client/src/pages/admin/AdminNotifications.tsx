@@ -52,6 +52,8 @@ export default function AdminNotifications() {
   const [isSearching, setIsSearching] = useState(false);
   const [isSendingSms, setIsSendingSms] = useState(false);
   const [isSendingEmail, setIsSendingEmail] = useState(false);
+  const [smtpTestEmail, setSmtpTestEmail] = useState("");
+  const [isTestingEmail, setIsTestingEmail] = useState(false);
 
   // Tab 2: Campanha em Massa
   const [bulkContacts, setBulkContacts] = useState<Contact[]>([]);
@@ -71,6 +73,7 @@ export default function AdminNotifications() {
   // Queries e Mutations
   const sendSmsMutation = trpc.admin.notifications.sendSms.useMutation();
   const sendEmailMutation = trpc.admin.notifications.sendEmail.useMutation();
+  const testEmailMutation = trpc.admin.notifications.testEmail.useMutation();
   const sendBulkSmsMutation = trpc.admin.notifications.sendBulkSms.useMutation();
   const getSmsConfigQuery = trpc.admin.notifications.getSmsConfig.useQuery();
   const saveSmsConfigMutation = trpc.admin.notifications.saveSmsConfig.useMutation();
@@ -191,6 +194,24 @@ export default function AdminNotifications() {
       toast.error(error.message || "Erro ao enviar email");
     } finally {
       setIsSendingEmail(false);
+    }
+  };
+
+  const handleTestEmail = async () => {
+    if (!smtpTestEmail.trim()) {
+      toast.error("Informe o e-mail que deve receber a mensagem de teste.");
+      return;
+    }
+
+    setIsTestingEmail(true);
+    try {
+      const result = await testEmailMutation.mutateAsync({ to: smtpTestEmail.trim() });
+      toast.success(`E-mail de teste aceito pelo SMTP. ID: ${result.messageId || "confirmado"}`);
+      await emailStatusQuery.refetch();
+    } catch (error: any) {
+      toast.error(error.message || "O SMTP não aceitou o e-mail de teste.");
+    } finally {
+      setIsTestingEmail(false);
     }
   };
 
@@ -647,14 +668,27 @@ export default function AdminNotifications() {
                       <XCircle className="w-5 h-5 text-red-600" />
                       E-mail SMTP indisponível
                     </div>
-                    <p className="mt-2 text-sm">{emailStatusQuery.data?.issue || "O servidor SMTP não aceitou a ligação."}</p>
+                    <p className="mt-2 text-sm">{emailStatusQuery.data?.diagnosis || emailStatusQuery.data?.issue || "O servidor SMTP não aceitou a ligação."}</p>
+                    {emailStatusQuery.data?.smtpCode && <p className="mt-1 text-xs font-mono">Código: {emailStatusQuery.data.smtpCode}</p>}
                     <p className="mt-2 text-sm">No Zoho Mail, confirme EMAIL_PROVIDER, EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAIL_PASS, EMAIL_FROM, EMAIL_SECURE e EMAIL_REQUIRE_TLS no ambiente de produção.</p>
                   </div>
                 )}
-                <Button variant="outline" onClick={() => emailStatusQuery.refetch()} disabled={emailStatusQuery.isFetching}>
-                  {emailStatusQuery.isFetching && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
-                  Testar ligação SMTP
-                </Button>
+                <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
+                  <Input
+                    type="email"
+                    value={smtpTestEmail}
+                    onChange={(event) => setSmtpTestEmail(event.target.value)}
+                    placeholder="E-mail para receber o teste SMTP"
+                  />
+                  <Button variant="outline" onClick={() => emailStatusQuery.refetch()} disabled={emailStatusQuery.isFetching}>
+                    {emailStatusQuery.isFetching && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
+                    Testar ligação
+                  </Button>
+                  <Button onClick={handleTestEmail} disabled={isTestingEmail}>
+                    {isTestingEmail && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
+                    Enviar teste real
+                  </Button>
+                </div>
               </CardContent>
             </Card>
 

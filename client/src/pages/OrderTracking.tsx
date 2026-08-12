@@ -133,7 +133,7 @@ export default function OrderTracking() {
     if (!order) return;
     setIsGenerating(true);
     try {
-      const company = companyData?.company || { name: "MD Recargas", nif: "5002678500", email: "morasiodigital@gmail.com", phone: "+244 973 929 712", address: "Luanda, Angola", logo: "" };
+      const company = companyData?.company || { name: "MD Recargas", nif: "5002678500", email: "recargas@morasio.shop", phone: "+244 973 929 712", address: "Luanda, Angola", logo: "" };
       const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
       const primaryColor: [number, number, number] = [37, 99, 235];
 
@@ -268,22 +268,19 @@ export default function OrderTracking() {
   const StatusIcon = order ? statusIcons[order.status] : Clock;
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="md-legacy-page md-track-page min-h-screen flex flex-col">
       <Header />
       
-      <main className="flex-1 py-8 sm:py-12">
+      <main className="flex-1">
+        <section className="md-page-hero">
+          <div className="container pb-10 pt-24 md:pb-14 md:pt-32">
+            <p className="mb-4 text-[11px] font-black uppercase tracking-[.2em] text-[#f5b721]">Compra sob controlo</p>
+            <h1 className="md-page-title">Acompanhe<br /><span className="text-[#f5b721]">o pedido.</span></h1>
+            <p className="mt-6 max-w-2xl text-base leading-7 text-white/78 md:text-lg">Consulte cada etapa da sua recarga com o número de pedido utilizado na compra.</p>
+          </div>
+        </section>
+        <div className="md-page-wrap">
         <div className="container max-w-3xl">
-          <motion.div
-            className="text-center mb-6 sm:mb-8"
-            initial={{ opacity: 0, y: -16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-          >
-            <h1 className="text-2xl sm:text-4xl font-bold mb-2">Acompanhar Pedido</h1>
-            <p className="text-sm sm:text-base text-muted-foreground">
-              Digite o número do seu pedido para acompanhar o status
-            </p>
-          </motion.div>
 
           {/* Search Form */}
           <motion.div
@@ -291,7 +288,7 @@ export default function OrderTracking() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.15, duration: 0.4 }}
           >
-          <Card className="mb-6 sm:mb-8">
+          <Card className="md-track-panel mb-6 sm:mb-8">
             <CardContent className="pt-6">
               <form onSubmit={handleSearch} className="space-y-4">
                 <div>
@@ -357,7 +354,7 @@ export default function OrderTracking() {
                         </div>
                       </div>
 
-                      <p className="text-sm text-muted-foreground bg-muted p-3 rounded">
+                      <p className="md-status-note text-sm p-3 rounded">
                         {statusDescriptions[order.status]}
                       </p>
 
@@ -506,6 +503,7 @@ export default function OrderTracking() {
               )}
             </>
           )}
+        </div>
         </div>
       </main>
 

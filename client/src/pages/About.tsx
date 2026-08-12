@@ -41,34 +41,31 @@ export default function About() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="md-legacy-page min-h-screen flex flex-col">
       <Header />
       
       <main className="flex-1">
-        {/* Hero Section */}
-        <section className="bg-primary text-primary-foreground py-20">
-          <div className="container text-center">
-            <h1 className="text-4xl md:text-5xl font-bold mb-6">
-              Sobre a MD Recargas
-            </h1>
-            <p className="text-lg md:text-xl max-w-3xl mx-auto opacity-90">
-              A melhor plataforma de recarga de jogos em Angola. Rápido, seguro e confiável.
-            </p>
+        <section className="md-page-hero">
+          <div className="container pb-10 pt-24 md:pb-14 md:pt-32">
+            <p className="mb-4 text-[11px] font-black uppercase tracking-[.2em] text-[#f5b721]">A plataforma MD Recargas</p>
+            <h1 className="md-page-title max-w-4xl">Sobre a<br /><span className="text-[#f5b721]">MD Recargas.</span></h1>
+            <p className="mt-6 max-w-2xl text-base leading-7 text-white/78 md:text-lg">A melhor plataforma de recarga de jogos em Angola. Rápido, seguro e confiável.</p>
           </div>
         </section>
 
         {/* Mission Section */}
         <section className="py-16">
           <div className="container max-w-4xl">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold mb-4">Nossa Missão</h2>
+            <div className="mb-12 max-w-3xl">
+              <p className="md-section-kicker">O compromisso MD</p>
+              <h2 className="md-section-title mb-4">Nossa Missão</h2>
               <p className="text-lg text-muted-foreground">
                 Proporcionar a melhor experiência de recarga de jogos para gamers angolanos, 
                 com rapidez, segurança e atendimento excepcional.
               </p>
             </div>
 
-            <Card>
+            <Card className="md-prose-card">
               <CardContent className="p-8">
                 <p className="text-muted-foreground leading-relaxed mb-4">
                   A <strong>MD Recargas</strong> nasceu da paixão por jogos e da necessidade 
@@ -95,8 +92,9 @@ export default function About() {
         {/* Features Section */}
         <section className="py-16 bg-muted/30">
           <div className="container">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold mb-4">Por Que Escolher a MD Recargas?</h2>
+            <div className="mb-12 max-w-3xl">
+              <p className="md-section-kicker">Vantagens de comprar com a MD</p>
+              <h2 className="md-section-title mb-4">Por que escolher a MD Recargas?</h2>
               <p className="text-lg text-muted-foreground">
                 Oferecemos o melhor serviço de recarga de jogos em Angola
               </p>
@@ -104,7 +102,7 @@ export default function About() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               {features.map((feature, index) => (
-                <Card key={index} className="text-center hover:shadow-lg transition-shadow">
+                <Card key={index} className="md-feature-card text-center">
                   <CardContent className="p-6">
                     <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
                       <feature.icon className="h-8 w-8 text-primary" />
@@ -121,7 +119,7 @@ export default function About() {
         {/* Stats Section */}
         <section className="py-16">
           <div className="container">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+            <div className="stagger-children grid grid-cols-1 gap-5 text-center md:grid-cols-3 md:gap-8">
               <div>
                 <p className="text-4xl font-bold text-primary mb-2">3624+</p>
                 <p className="text-muted-foreground">Clientes Satisfeitos</p>

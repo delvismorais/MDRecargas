@@ -18,7 +18,7 @@ vi.mock('nodemailer', () => ({
 }));
 
 // Importar depois dos mocks
-import { sendEmail, sendAdminEmail } from './email';
+import { checkEmailService, sendEmail, sendEmailDetailed, sendAdminEmail } from './email';
 
 describe('Email Service', () => {
   let mockTransporter: any;
@@ -92,6 +92,26 @@ describe('Email Service', () => {
       expect(result).toBe(false);
     });
 
+    it('should report rejected recipients instead of treating delivery as successful', async () => {
+      mockTransporter.sendMail.mockResolvedValue({
+        messageId: '<rejected@example.com>',
+        accepted: [],
+        rejected: ['blocked@example.com'],
+      });
+
+      const result = await sendEmailDetailed({
+        to: 'blocked@example.com',
+        subject: 'Test Subject',
+        html: '<p>Test content</p>',
+      });
+
+      expect(result).toMatchObject({
+        success: false,
+        code: 'RECIPIENT_REJECTED',
+        rejected: ['blocked@example.com'],
+      });
+    });
+
     it('should generate plain text from HTML if text is not provided', async () => {
       mockTransporter.sendMail.mockResolvedValue({
         messageId: '<test@example.com>',
@@ -108,6 +128,22 @@ describe('Email Service', () => {
           text: 'Test content',
         })
       );
+    });
+  });
+
+  describe('checkEmailService', () => {
+    it('should provide an actionable message when authentication is rejected', async () => {
+      mockTransporter.verify.mockRejectedValue({
+        code: 'EAUTH',
+        responseCode: 535,
+        response: 'Authentication failed',
+      });
+
+      const result = await checkEmailService();
+
+      expect(result.success).toBe(false);
+      expect(result.code).toBe('EAUTH');
+      expect(result.error).toContain('EMAIL_USER');
     });
   });
 

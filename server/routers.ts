@@ -571,21 +571,38 @@ export const appRouter = router({
       sendEmail: protectedProcedure
         .input(z.object({
           to: z.string().email(),
-          subject: z.string(),
-          htmlBody: z.string(),
+          subject: z.string().min(1),
+          htmlBody: z.string().min(1),
         }))
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-          const { sendEmail } = await import("./_core/email");
-          return sendEmail({ to: input.to, subject: input.subject, html: input.htmlBody });
+          const { sendEmailDetailed } = await import("./_core/email");
+          const result = await sendEmailDetailed({ to: input.to, subject: input.subject, html: input.htmlBody });
+          if (!result.success) throw new Error(result.error || "Falha ao enviar e-mail pelo SMTP.");
+          return result;
+        }),
+
+      testEmail: protectedProcedure
+        .input(z.object({ to: z.string().email() }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { sendEmailDetailed } = await import("./_core/email");
+          const result = await sendEmailDetailed({
+            to: input.to,
+            subject: "[TESTE MD RECARGAS] Confirmação SMTP",
+            text: "Teste de entrega SMTP iniciado pelo painel administrativo da MD Recargas.",
+            html: "<p>Teste de entrega SMTP iniciado pelo painel administrativo da <strong>MD Recargas</strong>.</p>",
+          });
+          if (!result.success) throw new Error(result.error || "Falha ao enviar e-mail de teste.");
+          return result;
         }),
 
       getEmailStatus: protectedProcedure.query(async ({ ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-        const { getEmailConfigStatus, verifyEmailService } = await import("./_core/email");
+        const { getEmailConfigStatus, checkEmailService } = await import("./_core/email");
         const config = getEmailConfigStatus();
-        const smtpReachable = config.configured ? await verifyEmailService() : false;
-        return { ...config, smtpReachable };
+        const verification = config.configured ? await checkEmailService() : { success: false, error: config.issue, code: "CONFIGURATION" };
+        return { ...config, smtpReachable: verification.success, diagnosis: verification.error, smtpCode: verification.code };
       }),
 
       getOrderData: protectedProcedure
@@ -1452,11 +1469,13 @@ export const appRouter = router({
         const { ENV } = await import("./_core/env");
         const { getAssistantFallbackReply } = await import("./_core/assistantFallback");
 
-        // O assistente continua útil mesmo sem chave Gemini configurada no Render.
-        // As respostas de fallback consultam o catálogo e o blog no momento da pergunta.
-        if (!ENV.geminiApiKey) {
-          const fallback = await getAssistantFallbackReply(input.message);
-          return { reply: fallback.reply, needsWhatsApp: false, source: fallback.source, aiAvailable: false };
+        // Perguntas práticas devem sempre consultar a fonte determinística primeiro.
+        // Assim, produto, preço, variante, pagamento, pedido e política não dependem
+        // de uma resposta generativa e permanecem coerentes com o estado atual do site.
+        const fallback = await getAssistantFallbackReply(input.message);
+        const directSources = new Set(["catalog", "payments", "tracking", "delivery", "support", "account", "points", "affiliate", "policy", "blog", "banners"]);
+        if (!ENV.geminiApiKey || directSources.has(fallback.source)) {
+          return { reply: fallback.reply, needsWhatsApp: false, source: fallback.source, aiAvailable: Boolean(ENV.geminiApiKey) };
         }
 
         const { invokeLLM } = await import("./_core/llm");
@@ -1593,7 +1612,7 @@ export const appRouter = router({
             result += "- Blog: https://recargas.morasio.shop/blog\n";
             result += "- Baixar Fatura: https://recargas.morasio.shop/baixar-fatura\n";
             result += "- WhatsApp: +244 973 929 712\n";
-            result += "- Email: morasiodigital@gmail.com\n";
+            result += "- E-mail: recargas@morasio.shop\n";
             
             result += "\n🏢 SOBRE A EMPRESA:\n";
             result += "- Nome: MD Recargas (Morásio Digital)\n";
@@ -1773,7 +1792,6 @@ PODE AJUDAR COM:
         const content = response.choices?.[0]?.message?.content;
         const generationFailed = response.choices?.[0]?.finish_reason === "error";
         if (generationFailed || typeof content !== "string" || !content.trim()) {
-          const fallback = await getAssistantFallbackReply(input.message);
           return { reply: fallback.reply, needsWhatsApp: false, source: fallback.source, aiAvailable: false };
         }
 

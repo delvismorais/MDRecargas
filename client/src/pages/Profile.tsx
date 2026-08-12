@@ -151,7 +151,7 @@ export default function Profile() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen flex flex-col">
+      <div className="md-legacy-page md-profile-page min-h-screen flex flex-col">
         <Header />
         <main className="flex-1 container py-12">
           <Card className="max-w-2xl mx-auto">
@@ -167,14 +167,18 @@ export default function Profile() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="md-legacy-page md-profile-page min-h-screen flex flex-col">
       <Header />
-      <main className="flex-1 py-12">
+      <main className="flex-1 md-page-wrap">
         <div className="container max-w-6xl">
-          <h1 className="text-4xl font-bold mb-8">Meu Perfil</h1>
+          <header className="mb-8 animate-fade-in sm:mb-10">
+            <p className="md-section-kicker">Área do cliente</p>
+            <h1 className="md-section-title">Meu Perfil</h1>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">Gerencie os seus dados, IDs de jogo, pedidos, conteúdo e benefícios em um só lugar.</p>
+          </header>
 
           <Tabs defaultValue="perfil" className="w-full">
-            <TabsList className="grid w-full grid-cols-4 mb-8">
+            <TabsList className="grid w-full grid-cols-2 gap-1 mb-8 sm:grid-cols-4">
               <TabsTrigger value="perfil">Perfil</TabsTrigger>
               <TabsTrigger value="pedidos">Pedidos</TabsTrigger>
               <TabsTrigger value="criador">Criador</TabsTrigger>

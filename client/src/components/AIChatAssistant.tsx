@@ -6,7 +6,7 @@ import { trpc } from "@/lib/trpc";
 import { motion, AnimatePresence } from "framer-motion";
 
 type ChatMessage = { id: string; type: "user" | "assistant"; content: string; timestamp: number };
-type AssistantSource = "ai" | "catalog" | "blog" | "banners" | "payments" | "tracking" | "generic";
+type AssistantSource = "ai" | "catalog" | "blog" | "banners" | "payments" | "tracking" | "delivery" | "support" | "account" | "points" | "affiliate" | "policy" | "guide" | "generic";
 
 const QUICK_PROMPTS = ["Quais recargas têm disponíveis?", "Quais promoções estão ativas?", "Como faço o pagamento?", "Quero acompanhar um pedido"];
 const WELCOME: ChatMessage = { id: "welcome", type: "assistant", content: "Olá, eu sou o **MD**, assistente da MD Recargas. Posso consultar produtos, promoções, artigos e orientar você sobre pagamentos e pedidos. O que procura?", timestamp: Date.now() };
@@ -68,12 +68,12 @@ export default function AIChatAssistant() {
   };
 
   const resetConversation = () => { setMessages([{ ...WELCOME, id: `welcome-${Date.now()}`, timestamp: Date.now() }]); setSource("catalog"); };
-  const sourceLabel: Record<AssistantSource, string> = { ai: "IA com contexto do site", catalog: "Catálogo atualizado", blog: "Blog atualizado", banners: "Campanhas ativas", payments: "Guia de pagamentos", tracking: "Acompanhamento seguro", generic: "Suporte MD" };
+  const sourceLabel: Record<AssistantSource, string> = { ai: "IA com contexto do site", catalog: "Catálogo atualizado", blog: "Blog atualizado", banners: "Campanhas ativas", payments: "Guia de pagamentos", tracking: "Acompanhamento seguro", delivery: "Guia de entrega", support: "Equipa de suporte", account: "Ajuda da conta", points: "Programa de pontos", affiliate: "Programa de afiliados", policy: "Políticas da loja", guide: "Guia MD", generic: "Suporte MD" };
 
   return <>
-    <motion.button onClick={() => setIsOpen((open) => !open)} className="fixed bottom-4 right-4 z-40 flex items-center gap-3 bg-[#171717] px-4 py-3 text-white shadow-[6px_6px_0_rgba(238,60,45,.92)] transition-colors hover:bg-[#ee3c2d] sm:bottom-6 sm:right-6" aria-label={isOpen ? "Fechar assistente" : "Abrir assistente"} whileHover={{ y: -2 }} whileTap={{ scale: .97 }}>
-      <span className="relative flex h-9 w-9 items-center justify-center bg-[#f5b721] text-black">{isOpen ? <X className="h-5 w-5" /> : <Bot className="h-5 w-5" />}{!isOpen && hasNewMessage && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-[#ee3c2d] ring-2 ring-[#171717]" />}</span>
-      <span className="text-left"><span className="block text-[9px] font-black uppercase tracking-[.15em] text-[#f5b721]">Online agora</span><span className="block text-[11px] font-black uppercase tracking-[.12em]">Assistente MD</span></span>
+    <motion.button onClick={() => setIsOpen((open) => !open)} className="fixed bottom-4 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#171717] p-1.5 text-white shadow-[5px_5px_0_rgba(238,60,45,.92)] transition-colors hover:bg-[#ee3c2d] sm:bottom-6 sm:right-6 sm:h-auto sm:w-auto sm:gap-3 sm:rounded-none sm:px-4 sm:py-3" aria-label={isOpen ? "Fechar assistente" : "Abrir assistente"} whileHover={{ y: -2 }} whileTap={{ scale: .97 }}>
+      <span className="relative flex h-11 w-11 items-center justify-center rounded-full bg-[#f5b721] text-black sm:h-9 sm:w-9 sm:rounded-none">{isOpen ? <X className="h-5 w-5" /> : <Bot className="h-6 w-6 sm:h-5 sm:w-5" />}{!isOpen && hasNewMessage && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-[#ee3c2d] ring-2 ring-[#171717]" />}</span>
+      <span className="hidden text-left sm:block"><span className="block text-[9px] font-black uppercase tracking-[.15em] text-[#f5b721]">Online agora</span><span className="block text-[11px] font-black uppercase tracking-[.12em]">Assistente MD</span></span>
     </motion.button>
 
     <AnimatePresence>{isOpen && <motion.section initial={{ opacity: 0, y: 26, scale: .96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 18, scale: .97 }} transition={{ type: "spring", stiffness: 340, damping: 28 }} className="fixed bottom-20 right-3 z-40 flex h-[min(660px,calc(100dvh-106px))] w-[calc(100vw-24px)] max-w-[420px] flex-col overflow-hidden border border-black/30 bg-[#f7f5ef] shadow-[14px_14px_0_rgba(23,23,23,.24)] sm:bottom-24 sm:right-6 sm:w-[410px]" aria-label="Assistente virtual MD">
