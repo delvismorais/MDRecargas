@@ -498,8 +498,9 @@ export const appRouter = router({
 		                  customerName: fullOrder.customerName,
 		                  orderNumber: fullOrder.orderNumber,
 		                  status: fullOrder.status as any,
-		                  totalAmount: fullOrder.totalAmount,
-		                  paymentMethod: fullOrder.paymentMethod,
+			                  totalAmount: fullOrder.totalAmount,
+			                  paymentMethod: fullOrder.paymentMethod,
+			                  paymentReference: fullOrder.paymentReference,
 			                  items: fullOrder.items.map((item: any) => ({
 			                    productName: item.productName,
 			                    productPrice: item.productPrice,
@@ -509,6 +510,7 @@ export const appRouter = router({
 			                    playerNickname: item.playerNickname,
 			                    productSubtype: item.productSubtype,
 			                    categoryType: item.categoryType,
+			                    productImage: item.productImage,
 			                  })),
 		                };
 
@@ -582,6 +584,7 @@ export const appRouter = router({
               status: "paid",
               totalAmount: refreshed.totalAmount,
               paymentMethod: refreshed.paymentMethod,
+              paymentReference: refreshed.paymentReference,
               items: refreshed.items.map((item: any) => ({
                 productName: item.productName,
                 gameName: item.gameName,
@@ -589,6 +592,7 @@ export const appRouter = router({
                 productPrice: item.productPrice,
                 playerId: item.playerId || undefined,
 	                playerNickname: item.playerNickname || undefined,
+                productImage: item.productImage,
 	              })),
 	            }),
 	            fromType: 'noreply',
@@ -1219,7 +1223,8 @@ export const appRouter = router({
 			                  status: input.status as any,
 			                  totalAmount: order.totalAmount,
 			                  paymentMethod: order.paymentMethod,
-				                  items: order.items.map((item: any) => ({
+			                  paymentReference: order.paymentReference,
+			                  items: order.items.map((item: any) => ({
 				                    productName: item.productName,
 				                    productPrice: item.productPrice,
 				                    quantity: item.quantity,
@@ -1228,6 +1233,7 @@ export const appRouter = router({
 				                    playerNickname: item.playerNickname,
 				                    productSubtype: item.productSubtype,
 				                    categoryType: item.categoryType,
+			                    productImage: item.productImage,
 				                  })),
 			                };
 			                tasks.push(sendEmail({
