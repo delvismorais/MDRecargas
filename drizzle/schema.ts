@@ -120,8 +120,12 @@ export const orders = mysqlTable("orders", {
   notes: text("notes"),
   adminNotes: text("adminNotes"),
   
-  // Campo para código de afiliado usado no pedido
+  // Atribuição de afiliado e benefícios aplicados no checkout.
   affiliateCode: varchar("affiliateCode", { length: 50 }),
+  pointsUsed: int("pointsUsed").default(0).notNull(),
+  affiliateBalanceUsed: int("affiliateBalanceUsed").default(0).notNull(),
+  pointsAwarded: int("pointsAwarded", { unsigned: true }).default(0).notNull(),
+  benefitsReverted: int("benefitsReverted", { unsigned: true }).default(0).notNull(),
   deliveryAddress: text("deliveryAddress"),
 
   shippingCost: int("shippingCost").default(0).notNull(),
@@ -148,7 +152,10 @@ export const affiliateCommissions = mysqlTable("affiliateCommissions", {
   status: mysqlEnum("status", ["pending", "valid", "cancelled"]).default("pending").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
+}, (table) => ({
+  orderUniqueIdx: uniqueIndex("affiliateCommissions_order_unique").on(table.orderId),
+  affiliateStatusIdx: index("affiliateCommissions_affiliate_status_idx").on(table.affiliateId, table.status),
+}));
 
 /**
  * Affiliate Withdrawals table

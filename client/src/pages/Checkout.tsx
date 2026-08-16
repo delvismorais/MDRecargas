@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useCart } from "@/contexts/CartContext";
 import { formatPrice, PAYMENT_METHODS, getWhatsAppLink } from "@/const";
+import { getStoredAffiliateCode, normalizeAffiliateCode } from "@/lib/affiliate";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
@@ -56,6 +57,17 @@ export default function Checkout() {
     deliveryAddress: "",
     deliveryDate: "",
   });
+
+  const orderSubtotal = totalAmount + totalShippingCost;
+  const maxRedeemablePoints = Math.min(user?.points || 0, Math.floor(orderSubtotal / 10000));
+  const pointsDiscount = formData.usePoints * 10000;
+  const affiliateBalanceDiscount = formData.useAffiliateBalance;
+  const totalDiscount = pointsDiscount + affiliateBalanceDiscount;
+  const payableTotal = Math.max(0, orderSubtotal - totalDiscount);
+  const affiliateValidationQuery = trpc.affiliate.validateCode.useQuery(
+    { code: formData.affiliateCode },
+    { enabled: formData.affiliateCode.trim().length >= 3, retry: false, staleTime: 30000 },
+  );
 
   const [gameDataByCartItem, setGameDataByCartItem] = useState<Record<string, { playerId: string; playerNickname: string }>>(() => {
     // Inicializa o estado a partir do sessionStorage para evitar perda de dados em reloads.
@@ -138,7 +150,7 @@ export default function Checkout() {
       }));
     }
     try {
-      const savedRef = localStorage.getItem("affiliate_code");
+      const savedRef = getStoredAffiliateCode();
       if (savedRef) {
         setFormData(prev => ({ ...prev, affiliateCode: savedRef }));
       }
@@ -308,7 +320,7 @@ export default function Checkout() {
         customerName: formData.customerName,
         customerEmail: formData.customerEmail || undefined,
         customerPhone: formData.customerPhone,
-        totalAmount: totalAmount + totalShippingCost,
+        totalAmount: payableTotal,
         paymentMethod: formData.paymentMethod,
         notes: formData.notes || undefined,
         items: orderItems,
@@ -348,7 +360,7 @@ export default function Checkout() {
               customerPhone: formData.customerPhone,
               paymentMethod: formData.paymentMethod,
               paymentMethodLabel: paymentDetails?.name || formData.paymentMethod,
-              totalAmount: totalAmount + totalShippingCost - (formData.usePoints * 100),
+              totalAmount: payableTotal,
               items: orderItems,
               timestamp: new Date().toISOString()
             }),
@@ -375,7 +387,7 @@ export default function Checkout() {
           `  Valor: ${formatPrice(item.productPrice * item.quantity)}\n`;
       });
 
-      const totalWithDiscount = totalAmount + totalShippingCost - (formData.usePoints * 100) - formData.useAffiliateBalance;
+      const totalWithDiscount = payableTotal;
       message += `\n*Método de Pagamento:* ${paymentInfo?.name || formData.paymentMethod}\n`;
       message += `*Referência de Pagamento:* ${result.paymentReference}\n`;
       message += `*Total:* ${formatPrice(totalWithDiscount)}\n`;
@@ -438,6 +450,68 @@ export default function Checkout() {
                       <Label htmlFor="customerEmail" className="text-sm">E-mail (Opcional)</Label>
                       <Input id="customerEmail" type="email" value={formData.customerEmail} onChange={(e) => setFormData({ ...formData, customerEmail: e.target.value })} placeholder="seu@email.com" className="mt-1" />
                     </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="rounded-none border-[#f5b721] bg-[#fff8e6] text-[#171717] shadow-none">
+                  <CardHeader className="pb-2 sm:pb-4">
+                    <CardTitle className="flex items-center gap-2 text-base sm:text-lg">Convite e benefícios</CardTitle>
+                    <p className="text-sm text-black/60">Use um código de convite se não recebeu um link. Quando entrou por um link, ele já aparece preenchido.</p>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div>
+                      <Label htmlFor="affiliateCode" className="text-sm">Código de convite</Label>
+                      <div className="mt-1 flex gap-2">
+                        <Input
+                          id="affiliateCode"
+                          value={formData.affiliateCode}
+                          onChange={(e) => setFormData({ ...formData, affiliateCode: normalizeAffiliateCode(e.target.value) })}
+                          placeholder="Ex.: MDJOAO123"
+                          maxLength={50}
+                          className="font-mono uppercase"
+                        />
+                      </div>
+                      {formData.affiliateCode && (
+                        <p className={`mt-2 text-xs ${affiliateValidationQuery.data?.valid ? "text-green-700" : affiliateValidationQuery.isLoading ? "text-black/50" : "text-red-700"}`}>
+                          {affiliateValidationQuery.isLoading ? "Validando código…" : affiliateValidationQuery.data?.valid ? `Convite válido${affiliateValidationQuery.data.affiliateName ? ` de ${affiliateValidationQuery.data.affiliateName}` : ""}.` : "Código não encontrado. Confirme antes de continuar."}
+                        </p>
+                      )}
+                    </div>
+
+                    {user && (
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div>
+                          <Label htmlFor="usePoints" className="text-sm">Usar pontos</Label>
+                          <Input
+                            id="usePoints"
+                            type="number"
+                            min={0}
+                            max={maxRedeemablePoints}
+                            value={formData.usePoints || ""}
+                            onChange={(e) => setFormData({ ...formData, usePoints: Math.min(Math.max(0, Number(e.target.value) || 0), maxRedeemablePoints) })}
+                            placeholder={`Disponíveis: ${user.points || 0}`}
+                            className="mt-1"
+                          />
+                          <p className="mt-1 text-xs text-black/55">1 ponto = 100 Kz de desconto. Disponíveis: {user.points || 0}.</p>
+                        </div>
+                        <div>
+                          <Label htmlFor="useAffiliateBalance" className="text-sm">Usar saldo afiliado (Kz)</Label>
+                          <Input
+                            id="useAffiliateBalance"
+                            type="number"
+                            min={0}
+                            max={(user.affiliateBalance || 0) / 100}
+                            value={formData.useAffiliateBalance ? formData.useAffiliateBalance / 100 : ""}
+                            onChange={(e) => setFormData({ ...formData, useAffiliateBalance: Math.min(Math.max(0, Math.round((Number(e.target.value) || 0) * 100)), user.affiliateBalance || 0) })}
+                            placeholder={`Disponível: ${formatPrice(user.affiliateBalance || 0)}`}
+                            className="mt-1"
+                          />
+                          <p className="mt-1 text-xs text-black/55">Saldo disponível: {formatPrice(user.affiliateBalance || 0)}.</p>
+                        </div>
+                      </div>
+                    )}
+
+                    {totalDiscount > 0 && <p className="border-t border-black/10 pt-3 text-sm font-semibold text-green-700">Desconto aplicado: {formatPrice(totalDiscount)}</p>}
                   </CardContent>
                 </Card>
 
@@ -747,10 +821,15 @@ export default function Checkout() {
                       </div>
                     )}
                     <div className="border-t border-white/15 pt-4">
-                      <div className="flex justify-between font-bold text-base sm:text-lg">
-                        <span>Total</span>
-                        <span className="font-display text-3xl tracking-[-.03em] text-[#f5b721]">{formatPrice(totalAmount + totalShippingCost)}</span>
-                      </div>
+                          <div className="flex justify-between text-sm text-white/60">
+                            <span>Subtotal</span>
+                            <span>{formatPrice(orderSubtotal)}</span>
+                          </div>
+                          {totalDiscount > 0 && <div className="mt-2 flex justify-between text-sm text-green-300"><span>Descontos</span><span>- {formatPrice(totalDiscount)}</span></div>}
+                          <div className="mt-2 flex justify-between font-bold text-base sm:text-lg">
+                            <span>Total</span>
+                            <span className="font-display text-3xl tracking-[-.03em] text-[#f5b721]">{formatPrice(payableTotal)}</span>
+                          </div>
                     </div>
                     <Button type="submit" size="lg" className="md-gold-button h-14 w-full rounded-none text-[10px] font-black uppercase tracking-[.14em]" disabled={isSubmitting}>
                       {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}

@@ -583,6 +583,12 @@ export default function Profile() {
                             {formatPrice(affiliateStatsQuery.data?.balance || 0)}
                           </p>
                         </div>
+                        <div className="bg-amber-50 p-4 rounded-lg border border-amber-200">
+                          <p className="text-sm text-muted-foreground">Pontos disponíveis</p>
+                          <p className="text-2xl font-bold text-amber-600">
+                            {(user as any)?.points || 0}
+                          </p>
+                        </div>
                         <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
                           <p className="text-sm text-muted-foreground">Total Ganho</p>
                           <p className="text-2xl font-bold text-blue-600">

@@ -290,6 +290,10 @@ export async function getOrderWithItems(orderId: number) {
     notes: rawOrder.notes,
     adminNotes: rawOrder.adminNotes,
     affiliateCode: rawOrder.affiliateCode,
+    pointsUsed: rawOrder.pointsUsed || 0,
+    affiliateBalanceUsed: rawOrder.affiliateBalanceUsed || 0,
+    pointsAwarded: rawOrder.pointsAwarded || 0,
+    benefitsReverted: rawOrder.benefitsReverted || 0,
     deliveryAddress: rawOrder.deliveryAddress,
     shippingCost: rawOrder.shippingCost,
     deliveryDate: rawOrder.deliveryDate,
@@ -352,6 +356,10 @@ export async function getOrderByNumberWithItems(orderNumber: string) {
     notes: rawOrder.notes,
     adminNotes: rawOrder.adminNotes,
     affiliateCode: rawOrder.affiliateCode,
+    pointsUsed: rawOrder.pointsUsed || 0,
+    affiliateBalanceUsed: rawOrder.affiliateBalanceUsed || 0,
+    pointsAwarded: rawOrder.pointsAwarded || 0,
+    benefitsReverted: rawOrder.benefitsReverted || 0,
     deliveryAddress: rawOrder.deliveryAddress,
     shippingCost: rawOrder.shippingCost,
     deliveryDate: rawOrder.deliveryDate,
@@ -393,9 +401,22 @@ export async function createUser(userData: any) {
   if (!db) throw new Error("Database not available");
   
   if (!userData.affiliateCode && userData.firstName) {
-    const firstName = userData.firstName.toUpperCase().replace(/\s/g, "");
-    const randomNum = Math.floor(Math.random() * (999 - 7 + 1)) + 7;
-    const affiliateCode = `MD${firstName}${randomNum}`;
+    const firstName = userData.firstName.toUpperCase().replace(/\s/g, "").slice(0, 36) || "AFILIADO";
+    let attempt = 0;
+    let affiliateCode = "";
+    let uniqueCodeFound = false;
+    do {
+      const suffix = Math.floor(100000 + Math.random() * 900000).toString();
+      affiliateCode = `MD${firstName}${suffix}`.slice(0, 50);
+      const existingCode = await db.select({ id: users.id }).from(users).where(eq(users.affiliateCode, affiliateCode)).limit(1);
+      if (existingCode.length === 0) {
+        uniqueCodeFound = true;
+        break;
+      }
+      attempt += 1;
+    } while (attempt < 10);
+
+    if (!uniqueCodeFound) throw new Error("Não foi possível gerar um código de afiliado único.");
     userData.affiliateCode = affiliateCode;
   }
   
@@ -418,7 +439,8 @@ export async function getAllUsers() {
 export async function getUserByAffiliateCode(code: string) {
   const db = await getDb();
   if (!db) return undefined;
-  const result = await db.select().from(users).where(eq(users.affiliateCode, code)).limit(1);
+  const normalizedCode = code.trim().replace(/\s+/g, "").toUpperCase();
+  const result = await db.select().from(users).where(eq(users.affiliateCode, normalizedCode)).limit(1);
   return result.length > 0 ? result[0] : undefined;
 }
 
@@ -443,8 +465,8 @@ export async function getAffiliateWithdrawals(affiliateId: number) {
   return db.select().from(affiliateWithdrawals).where(eq(affiliateWithdrawals.affiliateId, affiliateId)).orderBy(desc(affiliateWithdrawals.createdAt));
 }
 
-export async function createAffiliateWithdrawal(withdrawal: any) {
-  const db = await getDb();
+export async function createAffiliateWithdrawal(withdrawal: any, tx?: any) {
+  const db = tx || await getDb();
   if (!db) throw new Error("Database not available");
   const { affiliateWithdrawals } = await import("../drizzle/schema");
   return db.insert(affiliateWithdrawals).values(withdrawal);
@@ -518,6 +540,10 @@ export async function getUserOrders(userId: number) {
       notes: rawOrder.notes,
       adminNotes: rawOrder.adminNotes,
       affiliateCode: rawOrder.affiliateCode,
+      pointsUsed: rawOrder.pointsUsed || 0,
+      affiliateBalanceUsed: rawOrder.affiliateBalanceUsed || 0,
+      pointsAwarded: rawOrder.pointsAwarded || 0,
+      benefitsReverted: rawOrder.benefitsReverted || 0,
       deliveryAddress: rawOrder.deliveryAddress,
       shippingCost: rawOrder.shippingCost,
       deliveryDate: rawOrder.deliveryDate,
@@ -674,10 +700,6 @@ export async function findOrCreateSocialUser(socialData: {
 
   const openId = `${socialData.loginMethod}_${socialData.socialId}`;
   
-  const firstName = socialData.firstName.toUpperCase().replace(/\s/g, "");
-  const randomNum = Math.floor(Math.random() * (999 - 7 + 1)) + 7;
-  const affiliateCode = `MD${firstName}${randomNum}`;
-
   const newUser = await createUser({
     openId,
     email: socialData.email,
@@ -686,7 +708,6 @@ export async function findOrCreateSocialUser(socialData: {
     avatarUrl: socialData.avatarUrl,
     loginMethod: socialData.loginMethod,
     role: "user",
-    affiliateCode,
   });
 
   return getUserByOpenId(openId);

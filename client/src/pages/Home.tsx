@@ -18,7 +18,7 @@ const CURATION_TABS = ["Recomendadas", "Mais Vendidas", "Em Destaque", "Novidade
 const ENTER = { hidden: { opacity: 0, y: 26 }, show: { opacity: 1, y: 0 } };
 
 export default function Home() {
-  const { data: products, isLoading } = trpc.products.list.useQuery({ isFeatured: 1 });
+  const { data: products, isLoading } = trpc.products.list.useQuery({});
   const { data: categories } = trpc.categories.list.useQuery();
   const { data: banners = [] } = trpc.banners.list.useQuery();
   const { data: popups = [] } = trpc.popups.list.useQuery();
@@ -29,8 +29,8 @@ export default function Home() {
   }, [products]);
 
   const heroProduct = sortedProducts[0];
-  const campaignProducts = sortedProducts.slice(0, 3);
-  const visibleCategories = categories?.slice(0, 3) || [];
+  const campaignProducts = sortedProducts;
+  const visibleCategories = categories || [];
 
   useEffect(() => {
     setSEOTags({
@@ -101,7 +101,7 @@ export default function Home() {
           <div className="container">
             <div className="flex flex-col gap-5 border-b border-black/15 pb-8 md:flex-row md:items-end md:justify-between"><div><p className="md-section-kicker">Recargas para todos os estilos</p><h2 className="md-section-title mt-3">Os jogos<br />que movem você</h2></div><Link href="/produtos" className="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[.13em] text-[#171717] transition-colors hover:text-[#ee3c2d]">Ver catálogo completo <ArrowRight className="h-4 w-4" /></Link></div>
             <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 border-b border-black/10 pb-5">{CURATION_TABS.map((label, index) => <span key={label} className={["cursor-default text-[11px] font-black uppercase tracking-[.12em]", index === 0 ? "border-b-2 border-[#ee3c2d] pb-2 text-[#171717]" : "text-black/40"].join(" ")}>{label}</span>)}<Link href="/produtos" className="ml-auto inline-flex items-center gap-1 text-[11px] font-bold text-black/55 hover:text-black"><Search className="h-3.5 w-3.5" /> Procurar</Link></div>
-            {isLoading ? <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">{[1, 2, 3, 4, 5, 6, 7, 8].map((item) => <Skeleton key={item} className="aspect-[4/5] rounded-none bg-black/10" />)}</div> : sortedProducts.length > 0 ? <div className="mt-9 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">{sortedProducts.slice(0, 8).map((product, index) => { const category = categories?.find((item) => item.id === product.categoryId); return <motion.div key={product.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-40px" }} transition={{ duration: .45, delay: (index % 4) * .06 }}><ProductCard id={product.id} name={product.name} slug={product.slug} price={product.price} originalPrice={product.originalPrice} imageUrl={product.imageUrl} bonus={product.bonus} shortDescription={product.shortDescription} categoryName={category?.name} isFeatured={product.isFeatured} salesCount={product.salesCount} /></motion.div>; })}</div> : <p className="py-16 text-center text-sm text-black/55">Nenhuma recarga em destaque no momento.</p>}
+            {isLoading ? <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">{[1, 2, 3, 4, 5, 6, 7, 8].map((item) => <Skeleton key={item} className="aspect-[4/5] rounded-none bg-black/10" />)}</div> : sortedProducts.length > 0 ? <div className="mt-9 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">{sortedProducts.map((product, index) => { const category = categories?.find((item) => item.id === product.categoryId); return <motion.div key={product.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-40px" }} transition={{ duration: .45, delay: (index % 4) * .06 }}><ProductCard id={product.id} name={product.name} slug={product.slug} price={product.price} originalPrice={product.originalPrice} imageUrl={product.imageUrl} bonus={product.bonus} shortDescription={product.shortDescription} categoryName={category?.name} isFeatured={product.isFeatured} salesCount={product.salesCount} /></motion.div>; })}</div> : <p className="py-16 text-center text-sm text-black/55">Nenhuma recarga em destaque no momento.</p>}
             <div className="mt-12 text-center"><Link href="/produtos"><Button className="h-14 rounded-none border border-[#171717] bg-transparent px-8 text-[10px] font-black uppercase tracking-[.14em] text-[#171717] hover:bg-[#171717] hover:text-white">Explorar todas as recargas <ArrowRight className="ml-2 h-4 w-4" /></Button></Link></div>
           </div>
         </section>

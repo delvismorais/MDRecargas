@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { formatPrice } from "@/const";
+import { createAffiliateLink } from "@/lib/affiliate";
 import { toast } from "sonner";
 import { Loader2, Copy, TrendingUp, Wallet, Users, ArrowUpRight } from "lucide-react";
 import { useLocation } from "wouter";
@@ -52,7 +53,7 @@ export default function AffiliateDashboard() {
   }
 
   const stats = statsQuery.data;
-  const affiliateLink = `${window.location.origin}?ref=${stats?.affiliateCode}`;
+  const affiliateLink = stats?.affiliateCode ? createAffiliateLink(stats.affiliateCode) : "";
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -125,7 +126,7 @@ export default function AffiliateDashboard() {
           </Card>
 
           {/* Stats Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
             <Card>
               <CardHeader className="pb-2">
                 <CardDescription>Total Ganho</CardDescription>
@@ -149,11 +150,20 @@ export default function AffiliateDashboard() {
             </Card>
             <Card>
               <CardHeader className="pb-2">
-                <CardDescription>Total de Indicações</CardDescription>
-                <CardTitle className="text-2xl">{stats?.commissions.length || 0}</CardTitle>
+                <CardDescription>Vendas atribuídas</CardDescription>
+                <CardTitle className="text-2xl">{stats?.totalSales || 0}</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-xs text-muted-foreground">Número total de vendas através do seu link</p>
+                <p className="text-xs text-muted-foreground">Pedidos que chegaram pelo seu código</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription>Valor vendido</CardDescription>
+                <CardTitle className="text-2xl">{formatPrice(stats?.totalSalesAmount || 0)}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-xs text-muted-foreground">Volume total dos pedidos atribuídos</p>
               </CardContent>
             </Card>
           </div>
@@ -255,6 +265,36 @@ export default function AffiliateDashboard() {
                           </TableRow>
                         ))
                       )}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+
+              <Card className="mt-8">
+                <CardHeader>
+                  <CardTitle>Vendas atribuídas</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Data</TableHead>
+                        <TableHead>Pedido</TableHead>
+                        <TableHead>Valor</TableHead>
+                        <TableHead>Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {!stats?.sales?.length ? (
+                        <TableRow><TableCell colSpan={4} className="py-8 text-center text-muted-foreground">Nenhuma venda atribuída ainda.</TableCell></TableRow>
+                      ) : stats.sales.map((sale) => (
+                        <TableRow key={sale.id}>
+                          <TableCell>{new Date(sale.createdAt).toLocaleDateString()}</TableCell>
+                          <TableCell>#{sale.orderNumber}</TableCell>
+                          <TableCell>{formatPrice(sale.totalAmount)}</TableCell>
+                          <TableCell>{sale.status}</TableCell>
+                        </TableRow>
+                      ))}
                     </TableBody>
                   </Table>
                 </CardContent>

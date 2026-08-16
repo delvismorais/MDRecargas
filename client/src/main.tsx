@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
 import { getLoginUrl } from "./const";
+import { captureAffiliateCodeFromUrl } from "./lib/affiliate";
 import "./index.css";
 
 const queryClient = new QueryClient();
@@ -52,13 +53,10 @@ const trpcClient = trpc.createClient({
   ],
 });
 
-// Affiliate tracking logic
+// Affiliate tracking logic: accept ref/convite/affiliate and keep a validated,
+// expiring attribution for the checkout to reuse.
 if (typeof window !== "undefined") {
-  const urlParams = new URLSearchParams(window.location.search);
-  const ref = urlParams.get("ref");
-  if (ref) {
-    localStorage.setItem("affiliate_code", ref);
-  }
+  captureAffiliateCodeFromUrl();
 }
 
 createRoot(document.getElementById("root")!).render(

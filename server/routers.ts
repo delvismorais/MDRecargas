@@ -4,6 +4,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { z } from "zod";
+import { sql } from "drizzle-orm";
 import { sendEmail } from "./_core/email";
 import { generateEmailSubject, generateEmailHTML } from "./_core/emailTemplates";
 
@@ -95,8 +96,6 @@ export const appRouter = router({
         if (input.password !== input.confirmPassword) throw new Error("Senhas nao correspondem");
         
         const hashedPassword = await bcrypt.hash(input.password, 10);
-        const randomNum = Math.floor(Math.random() * (999 - 7 + 1)) + 7;
-        const affiliateCode = `MD${input.firstName.toUpperCase().replace(/\s/g, "")}${randomNum}`;
         
         const result = await createUser({
           openId: `local_${input.email}`,
@@ -107,7 +106,6 @@ export const appRouter = router({
           phone: input.phone,
           loginMethod: "local",
           role: "user",
-          affiliateCode,
         });
         
         return { success: true };
@@ -237,10 +235,20 @@ export const appRouter = router({
 
     affiliate: router({
       stats: protectedProcedure.query(async ({ ctx }) => {
-        const { getAffiliateCommissions, getAffiliateWithdrawals, getUserById } = await import("./db");
+        const { getAffiliateCommissions, getAffiliateWithdrawals, getUserById, getDb } = await import("./db");
+        const { orders } = await import("../drizzle/schema");
+        const { eq, desc } = await import("drizzle-orm");
         const commissions = await getAffiliateCommissions(ctx.user.id);
         const withdrawals = await getAffiliateWithdrawals(ctx.user.id);
         const user = await getUserById(ctx.user.id);
+        const db = await getDb();
+        const sales = user?.affiliateCode && db
+          ? await db.select({ id: orders.id, orderNumber: orders.orderNumber, totalAmount: orders.totalAmount, status: orders.status, createdAt: orders.createdAt })
+            .from(orders)
+            .where(eq(orders.affiliateCode, user.affiliateCode))
+            .orderBy(desc(orders.createdAt))
+            .limit(100)
+          : [];
 
         const totalEarned = commissions
           .filter(c => c.status === "valid")
@@ -255,6 +263,9 @@ export const appRouter = router({
           totalEarned,
           pendingCommissions,
           affiliateCode: user?.affiliateCode,
+          sales,
+          totalSales: sales.length,
+          totalSalesAmount: sales.reduce((sum, sale) => sum + sale.totalAmount, 0),
           commissions,
           withdrawals,
         };
@@ -262,25 +273,33 @@ export const appRouter = router({
 
       requestWithdrawal: protectedProcedure
         .input(z.object({
-          amount: z.number().min(100000), // Mínimo 1000 Kz (100000 centavos)
-          paymentMethod: z.string(),
-          paymentDetails: z.string(),
+          amount: z.number().int().min(100000), // Mínimo 1000 Kz (100000 centavos)
+          paymentMethod: z.string().trim().min(2).max(100),
+          paymentDetails: z.string().trim().min(3).max(500),
         }))
         .mutation(async ({ input, ctx }) => {
-          const { getUserById, updateAffiliateBalance, createAffiliateWithdrawal } = await import("./db");
-          const user = await getUserById(ctx.user.id);
-          
-          if (!user || user.affiliateBalance < input.amount) {
-            throw new Error("Saldo insuficiente");
-          }
+          const { getDb, updateAffiliateBalance, createAffiliateWithdrawal } = await import("./db");
+          const db = await getDb();
+          if (!db) throw new Error("Database not available");
 
-          await updateAffiliateBalance(ctx.user.id, -input.amount);
-          await createAffiliateWithdrawal({
-            affiliateId: ctx.user.id,
-            amount: input.amount,
-            paymentMethod: input.paymentMethod,
-            paymentDetails: input.paymentDetails,
-            status: "pending",
+          await db.transaction(async (tx) => {
+            const { users } = await import("../drizzle/schema");
+            const { and, eq, gte } = await import("drizzle-orm");
+            const updated = await tx.update(users)
+              .set({ affiliateBalance: sql`${users.affiliateBalance} - ${input.amount}` })
+              .where(and(eq(users.id, ctx.user.id), gte(users.affiliateBalance, input.amount)));
+
+            if (!updated || ("affectedRows" in updated && updated.affectedRows !== 1)) {
+              throw new Error("Saldo insuficiente");
+            }
+
+            await createAffiliateWithdrawal({
+              affiliateId: ctx.user.id,
+              amount: input.amount,
+              paymentMethod: input.paymentMethod,
+              paymentDetails: input.paymentDetails,
+              status: "pending",
+            }, tx);
           });
 
           return { success: true };
@@ -289,11 +308,27 @@ export const appRouter = router({
   }),
 
   // Public routes
+  affiliate: router({
+    validateCode: publicProcedure
+      .input(z.object({ code: z.string().trim().min(3).max(50) }))
+      .query(async ({ input }) => {
+        const { getUserByAffiliateCode } = await import("./db");
+        const code = input.code.replace(/\s+/g, "").toUpperCase();
+        const affiliate = await getUserByAffiliateCode(code);
+        return {
+          valid: Boolean(affiliate),
+          code,
+          affiliateName: affiliate ? (affiliate.firstName || affiliate.name || "Afiliado MD") : null,
+        };
+      }),
+  }),
+
   categories: router({
     list: publicProcedure.query(async () => {
       const { getAllCategories } = await import("./db");
-      const categories = await getAllCategories();
-      return categories.filter(c => (c as any).showOnHome !== 0);
+      // Toda categoria ativa faz parte do catálogo público; showOnHome permanece
+      // disponível para usos administrativos, mas não oculta categorias novas.
+      return getAllCategories();
     }),
   }),
 
@@ -351,7 +386,7 @@ export const appRouter = router({
         notes: z.string().optional(),
         usePoints: z.number().default(0),
         useAffiliateBalance: z.number().default(0),
-        affiliateCode: z.string().optional(),
+        affiliateCode: z.string().trim().max(50).optional(),
         deliveryAddress: z.string().optional(),
         deliveryDate: z.string().optional(),
         items: z.array(z.object({
@@ -397,7 +432,32 @@ export const appRouter = router({
         }
         if (referenceExists.length > 0) throw new Error("Não foi possível gerar uma referência de pagamento única.");
         // Use totalAmount provided by frontend (which includes shipping and discounts)
-        let finalTotal = input.totalAmount ?? input.items.reduce((acc, item) => acc + item.productPrice * item.quantity, 0);
+        const normalizedAffiliateCode = input.affiliateCode?.replace(/\s+/g, "").toUpperCase() || null;
+        const affiliate = normalizedAffiliateCode ? await (async () => {
+          const { getUserByAffiliateCode } = await import("./db");
+          return getUserByAffiliateCode(normalizedAffiliateCode);
+        })() : null;
+        if (normalizedAffiliateCode && (!affiliate || affiliate.id === ctx.user?.id)) {
+          throw new Error("Código de convite inválido.");
+        }
+
+        const currentUser = ctx.user?.id ? await getUserById(ctx.user.id) : null;
+        const baseTotal = input.totalAmount ?? input.items.reduce((acc, item) => acc + item.productPrice * item.quantity, 0);
+        const pointsDiscount = input.usePoints * 10000; // 1 ponto = 100 Kz.
+        const affiliateBalanceDiscount = input.useAffiliateBalance;
+        if (input.usePoints < 0 || input.useAffiliateBalance < 0) {
+          throw new Error("Os descontos informados são inválidos.");
+        }
+        if (input.usePoints > (currentUser?.points || 0)) {
+          throw new Error("Saldo de pontos insuficiente.");
+        }
+        if (input.useAffiliateBalance > (currentUser?.affiliateBalance || 0)) {
+          throw new Error("Saldo de afiliado insuficiente.");
+        }
+        if (pointsDiscount + affiliateBalanceDiscount > baseTotal) {
+          throw new Error("Os descontos não podem ultrapassar o total do pedido.");
+        }
+        const finalTotal = baseTotal - pointsDiscount - affiliateBalanceDiscount;
         
         try {
           await db.transaction(async (tx) => {
@@ -422,6 +482,11 @@ export const appRouter = router({
               paymentReference,
               notes: input.notes || null,
               status: "pending" as const,
+              affiliateCode: normalizedAffiliateCode,
+              pointsUsed: input.usePoints,
+              affiliateBalanceUsed: input.useAffiliateBalance,
+              pointsAwarded: 0,
+              benefitsReverted: 0,
               // LIMPEZA NA FONTE: Garantimos que campos legados sejam gravados como NULL
               // para evitar que qualquer dado residual apareça como item fantasma.
               ...({
@@ -438,6 +503,16 @@ export const appRouter = router({
             const order = await getOrderByNumber(orderNumber, tx);
             if (!order) throw new Error("Erro na transação.");
 
+            if (affiliate && finalTotal > 0) {
+              const { affiliateCommissions } = await import("../drizzle/schema");
+              await tx.insert(affiliateCommissions).values({
+                affiliateId: affiliate.id,
+                orderId: order.id,
+                amount: Math.floor(finalTotal * 0.10),
+                status: "pending",
+              });
+            }
+
             for (const item of input.items) {
               await createOrderItem({
                 orderId: order.id,
@@ -446,11 +521,8 @@ export const appRouter = router({
               }, tx);
             }
 
-            // Ganho de Novos Pontos: 1 ponto a cada 500 Kz
-            if (ctx.user?.id && finalTotal > 0) {
-              const pointsToEarn = Math.floor(finalTotal / 500);
-              if (pointsToEarn > 0) await updatePoints(ctx.user.id, pointsToEarn, tx);
-            }
+            // Os pontos ganhos são atribuídos apenas quando o pedido for concluído.
+            // A marca pointsAwarded evita duplicidade no fluxo administrativo.
           });
 
 // Aguardar as notificações para evitar que um ambiente autoscaling encerre o processo antes do SMTP concluir.
@@ -1184,8 +1256,8 @@ export const appRouter = router({
 	        }))
 	        .mutation(async ({ input, ctx }) => {
 	          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-	          const { updateOrderStatus, getOrderWithItems, getUserByAffiliateCode, updateAffiliateBalance, getDb } = await import("./db");
-	          const { affiliateCommissions } = await import("../drizzle/schema");
+	          const { updateOrderStatus, getOrderWithItems, getUserByAffiliateCode, updateAffiliateBalance, updatePoints, getDb } = await import("./db");
+	          const { affiliateCommissions, orders } = await import("../drizzle/schema");
 	          const { eq, and } = await import("drizzle-orm");
 	          const { sendEmail, sendAdminEmail } = await import("./_core/email");
 	          const { generateEmailSubject, generateEmailHTML } = await import("./_core/emailTemplates");
@@ -1251,29 +1323,70 @@ export const appRouter = router({
 			                  `<p>Valor: ${formatPrice(order.totalAmount)}</p>`
 			              }).catch(err => console.error("Erro Notificar Admin:", err)));
 
-			              // 4. Lógica de Comissão de Afiliado
-			              if (order.status === "completed" && order.affiliateCode) {
-			                const affiliate = await getUserByAffiliateCode(order.affiliateCode);
-			                if (affiliate && affiliate.id !== order.userId) {
-			                  const commissionAmount = Math.floor(order.totalAmount * 0.10);
-			                  tasks.push(db.transaction(async (tx) => {
-			                    const existing = await tx.select().from(affiliateCommissions)
-			                      .where(and(eq(affiliateCommissions.orderId, order.id), eq(affiliateCommissions.status, "valid")));
-			                    
-			                    if (existing.length === 0) {
-			                      await tx.insert(affiliateCommissions).values({
-			                        affiliateId: affiliate.id,
-			                        orderId: order.id,
-			                        amount: commissionAmount,
-			                        status: "valid",
-			                      });
-			                      await updateAffiliateBalance(affiliate.id, commissionAmount);
-			                    }
-			                  }).catch(err => console.error("Erro Comissão:", err)));
-			                }
-			              }
+              // 4. Benefícios e afiliados: toda alteração é idempotente e transacional.
+              tasks.push(db.transaction(async (tx) => {
+                if (order.status === "completed") {
+                  if (order.userId && !order.pointsAwarded) {
+                    const pointsToEarn = Math.floor(Math.max(order.totalAmount, 0) / 10000); // 1 ponto por 100 Kz.
+                    if (pointsToEarn > 0) await updatePoints(order.userId, pointsToEarn, tx);
+                    await tx.update(orders).set({ pointsAwarded: 1 }).where(eq(orders.id, order.id));
+                  }
 
-			              await Promise.all(tasks);
+                  if (order.affiliateCode) {
+                    const affiliate = await getUserByAffiliateCode(order.affiliateCode);
+                    if (affiliate && affiliate.id !== order.userId) {
+                      const commissionAmount = Math.floor(Math.max(order.totalAmount, 0) * 0.10);
+                      const existing = await tx.select().from(affiliateCommissions)
+                        .where(eq(affiliateCommissions.orderId, order.id));
+
+                      if (existing.length === 0 && commissionAmount > 0) {
+                        await tx.insert(affiliateCommissions).values({
+                          affiliateId: affiliate.id,
+                          orderId: order.id,
+                          amount: commissionAmount,
+                          status: "valid",
+                        });
+                        await updateAffiliateBalance(affiliate.id, commissionAmount, tx);
+                      } else if (existing.length > 0 && existing[0].status !== "valid" && commissionAmount > 0) {
+                        await tx.update(affiliateCommissions)
+                          .set({ status: "valid", amount: commissionAmount, updatedAt: new Date() })
+                          .where(eq(affiliateCommissions.id, existing[0].id));
+                        await updateAffiliateBalance(affiliate.id, commissionAmount, tx);
+                      }
+                    }
+                  }
+                }
+
+                if (["cancelled", "refunded"].includes(order.status) && !order.benefitsReverted) {
+                  if (order.userId && order.pointsUsed > 0) {
+                    await updatePoints(order.userId, order.pointsUsed, tx);
+                  }
+                  if (order.userId && order.pointsAwarded > 0) {
+                    await updatePoints(order.userId, -order.pointsAwarded, tx);
+                  }
+                  if (order.userId && order.affiliateBalanceUsed > 0) {
+                    await updateAffiliateBalance(order.userId, order.affiliateBalanceUsed, tx);
+                  }
+
+                  if (order.affiliateCode) {
+                    const affiliate = await getUserByAffiliateCode(order.affiliateCode);
+                    const existing = await tx.select().from(affiliateCommissions)
+                      .where(eq(affiliateCommissions.orderId, order.id));
+                    if (affiliate && existing[0] && existing[0].status !== "cancelled") {
+                      if (existing[0].status === "valid") {
+                        await updateAffiliateBalance(affiliate.id, -existing[0].amount, tx);
+                      }
+                      await tx.update(affiliateCommissions)
+                        .set({ status: "cancelled", updatedAt: new Date() })
+                        .where(eq(affiliateCommissions.id, existing[0].id));
+                    }
+                  }
+
+                  await tx.update(orders).set({ benefitsReverted: 1 }).where(eq(orders.id, order.id));
+                }
+              }).catch(err => console.error("Erro no processamento de benefícios/afiliado:", err)));
+
+              await Promise.all(tasks);
 			            } catch (asyncError) {
 			              console.error("Erro no processamento assíncrono de status:", asyncError);
 			            }
