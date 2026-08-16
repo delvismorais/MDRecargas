@@ -1,11 +1,10 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import ProductCard from "@/components/ProductCard";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { APP_TITLE } from "@/const";
 import { Link } from "wouter";
-import { ArrowRight, Bolt, ShieldCheck, Headphones, Search, Gamepad2, Zap, CreditCard } from "lucide-react";
+import { ArrowRight, ShieldCheck, Headphones, Gamepad2, Zap } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import AnnouncementPopup from "@/components/AnnouncementPopup";
 import BannerCarousel from "@/components/BannerCarousel";
@@ -14,7 +13,8 @@ import { useEffect, useMemo } from "react";
 import { setSEOTags, addStructuredData, createOrganizationSchema, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 import { motion } from "framer-motion";
 
-const CURATION_TABS = ["Recomendadas", "Mais Vendidas", "Em Destaque", "Novidades"];
+const MAX_HOME_FEATURED_PRODUCTS = 10;
+const MAX_HOME_CATEGORIES = 4;
 const ENTER = { hidden: { opacity: 0, y: 26 }, show: { opacity: 1, y: 0 } };
 
 export default function Home() {
@@ -25,12 +25,42 @@ export default function Home() {
 
   const sortedProducts = useMemo(() => {
     if (!products) return [];
-    return [...products].sort((a, b) => (b.salesCount || 0) - (a.salesCount || 0));
+    return [...products].sort((left, right) => {
+      const featuredDifference = (right.isFeatured || 0) - (left.isFeatured || 0);
+      if (featuredDifference !== 0) return featuredDifference;
+
+      const salesDifference = (right.salesCount || 0) - (left.salesCount || 0);
+      if (salesDifference !== 0) return salesDifference;
+
+      return right.id - left.id;
+    });
   }, [products]);
 
-  const heroProduct = sortedProducts[0];
-  const campaignProducts = sortedProducts;
-  const visibleCategories = categories || [];
+  const homeProducts = sortedProducts.slice(0, MAX_HOME_FEATURED_PRODUCTS);
+  const heroProduct = homeProducts[0];
+  const categoryCounts = useMemo(() => {
+    const counts = new Map<number, number>();
+    (products || []).forEach((product) => {
+      counts.set(product.categoryId, (counts.get(product.categoryId) || 0) + 1);
+    });
+    return counts;
+  }, [products]);
+  const homeCategories = useMemo(() => {
+    if (!categories?.length) return [];
+    return [...categories]
+      .sort((left, right) => {
+        const homePriority = (right.showOnHome || 0) - (left.showOnHome || 0);
+        if (homePriority !== 0) return homePriority;
+
+        const productCountDifference = (categoryCounts.get(right.id) || 0) - (categoryCounts.get(left.id) || 0);
+        if (productCountDifference !== 0) return productCountDifference;
+
+        return left.id - right.id;
+      })
+      .slice(0, MAX_HOME_CATEGORIES);
+  }, [categories, categoryCounts]);
+  const hasMoreCategories = (categories?.length || 0) > homeCategories.length;
+  const campaignProducts = homeProducts;
 
   useEffect(() => {
     setSEOTags({
@@ -71,7 +101,7 @@ export default function Home() {
           <section className="md-paper md-card-grid py-14 md:py-20">
             <div className="container">
               <motion.div initial={ENTER.hidden} whileInView={ENTER.show} viewport={{ once: true, margin: "-80px" }} transition={{ duration: .55 }} className="mb-8 flex flex-col gap-4 border-b border-black/15 pb-7 md:flex-row md:items-end md:justify-between">
-                <div><p className="md-section-kicker">Destaques que estão a jogar alto</p><h2 className="md-section-title mt-3">Escolha sua<br />próxima recarga</h2></div>
+                <div><p className="md-section-kicker">Destaques que estão a jogar alto</p><h2 className="md-section-title mt-3">Escolha sua<br />próxima recarga</h2><p className="mt-3 max-w-md text-sm leading-6 text-black/55">Uma seleção de até 10 recargas para você encontrar rapidamente o que está em alta.</p></div>
                 <Link href="/produtos" className="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[.13em] transition-colors hover:text-[#ee3c2d]">Ver todas <ArrowRight className="h-4 w-4" /></Link>
               </motion.div>
               <div className="grid gap-4 md:grid-cols-3">
@@ -97,16 +127,8 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="md-paper py-16 md:py-24">
-          <div className="container">
-            <div className="flex flex-col gap-5 border-b border-black/15 pb-8 md:flex-row md:items-end md:justify-between"><div><p className="md-section-kicker">Recargas para todos os estilos</p><h2 className="md-section-title mt-3">Os jogos<br />que movem você</h2></div><Link href="/produtos" className="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[.13em] text-[#171717] transition-colors hover:text-[#ee3c2d]">Ver catálogo completo <ArrowRight className="h-4 w-4" /></Link></div>
-            <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 border-b border-black/10 pb-5">{CURATION_TABS.map((label, index) => <span key={label} className={["cursor-default text-[11px] font-black uppercase tracking-[.12em]", index === 0 ? "border-b-2 border-[#ee3c2d] pb-2 text-[#171717]" : "text-black/40"].join(" ")}>{label}</span>)}<Link href="/produtos" className="ml-auto inline-flex items-center gap-1 text-[11px] font-bold text-black/55 hover:text-black"><Search className="h-3.5 w-3.5" /> Procurar</Link></div>
-            {isLoading ? <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">{[1, 2, 3, 4, 5, 6, 7, 8].map((item) => <Skeleton key={item} className="aspect-[4/5] rounded-none bg-black/10" />)}</div> : sortedProducts.length > 0 ? <div className="mt-9 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">{sortedProducts.map((product, index) => { const category = categories?.find((item) => item.id === product.categoryId); return <motion.div key={product.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-40px" }} transition={{ duration: .45, delay: (index % 4) * .06 }}><ProductCard id={product.id} name={product.name} slug={product.slug} price={product.price} originalPrice={product.originalPrice} imageUrl={product.imageUrl} bonus={product.bonus} shortDescription={product.shortDescription} categoryName={category?.name} isFeatured={product.isFeatured} salesCount={product.salesCount} /></motion.div>; })}</div> : <p className="py-16 text-center text-sm text-black/55">Nenhuma recarga em destaque no momento.</p>}
-            <div className="mt-12 text-center"><Link href="/produtos"><Button className="h-14 rounded-none border border-[#171717] bg-transparent px-8 text-[10px] font-black uppercase tracking-[.14em] text-[#171717] hover:bg-[#171717] hover:text-white">Explorar todas as recargas <ArrowRight className="ml-2 h-4 w-4" /></Button></Link></div>
-          </div>
-        </section>
 
-        {visibleCategories.length > 0 && <section className="relative overflow-hidden bg-[#111216] py-16 text-white md:py-24"><div className="absolute inset-0 bg-[radial-gradient(circle_at_90%_15%,rgba(238,60,45,.24),transparent_26%),radial-gradient(circle_at_8%_90%,rgba(245,183,33,.18),transparent_25%)]" /><div className="container relative"><div className="flex flex-col gap-5 border-b border-white/15 pb-8 md:flex-row md:items-end md:justify-between"><div><p className="text-[10px] font-black uppercase tracking-[.16em] text-[#f5b721]">Escolha sua plataforma</p><h2 className="font-display mt-3 text-5xl font-black uppercase leading-[.86] tracking-[-.045em] text-white md:text-7xl">Explore por<br />categoria</h2></div><p className="max-w-xs text-sm leading-7 text-white/60">Todo o catálogo atual permanece disponível, organizado para você chegar mais rápido no que precisa.</p></div><div className="mt-9 grid gap-4 md:grid-cols-3">{visibleCategories.map((category, index) => <motion.div key={category.id} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: .55, delay: index * .09 }}><Link href={`/produtos?categoria=${category.slug}`} className="group relative block min-h-[310px] overflow-hidden border border-white/15 md:min-h-[430px]"><img src={category.imageUrl || "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=900&h=1100&fit=crop"} alt={category.name} className="md-image-card absolute inset-0 h-full w-full object-cover opacity-65" loading="lazy" /><div className="absolute inset-0 bg-gradient-to-t from-black via-black/15 to-transparent" /><div className="absolute left-5 top-5 flex h-9 w-9 items-center justify-center border border-white/35 text-[10px] font-black text-[#f5b721]">0{index + 1}</div><div className="absolute inset-x-6 bottom-7"><p className="text-[10px] font-black uppercase tracking-[.16em] text-[#f5b721]">Ver produtos</p><h3 className="font-display mt-2 text-4xl font-black uppercase leading-[.9] tracking-[-.035em] text-white">{category.name}</h3></div></Link></motion.div>)}</div></div></section>}
+        {homeCategories.length > 0 && <section className="relative overflow-hidden bg-[#111216] py-16 text-white md:py-24"><div className="absolute inset-0 bg-[radial-gradient(circle_at_90%_15%,rgba(238,60,45,.24),transparent_26%),radial-gradient(circle_at_8%_90%,rgba(245,183,33,.18),transparent_25%)]" /><div className="container relative"><div className="flex flex-col gap-5 border-b border-white/15 pb-8 md:flex-row md:items-end md:justify-between"><div><p className="text-[10px] font-black uppercase tracking-[.16em] text-[#f5b721]">Escolha sua plataforma</p><h2 className="font-display mt-3 text-5xl font-black uppercase leading-[.86] tracking-[-.045em] text-white md:text-7xl">Explore por<br />categoria</h2></div><div className="flex flex-col items-start gap-4 sm:items-end"><p className="max-w-xs text-sm leading-7 text-white/60">As quatro categorias principais ficam aqui. O catálogo completo continua disponível na página de produtos.</p>{hasMoreCategories && <Link href="/produtos" className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[.14em] text-[#f5b721] transition-colors hover:text-white">Ver todas as categorias <ArrowRight className="h-4 w-4" /></Link>}</div></div><div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{homeCategories.map((category, index) => <motion.div key={category.id} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: .55, delay: index * .09 }}><Link href={`/produtos?categoria=${category.slug}`} className="group relative block min-h-[310px] overflow-hidden border border-white/15 md:min-h-[430px]"><img src={category.imageUrl || "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=900&h=1100&fit=crop"} alt={category.name} className="md-image-card absolute inset-0 h-full w-full object-cover opacity-65" loading="lazy" /><div className="absolute inset-0 bg-gradient-to-t from-black via-black/15 to-transparent" /><div className="absolute left-5 top-5 flex h-9 w-9 items-center justify-center border border-white/35 text-[10px] font-black text-[#f5b721]">0{index + 1}</div><div className="absolute inset-x-6 bottom-7"><p className="text-[10px] font-black uppercase tracking-[.16em] text-[#f5b721]">{categoryCounts.get(category.id) || 0} recargas disponíveis</p><h3 className="font-display mt-2 text-4xl font-black uppercase leading-[.9] tracking-[-.035em] text-white">{category.name}</h3></div></Link></motion.div>)}</div></div></section>}
 
         {banners.length > 0 && <section className="md-paper border-y border-black/10 py-12 md:py-16"><div className="container"><div className="mb-7"><p className="md-section-kicker">Ofertas que estão a correr</p><h2 className="font-display mt-2 text-4xl font-black uppercase leading-[.9] tracking-[-.04em] md:text-5xl">Promoções e novidades</h2></div><BannerCarousel banners={banners} /></div></section>}
 
