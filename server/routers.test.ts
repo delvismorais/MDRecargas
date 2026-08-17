@@ -3,7 +3,8 @@ import { getDb } from "./db";
 import { blogPosts, blogComments, blogCommentReplies } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
 
-describe("Blog Routers", () => {
+// Estes testes escrevem no banco. Sem DATABASE_URL, o ambiente não tem a dependência necessária.
+describe.skipIf(!process.env.DATABASE_URL)("Blog Routers", () => {
   let db: any;
   let testPostId: number;
 

@@ -1,7 +1,6 @@
-import { ENV } from './env';
 
 export interface EmailOptions {
-  to: string;
+  to: string | string[];
   subject: string;
   text?: string;
   html?: string;
@@ -13,25 +12,82 @@ export interface EmailOptions {
   fromType?: 'noreply' | 'support' | 'default';
 }
 
+export interface DetailedEmailResult {
+  success: boolean;
+  error?: string;
+  id?: string;
+  code?: string;
+  rejected?: string[];
+}
+
+function normalizeRecipients(to: EmailOptions['to']): string[] {
+  return (Array.isArray(to) ? to : [to])
+    .map((recipient) => recipient.trim())
+    .filter(Boolean);
+}
+
+function htmlToText(html?: string): string | undefined {
+  if (!html) return undefined;
+  return html
+    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
+    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/<br\s*\/?\s*>/gi, '\n')
+    .replace(/<\/p\s*>/gi, '\n\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+function getFromEmail(fromType: EmailOptions['fromType']): string {
+  if (fromType === 'noreply') return 'MD Recargas <noreply@morasio.shop>';
+  if (fromType === 'support') return 'Suporte MD <recargas@morasio.shop>';
+  return 'MD Recargas <recargas@morasio.shop>';
+}
+
+function getApiKey(): string | undefined {
+  return process.env.RESEND_API_KEY || process.env.EMAIL_PASS;
+}
+
+async function readResponseJson(response: any): Promise<Record<string, any>> {
+  try {
+    const data = await response.json();
+    return data && typeof data === 'object' ? data : {};
+  } catch {
+    return {};
+  }
+}
+
+function buildEmailBody(options: EmailOptions) {
+  const text = options.text || htmlToText(options.html);
+  return {
+    from: getFromEmail(options.fromType),
+    to: normalizeRecipients(options.to),
+    subject: options.subject,
+    html: options.html || text || '',
+    text: text || undefined,
+    reply_to: 'recargas@morasio.shop',
+  };
+}
+
 /**
  * Envia um e-mail utilizando a API do Resend.
- * Resolve definitivamente os erros de timeout e porta do SMTP (Zoho).
  */
 export async function sendEmail(options: EmailOptions): Promise<boolean> {
-  const apiKey = process.env.RESEND_API_KEY || process.env.EMAIL_PASS;
-  
-  // Lógica de múltiplos remetentes baseada no domínio verificado morasio.shop
-  let fromEmail = 'MD Recargas <recargas@morasio.shop>';
-  if (options.fromType === 'noreply') {
-    fromEmail = 'MD Recargas <noreply@morasio.shop>';
-  } else if (options.fromType === 'support') {
-    fromEmail = 'Suporte MD <recargas@morasio.shop>';
-  }
-
+  const apiKey = getApiKey();
   if (!apiKey) {
     console.warn('[Email] RESEND_API_KEY não configurada. Verifique as variáveis no Render.');
     return false;
   }
+
+  const recipients = normalizeRecipients(options.to);
+  if (recipients.length === 0) return false;
 
   try {
     const response = await (globalThis as any).fetch('https://api.resend.com/emails', {
@@ -40,19 +96,12 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${apiKey}`,
       },
-      body: JSON.stringify({
-        from: fromEmail,
-        to: [options.to],
-        subject: options.subject,
-        html: options.html || options.text,
-        text: options.text,
-        reply_to: 'recargas@morasio.shop'
-      }),
+      body: JSON.stringify(buildEmailBody(options)),
     });
 
-    const data = await response.json();
-
-    if (!response.ok) {
+    const data = await readResponseJson(response);
+    const rejected = Array.isArray(data.rejected) ? data.rejected : [];
+    if (!response.ok || rejected.length > 0) {
       console.error('[Email] Erro Resend API:', data);
       return false;
     }
@@ -67,15 +116,12 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
 /**
  * Versão detalhada para o painel administrativo com diagnóstico de erro.
  */
-export async function sendEmailDetailed(options: EmailOptions): Promise<{ success: boolean; error?: string; id?: string }> {
-  const apiKey = process.env.RESEND_API_KEY || process.env.EMAIL_PASS;
-  
-  let fromEmail = 'MD Recargas <recargas@morasio.shop>';
-  if (options.fromType === 'noreply') {
-    fromEmail = 'MD Recargas <noreply@morasio.shop>';
-  }
+export async function sendEmailDetailed(options: EmailOptions): Promise<DetailedEmailResult> {
+  const apiKey = getApiKey();
+  if (!apiKey) return { success: false, error: 'RESEND_API_KEY ausente no Render.', code: 'MISSING_KEY' };
 
-  if (!apiKey) return { success: false, error: 'RESEND_API_KEY ausente no Render.' };
+  const recipients = normalizeRecipients(options.to);
+  if (recipients.length === 0) return { success: false, error: 'Nenhum destinatário válido.', code: 'INVALID_RECIPIENT' };
 
   try {
     const response = await (globalThis as any).fetch('https://api.resend.com/emails', {
@@ -84,20 +130,23 @@ export async function sendEmailDetailed(options: EmailOptions): Promise<{ succes
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${apiKey}`,
       },
-      body: JSON.stringify({
-        from: fromEmail,
-        to: [options.to],
-        subject: options.subject,
-        html: options.html || options.text,
-        reply_to: 'recargas@morasio.shop'
-      }),
+      body: JSON.stringify(buildEmailBody(options)),
     });
 
-    const data = await response.json();
+    const data = await readResponseJson(response);
+    const rejected = Array.isArray(data.rejected) ? data.rejected : [];
+    if (rejected.length > 0) {
+      return {
+        success: false,
+        code: 'RECIPIENT_REJECTED',
+        rejected,
+        error: data.message || 'Um ou mais destinatários foram rejeitados.',
+      };
+    }
     if (response.ok) return { success: true, id: data.id };
-    return { success: false, error: (data as any).message || 'Erro na API do Resend' };
+    return { success: false, error: data.message || 'Erro na API do Resend', code: response.status === 401 || response.status === 403 ? 'EAUTH' : 'API_ERROR' };
   } catch (error: any) {
-    return { success: false, error: error.message || 'Falha de conexão com a API' };
+    return { success: false, error: error.message || 'Falha de conexão com a API', code: 'NETWORK_ERROR' };
   }
 }
 
@@ -105,7 +154,7 @@ export async function sendEmailDetailed(options: EmailOptions): Promise<{ succes
  * Retorna o estado da configuração de e-mail para o painel de notificações.
  */
 export function getEmailConfigStatus() {
-  const hasKey = !!(process.env.RESEND_API_KEY || process.env.EMAIL_PASS);
+  const hasKey = !!getApiKey();
   return {
     provider: 'Resend API (HTTP)',
     configured: hasKey,
@@ -126,7 +175,7 @@ export async function sendAdminEmail(options: Omit<EmailOptions, 'to'>): Promise
     ...options,
     to: adminEmail,
     subject: `[ADMIN] ${options.subject}`,
-    fromType: 'support'
+    fromType: 'support',
   });
 }
 
@@ -134,17 +183,20 @@ export async function sendAdminEmail(options: Omit<EmailOptions, 'to'>): Promise
  * Verifica se o serviço de e-mail está operacional.
  */
 export async function checkEmailService() {
-  const apiKey = process.env.RESEND_API_KEY || process.env.EMAIL_PASS;
+  const apiKey = getApiKey();
   if (!apiKey) return { success: false, error: 'API Key não configurada', code: 'MISSING_KEY' };
-  
-  // Simples ping na API para validar a chave
+
   try {
     const response = await (globalThis as any).fetch('https://api.resend.com/domains', {
-      headers: { 'Authorization': `Bearer ${apiKey}` }
+      headers: { 'Authorization': `Bearer ${apiKey}` },
     });
+    const data = await readResponseJson(response);
+    if (response.status === 401 || response.status === 403) {
+      return { success: false, error: 'RESEND_API_KEY recusada ou inválida.', code: 'EAUTH' };
+    }
     const success = response.status === 200;
     if (success) console.log('[Email] Ligação com Resend API validada com sucesso.');
-    return { success, code: success ? 'OK' : 'INVALID_KEY' };
+    return { success, error: success ? undefined : data.message || 'API Key inválida', code: success ? 'OK' : 'INVALID_KEY' };
   } catch {
     return { success: false, error: 'API Indisponível', code: 'NETWORK_ERROR' };
   }
