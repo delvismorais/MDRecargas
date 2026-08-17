@@ -25,6 +25,10 @@ export interface EmailTemplateData {
   deliveryAddress?: string | null;
   deliveryDate?: string | Date | null;
   items?: EmailTemplateItem[];
+  customSubject?: string | null;
+  customIntro?: string | null;
+  customMessage?: string | null;
+  customCtaLabel?: string | null;
 }
 
 const SITE_URL = "https://recargas.morasio.shop";
@@ -114,7 +118,8 @@ function itemPrice(item: EmailTemplateItem): number {
   return Number(item.productPrice ?? item.price ?? 0);
 }
 
-export function generateEmailSubject(status: string, orderNumber: string): string {
+export function generateEmailSubject(status: string, orderNumber: string, customSubject?: string | null): string {
+  if (customSubject?.trim()) return `${customSubject.trim().slice(0, 80)} | MD Recargas`;
   const label = STATUS[status]?.label || "ATUALIZAÇÃO DO PEDIDO";
   return `${label} — Pedido #${orderNumber} | MD Recargas`;
 }
@@ -133,8 +138,8 @@ export function generateEmailText(data: EmailTemplateData): string {
     `${state.label} — PEDIDO #${data.orderNumber}`,
     "",
     `Olá, ${data.customerName}!`,
-    state.description,
-    "",
+    data.customIntro || state.description,
+    data.customMessage || "",
     `Método de pagamento: ${humanizePaymentMethod(data.paymentMethod)}`,
     data.paymentReference ? `Referência de pagamento: ${data.paymentReference}` : "",
     "",
@@ -157,6 +162,9 @@ export function generateEmailHTML(data: EmailTemplateData): string {
   const orderNumber = escapeHtml(data.orderNumber);
   const paymentMethod = escapeHtml(humanizePaymentMethod(data.paymentMethod));
   const trackingUrl = `${SITE_URL}/pedido/${encodeURIComponent(data.orderNumber)}`;
+  const customIntro = data.customIntro?.trim() ? `<p style="margin:0 0 14px;font-family:Arial,sans-serif;font-size:14px;line-height:21px;color:#d9d7df;">${escapeHtml(data.customIntro)}</p>` : "";
+  const customMessage = data.customMessage?.trim() ? `<p style="margin:0 0 25px;font-family:Arial,sans-serif;font-size:13px;line-height:20px;color:#aaa9b1;">${escapeHtml(data.customMessage)}</p>` : "";
+  const customCtaLabel = escapeHtml(data.customCtaLabel?.trim() || "ACOMPANHAR O MEU PEDIDO");
 
   const itemsHtml = items.length
     ? items
@@ -222,7 +230,7 @@ export function generateEmailHTML(data: EmailTemplateData): string {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="x-apple-disable-message-reformatting" />
-  <title>${escapeHtml(generateEmailSubject(data.status, data.orderNumber))}</title>
+  <title>${escapeHtml(generateEmailSubject(data.status, data.orderNumber, data.customSubject))}</title>
   <style>
     @media only screen and (max-width: 620px) {
       .email-shell { width: 100% !important; }
@@ -264,7 +272,8 @@ export function generateEmailHTML(data: EmailTemplateData): string {
           <tr>
             <td class="mobile-pad" style="padding:34px 40px 12px;">
               <p style="margin:0 0 6px;font-family:Arial,sans-serif;font-size:18px;line-height:25px;font-weight:700;color:#fbfaf6;">Olá, ${customerName}!</p>
-              <p style="margin:0 0 25px;font-family:Arial,sans-serif;font-size:13px;line-height:20px;color:#aaa9b1;">Pedido <strong style="color:#f5b721;">#${orderNumber}</strong> atualizado. Os seus produtos e o valor estão detalhados abaixo.</p>
+              <p style="margin:0 0 14px;font-family:Arial,sans-serif;font-size:13px;line-height:20px;color:#aaa9b1;">Pedido <strong style="color:#f5b721;">#${orderNumber}</strong> atualizado. Os seus produtos e o valor estão detalhados abaixo.</p>
+              ${customIntro}${customMessage}
 
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:22px;">
                 <tr>
@@ -295,7 +304,7 @@ export function generateEmailHTML(data: EmailTemplateData): string {
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 30px;">
                 <tr>
                   <td align="center" style="border-radius:9px;background:#f5b721;">
-                    <a href="${trackingUrl}" style="display:block;padding:17px 22px;font-family:Arial,sans-serif;font-size:14px;font-weight:800;letter-spacing:.7px;color:#171717;text-decoration:none;">ACOMPANHAR O MEU PEDIDO</a>
+                    <a href="${trackingUrl}" style="display:block;padding:17px 22px;font-family:Arial,sans-serif;font-size:14px;font-weight:800;letter-spacing:.7px;color:#171717;text-decoration:none;">${customCtaLabel}</a>
                   </td>
                 </tr>
               </table>
@@ -437,4 +446,79 @@ export function generateInvoiceEmailHTML(data: InvoiceTemplateData): string {
   </table>
 </body>
 </html>`;
+}
+
+
+export interface AffiliateEmailTemplateData {
+  recipientName: string;
+  affiliateCode?: string | null;
+  orderNumber?: string | null;
+  orderStatus?: string | null;
+  productSummary?: string | null;
+  orderTotal?: number | null;
+  commissionAmount?: number | null;
+  trackingUrl?: string | null;
+  affiliateUrl?: string | null;
+  kind: "sale" | "completed" | "welcome" | "recovery";
+  copy?: {
+    subject?: string | null;
+    intro?: string | null;
+    message?: string | null;
+    ctaLabel?: string | null;
+  };
+}
+
+const AFFILIATE_COPY: Record<AffiliateEmailTemplateData["kind"], { subject: string; intro: string; message: string; ctaLabel: string }> = {
+  sale: { subject: "Nova venda atribuída ao seu código", intro: "Uma nova venda foi associada ao seu código de afiliado MD.", message: "A comissão será validada quando o pedido for concluído conforme as regras do programa.", ctaLabel: "Ver área de afiliado" },
+  completed: { subject: "Venda concluída: comissão validada", intro: "Uma venda atribuída ao seu código foi concluída com sucesso.", message: "A comissão correspondente foi validada no seu saldo de afiliado.", ctaLabel: "Consultar comissões" },
+  welcome: { subject: "Bem-vindo ao programa de afiliados MD", intro: "Agora você pode recomendar a MD Recargas e acompanhar os resultados no seu painel.", message: "Use o seu código com responsabilidade e consulte as regras do programa antes de divulgar.", ctaLabel: "Abrir área de afiliado" },
+  recovery: { subject: "Recupere uma venda com a MD Recargas", intro: "Uma pessoa iniciou uma compra usando o seu código, mas ainda não concluiu o pedido.", message: "Compartilhe o seu link novamente ou acompanhe a atividade no seu painel.", ctaLabel: "Voltar ao painel" },
+};
+
+function affiliateCopy(data: AffiliateEmailTemplateData) {
+  const fallback = AFFILIATE_COPY[data.kind];
+  return {
+    subject: (data.copy?.subject || fallback.subject).trim().slice(0, 80),
+    intro: (data.copy?.intro || fallback.intro).trim().slice(0, 220),
+    message: (data.copy?.message || fallback.message).trim().slice(0, 360),
+    ctaLabel: (data.copy?.ctaLabel || fallback.ctaLabel).trim().slice(0, 32),
+  };
+}
+
+export function generateAffiliateEmailSubject(data: AffiliateEmailTemplateData): string {
+  return `${affiliateCopy(data).subject} | MD Recargas`;
+}
+
+export function generateAffiliateEmailText(data: AffiliateEmailTemplateData): string {
+  const copy = affiliateCopy(data);
+  const lines = [
+    "MD RECARGAS — PROGRAMA DE AFILIADOS",
+    `Olá, ${data.recipientName || "Afiliado MD"}!`,
+    copy.intro,
+    copy.message,
+    data.affiliateCode ? `Código de afiliado: ${data.affiliateCode}` : "",
+    data.orderNumber ? `Pedido: #${data.orderNumber}` : "",
+    data.productSummary ? `Produto: ${data.productSummary}` : "",
+    typeof data.orderTotal === "number" ? `Valor do pedido: ${formatPrice(data.orderTotal)}` : "",
+    typeof data.commissionAmount === "number" ? `Comissão: ${formatPrice(data.commissionAmount)}` : "",
+    data.trackingUrl ? `Acompanhar: ${data.trackingUrl}` : "",
+    data.affiliateUrl ? `Área de afiliado: ${data.affiliateUrl}` : "",
+    "Suporte: recargas@morasio.shop | WhatsApp: +244 973 929 712",
+  ];
+  return lines.filter(Boolean).join("\n\n");
+}
+
+export function generateAffiliateEmailHTML(data: AffiliateEmailTemplateData): string {
+  const copy = affiliateCopy(data);
+  const recipientName = escapeHtml(data.recipientName || "Afiliado MD");
+  const code = data.affiliateCode ? `<span style="display:inline-block;padding:9px 12px;background:#171717;border:1px dashed #f5b721;border-radius:8px;font:800 18px/22px Arial,sans-serif;letter-spacing:2px;color:#f5b721;">${escapeHtml(data.affiliateCode)}</span>` : "";
+  const details = [
+    data.orderNumber ? `<tr><td style="padding:8px 0;font:12px/18px Arial,sans-serif;color:#8f8f98;">Pedido</td><td align="right" style="padding:8px 0;font:700 13px/18px Arial,sans-serif;color:#fbfaf6;">#${escapeHtml(data.orderNumber)}</td></tr>` : "",
+    data.productSummary ? `<tr><td style="padding:8px 0;font:12px/18px Arial,sans-serif;color:#8f8f98;">Produto</td><td align="right" style="padding:8px 0;font:700 13px/18px Arial,sans-serif;color:#fbfaf6;">${escapeHtml(data.productSummary)}</td></tr>` : "",
+    typeof data.orderTotal === "number" ? `<tr><td style="padding:8px 0;font:12px/18px Arial,sans-serif;color:#8f8f98;">Valor da venda</td><td align="right" style="padding:8px 0;font:700 13px/18px Arial,sans-serif;color:#fbfaf6;">${escapeHtml(formatPrice(data.orderTotal))}</td></tr>` : "",
+    typeof data.commissionAmount === "number" ? `<tr><td style="padding:8px 0;border-top:1px solid #34343c;font:700 12px/18px Arial,sans-serif;color:#f5b721;">Comissão</td><td align="right" style="padding:8px 0;border-top:1px solid #34343c;font:800 18px/22px Arial,sans-serif;color:#f5b721;">${escapeHtml(formatPrice(data.commissionAmount))}</td></tr>` : "",
+  ].filter(Boolean).join("");
+  const ctaUrl = data.trackingUrl || data.affiliateUrl || `${SITE_URL}/afiliados`;
+
+  return `<!doctype html><html lang="pt-AO"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${escapeHtml(generateAffiliateEmailSubject(data))}</title><style>@media only screen and (max-width:620px){.email-shell{width:100%!important}.mobile-pad{padding-left:22px!important;padding-right:22px!important}.hero-title{font-size:28px!important}}</style></head><body style="margin:0;padding:0;background:#0d0d10;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0d0d10;"><tr><td align="center" style="padding:26px 12px 38px;"><table role="presentation" class="email-shell" width="640" cellpadding="0" cellspacing="0" border="0" style="width:640px;max-width:640px;background:#17171c;border:1px solid #303038;border-radius:18px;overflow:hidden;"><tr><td style="height:6px;background:#f5b721;"></td></tr><tr><td class="mobile-pad" style="padding:26px 40px;background:#111116;"><img src="${BRAND_LOGO_URL}" alt="MD Recargas" width="138" style="display:block;width:138px;height:auto;"/><div style="margin-top:18px;font:700 10px/15px Arial,sans-serif;letter-spacing:1.4px;color:#f5b721;">PROGRAMA DE AFILIADOS MD</div><div class="hero-title" style="margin-top:8px;font:800 34px/38px Arial,sans-serif;color:#fbfaf6;">${escapeHtml(copy.subject)}</div></td></tr><tr><td class="mobile-pad" style="padding:32px 40px 36px;"><p style="margin:0 0 10px;font:700 18px/25px Arial,sans-serif;color:#fbfaf6;">Olá, ${recipientName}!</p><p style="margin:0 0 12px;font:14px/21px Arial,sans-serif;color:#d9d7df;">${escapeHtml(copy.intro)}</p><p style="margin:0 0 22px;font:13px/20px Arial,sans-serif;color:#aaa9b1;">${escapeHtml(copy.message)}</p>${code ? `<div style="margin:0 0 22px;text-align:center;">${code}</div>` : ""}${details ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 26px;padding:10px 15px;background:#202027;border:1px solid #34343c;border-radius:10px;">${details}</table>` : ""}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="border-radius:9px;background:#f5b721;"><a href="${escapeHtml(ctaUrl)}" style="display:block;padding:16px 20px;font:800 13px/18px Arial,sans-serif;letter-spacing:.5px;color:#171717;text-decoration:none;">${escapeHtml(copy.ctaLabel)}</a></td></tr></table></td></tr><tr><td class="mobile-pad" style="padding:22px 40px;background:#111116;border-top:1px solid #303038;text-align:center;"><p style="margin:0;font:12px/19px Arial,sans-serif;color:#aaa9b1;">Precisa de ajuda? Responda a este e-mail ou fale com a equipa.</p><p style="margin:8px 0 0;font:700 12px/19px Arial,sans-serif;color:#f5b721;"><a href="mailto:recargas@morasio.shop" style="color:#f5b721;text-decoration:none;">recargas@morasio.shop</a> | <a href="https://wa.me/244973929712" style="color:#f5b721;text-decoration:none;">WhatsApp</a></p></td></tr></table></td></tr></table></body></html>`;
 }

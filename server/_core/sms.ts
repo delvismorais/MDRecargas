@@ -133,3 +133,12 @@ export async function notifyOrderStatusSms(phoneNumber: string, orderNumber: str
   console.log(`[SMS] Sending auto notification for order ${orderNumber} to ${phoneNumber}`);
   return sendSms(phoneNumber, finalMessage);
 }
+
+
+export async function notifyAffiliateSaleSms(phoneNumber: string, orderNumber: string, status: "created" | "completed", commissionAmount?: number): Promise<boolean> {
+  const commissionKz = commissionAmount ? ` Comissao: ${Math.round(commissionAmount / 100)} Kz.` : "";
+  const message = status === "completed"
+    ? `MD Recargas: venda ${orderNumber} concluida.${commissionKz}`
+    : `MD Recargas: nova venda ${orderNumber} no seu codigo.`;
+  return sendSms(phoneNumber, message.substring(0, 160));
+}

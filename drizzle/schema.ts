@@ -202,6 +202,71 @@ export type InsertOrderItem = typeof orderItems.$inferInsert;
 export type AffiliateCommission = typeof affiliateCommissions.$inferSelect;
 export type InsertAffiliateCommission = typeof affiliateCommissions.$inferInsert;
 
+/**
+ * Eventos de comunicação idempotentes para afiliados e recuperação de vendas.
+ * A tabela é independente dos dados comerciais existentes.
+ */
+export const affiliateNotificationEvents = mysqlTable("affiliateNotificationEvents", {
+  id: int("id").autoincrement().primaryKey(),
+  eventKey: varchar("eventKey", { length: 180 }).notNull().unique(),
+  affiliateId: int("affiliateId").notNull(),
+  orderId: int("orderId"),
+  eventType: mysqlEnum("eventType", ["sale_created", "sale_completed", "cart_recovery", "welcome"]).notNull(),
+  channel: mysqlEnum("channel", ["email", "sms"]).notNull(),
+  destination: varchar("destination", { length: 320 }).notNull(),
+  status: mysqlEnum("status", ["queued", "sent", "failed"]).default("queued").notNull(),
+  providerId: varchar("providerId", { length: 255 }),
+  errorMessage: text("errorMessage"),
+  sentAt: timestamp("sentAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  affiliateTypeIdx: index("affiliateNotificationEvents_affiliate_type_idx").on(table.affiliateId, table.eventType),
+  orderTypeIdx: index("affiliateNotificationEvents_order_type_idx").on(table.orderId, table.eventType),
+}));
+
+export type AffiliateNotificationEvent = typeof affiliateNotificationEvents.$inferSelect;
+export type InsertAffiliateNotificationEvent = typeof affiliateNotificationEvents.$inferInsert;
+
+/**
+ * Modelos editáveis pela equipa no painel administrativo.
+ */
+export const emailTemplates = mysqlTable("emailTemplates", {
+  id: int("id").autoincrement().primaryKey(),
+  slug: varchar("slug", { length: 100 }).notNull().unique(),
+  name: varchar("name", { length: 160 }).notNull(),
+  audience: mysqlEnum("audience", ["customer", "affiliate", "recovery"]).notNull(),
+  subjectTemplate: text("subjectTemplate").notNull(),
+  introTemplate: text("introTemplate").notNull(),
+  messageTemplate: text("messageTemplate").notNull(),
+  ctaLabel: varchar("ctaLabel", { length: 80 }).notNull(),
+  isActive: int("isActive", { unsigned: true }).default(1).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type EmailTemplate = typeof emailTemplates.$inferSelect;
+export type InsertEmailTemplate = typeof emailTemplates.$inferInsert;
+
+export const emailDeliveryEvents = mysqlTable("emailDeliveryEvents", {
+  id: int("id").autoincrement().primaryKey(),
+  eventKey: varchar("eventKey", { length: 180 }).notNull().unique(),
+  orderId: int("orderId"),
+  eventType: mysqlEnum("eventType", ["order_update", "pending_recovery"]).notNull(),
+  destination: varchar("destination", { length: 320 }).notNull(),
+  status: mysqlEnum("status", ["queued", "sent", "failed"]).default("queued").notNull(),
+  providerId: varchar("providerId", { length: 255 }),
+  errorMessage: text("errorMessage"),
+  sentAt: timestamp("sentAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  orderTypeIdx: index("emailDeliveryEvents_order_type_idx").on(table.orderId, table.eventType),
+}));
+
+export type EmailDeliveryEvent = typeof emailDeliveryEvents.$inferSelect;
+export type InsertEmailDeliveryEvent = typeof emailDeliveryEvents.$inferInsert;
+
 export type AffiliateWithdrawal = typeof affiliateWithdrawals.$inferSelect;
 export type InsertAffiliateWithdrawal = typeof affiliateWithdrawals.$inferInsert;
 

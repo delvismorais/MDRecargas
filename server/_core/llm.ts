@@ -303,6 +303,51 @@ function toForgeMessage(message: Message): Record<string, unknown> {
   return result;
 }
 
+async function invokeOpenAICompatibleProvider(params: InvokeParams, options: { baseUrl: string; apiKey: string; model: string; provider: string }): Promise<InvokeResult> {
+  const base = options.baseUrl.replace(/\/$/, "");
+  const url = base.endsWith("/v1") ? `${base}/chat/completions` : `${base}/v1/chat/completions`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${options.apiKey}`,
+      ...(options.provider === "openrouter" ? {
+        "HTTP-Referer": "https://recargas.morasio.shop",
+        "X-Title": "MD Recargas Assistente",
+      } : {}),
+    },
+    body: JSON.stringify({
+      model: options.model,
+      messages: params.messages.map(toForgeMessage),
+      tools: params.tools,
+      tool_choice: params.tool_choice || params.toolChoice,
+      max_tokens: params.maxTokens || params.max_tokens || 1200,
+      ...(params.response_format || params.responseFormat ? { response_format: params.response_format || params.responseFormat } : {}),
+    }),
+  });
+
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(`${options.provider} respondeu HTTP ${response.status}: ${payload?.error?.message || "erro desconhecido"}`);
+  }
+
+  return {
+    id: payload.id || `${options.provider}_${Date.now()}`,
+    created: payload.created || Math.floor(Date.now() / 1000),
+    model: payload.model || options.model,
+    choices: (payload.choices || []).map((choice: any) => ({
+      index: choice.index || 0,
+      message: {
+        role: "assistant" as const,
+        content: typeof choice.message?.content === "string" ? choice.message.content : "",
+        tool_calls: choice.message?.tool_calls,
+      },
+      finish_reason: choice.finish_reason || "stop",
+    })),
+    usage: payload.usage,
+  };
+}
+
 async function invokeForgeLLM(params: InvokeParams): Promise<InvokeResult> {
   const response = await fetch(forgeChatUrl(), {
     method: "POST",
@@ -315,7 +360,9 @@ async function invokeForgeLLM(params: InvokeParams): Promise<InvokeResult> {
       messages: params.messages.map(toForgeMessage),
       tools: params.tools,
       tool_choice: params.tool_choice || params.toolChoice,
-      max_completion_tokens: params.maxTokens || params.max_tokens || 1200,
+      ...(ENV.llmModel.toLowerCase().includes("claude")
+        ? { max_tokens: params.maxTokens || params.max_tokens || 1200 }
+        : { max_completion_tokens: params.maxTokens || params.max_tokens || 1200 }),
       ...(params.response_format || params.responseFormat ? { response_format: params.response_format || params.responseFormat } : {}),
     }),
   });
@@ -343,27 +390,48 @@ async function invokeForgeLLM(params: InvokeParams): Promise<InvokeResult> {
 }
 
 export function isLLMConfigured() {
-  return Boolean(ENV.forgeApiUrl && ENV.forgeApiKey) || Boolean(ENV.geminiApiKey);
+  return Boolean(
+    (ENV.llmProvider === "openrouter" && ENV.openRouterApiKey) ||
+    (ENV.llmProvider === "groq" && ENV.groqApiKey) ||
+    (ENV.llmProvider === "forge" && ENV.forgeApiUrl && ENV.forgeApiKey) ||
+    (ENV.llmProvider === "gemini" && ENV.geminiApiKey) ||
+    (ENV.llmProvider === "auto" && (ENV.openRouterApiKey || ENV.groqApiKey || (ENV.forgeApiUrl && ENV.forgeApiKey) || ENV.geminiApiKey))
+  );
 }
 
 // --- Função Principal de Invocação ---
 
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
-  if (ENV.forgeApiUrl && ENV.forgeApiKey) {
-    try {
-      console.log(`[LLM] Invocando modelo interno: ${ENV.llmModel}`);
-      return await invokeForgeLLM(params);
-    } catch (error: any) {
-      console.error("[LLM] Falha na API interna:", error?.message || error);
-      if (!ENV.geminiApiKey) throw error;
-      console.warn("[LLM] Tentando Gemini como fallback configurado.");
+  const providers: Array<{ name: string; enabled: boolean; run: () => Promise<InvokeResult> }> = [
+    { name: "openrouter", enabled: Boolean(ENV.openRouterApiKey), run: () => invokeOpenAICompatibleProvider(params, { baseUrl: "https://openrouter.ai/api", apiKey: ENV.openRouterApiKey, model: ENV.openRouterModel, provider: "openrouter" }) },
+    { name: "groq", enabled: Boolean(ENV.groqApiKey), run: () => invokeOpenAICompatibleProvider(params, { baseUrl: "https://api.groq.com/openai", apiKey: ENV.groqApiKey, model: ENV.groqModel, provider: "groq" }) },
+    { name: "forge", enabled: Boolean(ENV.forgeApiUrl && ENV.forgeApiKey), run: () => invokeForgeLLM(params) },
+  ];
+
+  if (ENV.llmProvider !== "auto") {
+    const selected = providers.find((provider) => provider.name === ENV.llmProvider);
+    if (selected?.enabled) {
+      try {
+        console.log(`[LLM] Invocando provedor selecionado: ${selected.name}`);
+        return await selected.run();
+      } catch (error: any) {
+        console.error(`[LLM] Falha no provedor ${selected.name}:`, error?.message || error);
+      }
+    }
+  } else {
+    for (const provider of providers) {
+      if (!provider.enabled) continue;
+      try {
+        console.log(`[LLM] Invocando provedor: ${provider.name}`);
+        return await provider.run();
+      } catch (error: any) {
+        console.error(`[LLM] Falha no provedor ${provider.name}:`, error?.message || error);
+      }
     }
   }
 
   if (!ENV.geminiApiKey) {
-    console.error("[LLM] ERRO CRÍTICO: GEMINI_API_KEY não está configurada no ambiente!");
-    console.error("[LLM] Verifique se a variável de ambiente GEMINI_API_KEY está definida no Render.");
-    throw new Error("GEMINI_API_KEY is not configured. Please set the GEMINI_API_KEY environment variable in Render.");
+    throw new Error("Nenhum provedor de IA está configurado. Configure OPENROUTER_API_KEY, GROQ_API_KEY, BUILT_IN_FORGE_API_URL/BUILT_IN_FORGE_API_KEY ou GEMINI_API_KEY.");
   }
   const model = ENV.geminiModel;
   console.log(`[LLM] Iniciando invocação Gemini com modelo: ${model}`);

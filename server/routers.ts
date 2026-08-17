@@ -621,8 +621,17 @@ export const appRouter = router({
 		                }).catch(err => console.error("Erro Notificar Admin:", err))
 		              );
 
-		              // 3. E-mail Cliente
-		              if (fullOrder.customerEmail) {
+              // 3. E-mail do afiliado no momento da atribuição.
+              if (affiliate) {
+                const { notifyAffiliateOfOrder } = await import("./_core/affiliateNotifications");
+                notifications.push(
+                  notifyAffiliateOfOrder(affiliate, fullOrder as any, "created", Math.floor(Math.max(fullOrder.totalAmount, 0) * 0.10))
+                    .catch(err => console.error("Erro Notificar Afiliado:", err))
+                );
+              }
+
+              // 4. E-mail Cliente
+              if (fullOrder.customerEmail) {
 		                const emailData = {
 		                  customerName: fullOrder.customerName,
 		                  orderNumber: fullOrder.orderNumber,
@@ -643,8 +652,22 @@ export const appRouter = router({
 			                  })),
 		                };
 
-		                const subject = generateEmailSubject(emailData.status, emailData.orderNumber);
-		                const html = generateEmailHTML(emailData);
+                const { generateDynamicEmailCopy } = await import("./_core/emailAi");
+                const copy = await generateDynamicEmailCopy({
+                  kind: "order",
+                  recipientName: fullOrder.customerName,
+                  orderNumber: fullOrder.orderNumber,
+                  status: fullOrder.status,
+                  totalAmount: formatPrice(fullOrder.totalAmount),
+                  productSummary: fullOrder.items.map((item: any) => item.productName).filter(Boolean).slice(0, 3).join(", "),
+                  trackingUrl: `https://recargas.morasio.shop/pedido/${encodeURIComponent(fullOrder.orderNumber)}`,
+                });
+                emailData.customSubject = copy.subject;
+                emailData.customIntro = copy.intro;
+                emailData.customMessage = copy.message;
+                emailData.customCtaLabel = copy.ctaLabel;
+                const subject = generateEmailSubject(emailData.status, emailData.orderNumber, emailData.customSubject);
+                const html = generateEmailHTML(emailData);
 
 		                notifications.push(
 		                  sendEmail({
@@ -827,6 +850,51 @@ export const appRouter = router({
         const verification = config.configured ? await checkEmailService() : { success: false, error: config.issue, code: "CONFIGURATION" };
         return { ...config, smtpReachable: verification.success, diagnosis: verification.error, smtpCode: verification.code };
       }),
+
+      listEmailTemplates: protectedProcedure.query(async ({ ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+        const { getDb } = await import("./db");
+        const { emailTemplates } = await import("../drizzle/schema");
+        const { asc } = await import("drizzle-orm");
+        const db = await getDb();
+        if (!db) return [];
+        return db.select().from(emailTemplates).orderBy(asc(emailTemplates.audience), asc(emailTemplates.name));
+      }),
+
+      upsertEmailTemplate: protectedProcedure
+        .input(z.object({
+          slug: z.string().trim().min(3).max(100),
+          name: z.string().trim().min(3).max(160),
+          audience: z.enum(["customer", "affiliate", "recovery"]),
+          subjectTemplate: z.string().trim().min(3).max(500),
+          introTemplate: z.string().trim().min(3).max(1000),
+          messageTemplate: z.string().trim().min(3).max(1500),
+          ctaLabel: z.string().trim().min(2).max(80),
+          isActive: z.number().int().min(0).max(1).default(1),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { getDb } = await import("./db");
+          const { emailTemplates } = await import("../drizzle/schema");
+          const { eq } = await import("drizzle-orm");
+          const db = await getDb();
+          if (!db) throw new Error("Database not available");
+          const existing = await db.select({ id: emailTemplates.id }).from(emailTemplates).where(eq(emailTemplates.slug, input.slug)).limit(1);
+          if (existing[0]) {
+            await db.update(emailTemplates).set({ ...input, updatedAt: new Date() }).where(eq(emailTemplates.id, existing[0].id));
+          } else {
+            await db.insert(emailTemplates).values(input);
+          }
+          return { success: true, slug: input.slug };
+        }),
+
+      runPendingRecovery: protectedProcedure
+        .input(z.object({ limit: z.number().int().min(1).max(100).default(30) }).optional())
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { runPendingOrderRecovery } = await import("./_core/orderRecovery");
+          return runPendingOrderRecovery(input?.limit || 30);
+        }),
 
       getOrderData: protectedProcedure
         .input(z.object({
@@ -1340,8 +1408,8 @@ export const appRouter = router({
 			                tasks.push(notifyOrderStatusSms(order.customerPhone, order.orderNumber, "completed").catch(err => console.error("Erro SMS:", err)));
 			              }
 
-			              // 2. Notificação E-mail Cliente (Template Rico)
-			              if (order.customerEmail) {
+              // 2. Notificação E-mail Cliente (Template Rico + copy dinâmica)
+              if (order.customerEmail) {
 			                const emailData = {
 			                  customerName: order.customerName,
 			                  orderNumber: order.orderNumber,
@@ -1361,12 +1429,26 @@ export const appRouter = router({
 			                    productImage: item.productImage,
 				                  })),
 			                };
-			                tasks.push(sendEmail({
-			                  to: order.customerEmail as string,
-			                  subject: generateEmailSubject(emailData.status, emailData.orderNumber),
-			                  html: generateEmailHTML(emailData),
-			                  fromType: 'noreply',
-			                }).catch(err => console.error("Erro Email Cliente:", err)));
+                const { generateDynamicEmailCopy } = await import("./_core/emailAi");
+                const copy = await generateDynamicEmailCopy({
+                  kind: "order",
+                  recipientName: order.customerName,
+                  orderNumber: order.orderNumber,
+                  status: input.status,
+                  totalAmount: formatPrice(order.totalAmount),
+                  productSummary: order.items.map((item: any) => item.productName).filter(Boolean).slice(0, 3).join(", "),
+                  trackingUrl: `https://recargas.morasio.shop/pedido/${encodeURIComponent(order.orderNumber)}`,
+                });
+                emailData.customSubject = copy.subject;
+                emailData.customIntro = copy.intro;
+                emailData.customMessage = copy.message;
+                emailData.customCtaLabel = copy.ctaLabel;
+                tasks.push(sendEmail({
+                  to: order.customerEmail as string,
+                  subject: generateEmailSubject(emailData.status, emailData.orderNumber, emailData.customSubject),
+                  html: generateEmailHTML(emailData),
+                  fromType: 'noreply',
+                }).catch(err => console.error("Erro Email Cliente:", err)));
 			              }
 
 			              // 3. Notificação Admin
@@ -1382,8 +1464,8 @@ export const appRouter = router({
 			                  `<p>Valor: ${formatPrice(order.totalAmount)}</p>`
 			              }).catch(err => console.error("Erro Notificar Admin:", err)));
 
-              // 4. Benefícios e afiliados: toda alteração é idempotente e transacional.
-              tasks.push(db.transaction(async (tx) => {
+              // 5. Benefícios e afiliados: toda alteração é idempotente e transacional.
+              const benefitsAndAffiliateTask = db.transaction(async (tx) => {
                 if (order.status === "completed") {
                   if (order.userId && !order.pointsAwarded) {
                     const pointsToEarn = Math.floor(Math.max(order.totalAmount, 0) / POINTS_EARN_THRESHOLD_CENTS) * 1; // 1 ponto por cada 1.000 Kz.
@@ -1445,7 +1527,19 @@ export const appRouter = router({
 
                   await tx.update(orders).set({ benefitsReverted: 1 }).where(eq(orders.id, order.id));
                 }
-              }).catch(err => console.error("Erro no processamento de benefícios/afiliado:", err)));
+              }).catch(err => console.error("Erro no processamento de benefícios/afiliado:", err));
+              tasks.push(benefitsAndAffiliateTask);
+
+              if (input.status === "completed" && order.affiliateCode) {
+                tasks.push((async () => {
+                  await benefitsAndAffiliateTask;
+                  const completedAffiliate = await getUserByAffiliateCode(order.affiliateCode as string);
+                  if (!completedAffiliate || completedAffiliate.id === order.userId) return;
+                  const completedCommission = Math.floor(Math.max(order.totalAmount, 0) * 0.10);
+                  const { notifyAffiliateOfOrder } = await import("./_core/affiliateNotifications");
+                  await notifyAffiliateOfOrder(completedAffiliate, order as any, "completed", completedCommission);
+                })().catch(err => console.error("Erro Notificar Afiliado após conclusão:", err)));
+              }
 
               await Promise.all(tasks);
 			            } catch (asyncError) {

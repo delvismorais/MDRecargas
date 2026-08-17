@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import { Mail, Loader2, Search, Eye, Copy, Send } from "lucide-react";
+import { Mail, Loader2, Search, Eye, Copy, Send, Save, RefreshCw } from "lucide-react";
 import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_WHATSAPP } from "@/const";
 
 // IMPORTANTE: Importe o ficheiro de templates que criámos!
@@ -45,7 +45,39 @@ export default function AdminEmailGenerator() {
   const [showPreview, setShowPreview] = useState(false);
 
   const sendEmailMutation = trpc.admin.notifications.sendEmail.useMutation();
+  const templatesQuery = trpc.admin.notifications.listEmailTemplates.useQuery();
+  const upsertTemplateMutation = trpc.admin.notifications.upsertEmailTemplate.useMutation();
+  const recoveryMutation = trpc.admin.notifications.runPendingRecovery.useMutation();
   const utils = trpc.useUtils();
+  const [templateSlug, setTemplateSlug] = useState("");
+  const [templateDraft, setTemplateDraft] = useState({ name: "", audience: "affiliate", subjectTemplate: "", introTemplate: "", messageTemplate: "", ctaLabel: "", isActive: 1 });
+
+  useEffect(() => {
+    const template = templatesQuery.data?.find((item) => item.slug === templateSlug) || templatesQuery.data?.[0];
+    if (!template) return;
+    if (!templateSlug) setTemplateSlug(template.slug);
+    setTemplateDraft({ name: template.name, audience: template.audience, subjectTemplate: template.subjectTemplate, introTemplate: template.introTemplate, messageTemplate: template.messageTemplate, ctaLabel: template.ctaLabel, isActive: template.isActive });
+  }, [templatesQuery.data, templateSlug]);
+
+  const handleSaveTemplate = async () => {
+    if (!templateSlug) return;
+    try {
+      await upsertTemplateMutation.mutateAsync({ slug: templateSlug, ...templateDraft, audience: templateDraft.audience as "customer" | "affiliate" | "recovery" });
+      await templatesQuery.refetch();
+      toast.success("Modelo de e-mail guardado.");
+    } catch (error: any) {
+      toast.error(error.message || "Não foi possível guardar o modelo.");
+    }
+  };
+
+  const handleRunRecovery = async () => {
+    try {
+      const result = await recoveryMutation.mutateAsync({ limit: 30 });
+      toast.success(`${result.sent} e-mail(s) de recuperação enviado(s).`);
+    } catch (error: any) {
+      toast.error(error.message || "Não foi possível executar a recuperação.");
+    }
+  };
 
   // Buscar dados do pedido
   const handleSearchOrder = async () => {
@@ -155,9 +187,10 @@ export default function AdminEmailGenerator() {
         </div>
 
         <Tabs defaultValue="generator" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="generator">Gerador de Email</TabsTrigger>
             <TabsTrigger value="preview">Pré-visualização</TabsTrigger>
+            <TabsTrigger value="models">Modelos e recuperação</TabsTrigger>
           </TabsList>
 
           {/* TAB 1: GERADOR */}
@@ -263,6 +296,36 @@ export default function AdminEmailGenerator() {
             ) : (
               <Card><CardContent className="pt-6 text-center text-gray-500">Busque um pedido</CardContent></Card>
             )}
+          </TabsContent>
+
+          <TabsContent value="models" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Modelos de e-mail</CardTitle>
+                <CardDescription>Edite os modelos dos afiliados e da recuperação. Use placeholders como {{nome}}, {{pedido}}, {{valor}}, {{comissao}}, {{codigo}} e {{produto}}.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  <Select value={templateSlug} onValueChange={setTemplateSlug}>
+                    <SelectTrigger className="sm:max-w-sm"><SelectValue placeholder="Escolha um modelo" /></SelectTrigger>
+                    <SelectContent>{(templatesQuery.data || []).map((template) => <SelectItem key={template.slug} value={template.slug}>{template.name}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <Button variant="outline" onClick={() => templatesQuery.refetch()} disabled={templatesQuery.isFetching} className="gap-2"><RefreshCw className={templatesQuery.isFetching ? "h-4 w-4 animate-spin" : "h-4 w-4"} /> Atualizar</Button>
+                </div>
+                {templateSlug && <div className="grid gap-4 md:grid-cols-2">
+                  <div><Label>Nome do modelo</Label><Input value={templateDraft.name} onChange={(e) => setTemplateDraft((draft) => ({ ...draft, name: e.target.value }))} /></div>
+                  <div><Label>Assunto</Label><Input value={templateDraft.subjectTemplate} onChange={(e) => setTemplateDraft((draft) => ({ ...draft, subjectTemplate: e.target.value }))} /></div>
+                  <div className="md:col-span-2"><Label>Introdução</Label><textarea value={templateDraft.introTemplate} onChange={(e) => setTemplateDraft((draft) => ({ ...draft, introTemplate: e.target.value }))} rows={3} className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm" /></div>
+                  <div className="md:col-span-2"><Label>Mensagem</Label><textarea value={templateDraft.messageTemplate} onChange={(e) => setTemplateDraft((draft) => ({ ...draft, messageTemplate: e.target.value }))} rows={4} className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm" /></div>
+                  <div><Label>Texto do botão</Label><Input value={templateDraft.ctaLabel} onChange={(e) => setTemplateDraft((draft) => ({ ...draft, ctaLabel: e.target.value }))} /></div>
+                  <div className="flex items-end"><Button onClick={handleSaveTemplate} disabled={upsertTemplateMutation.isPending} className="gap-2"><Save className="h-4 w-4" /> Guardar modelo</Button></div>
+                </div>}
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><CardTitle>Recuperação de vendas</CardTitle><CardDescription>Envia uma mensagem para pedidos pendentes com mais de duas horas. Cada pedido recebe no máximo uma mensagem por dia.</CardDescription></CardHeader>
+              <CardContent><Button onClick={handleRunRecovery} disabled={recoveryMutation.isPending} className="gap-2"><RefreshCw className={recoveryMutation.isPending ? "h-4 w-4 animate-spin" : "h-4 w-4"} /> Executar recuperação agora</Button></CardContent>
+            </Card>
           </TabsContent>
         </Tabs>
       </div>

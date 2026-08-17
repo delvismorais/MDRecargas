@@ -10,6 +10,8 @@ import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { pool } from "../db";
 import { verifyEmailService } from "./email";
+import { ENV } from "./env";
+import { runPendingOrderRecovery } from "./orderRecovery";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -37,6 +39,19 @@ async function startServer() {
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
+  app.post("/api/internal/recovery/run", async (req, res) => {
+    if (!ENV.recoveryCronSecret || req.get("x-recovery-secret") !== ENV.recoveryCronSecret) {
+      return res.status(404).json({ error: "Not found" });
+    }
+    try {
+      const result = await runPendingOrderRecovery(30);
+      return res.json({ success: true, ...result });
+    } catch (error) {
+      console.error("[Recovery] erro no cron:", error);
+      return res.status(500).json({ success: false, error: "Recovery failed" });
+    }
+  });
+
   // OAuth callback under /api/oauth/callback
   registerOAuthRoutes(app);
   // Dynamic Sitemap

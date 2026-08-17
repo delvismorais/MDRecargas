@@ -15,8 +15,14 @@ export const ENV = {
   cloudinaryApiKey: process.env.CLOUDINARY_API_KEY ?? "",
   cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET ?? "",
   geminiApiKey: process.env.GEMINI_API_KEY?.trim() ?? "",
+  // Provedores opcionais de baixo custo/gratuitos, usados apenas no servidor.
+  openRouterApiKey: process.env.OPENROUTER_API_KEY?.trim() ?? "",
+  openRouterModel: process.env.OPENROUTER_MODEL?.trim() || "openrouter/free",
+  groqApiKey: process.env.GROQ_API_KEY?.trim() ?? "",
+  groqModel: process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-20b",
   // Modelo configurável; Gemini 2.5 Flash oferece baixa latência e raciocínio para o assistente de catálogo.
   geminiModel: process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash",
+  llmProvider: process.env.LLM_PROVIDER?.trim().toLowerCase() || "auto",
   llmModel: process.env.LLM_MODEL?.trim() || "gpt-5-mini",
   // Zoho Mail: a caixa MD Recargas foi validada em smtp.zoho.com:587 com TLS.
   emailProvider,
@@ -36,6 +42,9 @@ export const ENV = {
   adminEmail: process.env.ADMIN_EMAIL?.trim() || process.env.EMAIL_USER?.trim() || "mdrecargas@morasio.shop",
   resendApiKey: process.env.RESEND_API_KEY || process.env.EMAIL_PASS || "",
   emailNoreply: process.env.EMAIL_NOREPLY || "MD Recargas <noreply@morasio.shop>",
+  aiEmailsEnabled: /^(1|true|yes|sim)$/i.test(process.env.AI_EMAILS_ENABLED || ""),
+  emailRecoveryEnabled: !/^(0|false|no|nao)$/i.test(process.env.EMAIL_RECOVERY_ENABLED || "true"),
+  recoveryCronSecret: process.env.RECOVERY_CRON_SECRET?.trim() ?? "",
   whatsappPhoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID ?? "",
   whatsappAccessToken: process.env.WHATSAPP_ACCESS_TOKEN ?? "",
   adminWhatsappNumber: process.env.ADMIN_WHATSAPP_NUMBER ?? "",
