@@ -390,43 +390,27 @@ async function invokeForgeLLM(params: InvokeParams): Promise<InvokeResult> {
 }
 
 export function isLLMConfigured() {
-  return Boolean(
-    (ENV.llmProvider === "openrouter" && ENV.openRouterApiKey) ||
-    (ENV.llmProvider === "groq" && ENV.groqApiKey) ||
-    (ENV.llmProvider === "forge" && ENV.forgeApiUrl && ENV.forgeApiKey) ||
-    (ENV.llmProvider === "gemini" && ENV.geminiApiKey) ||
-    (ENV.llmProvider === "auto" && (ENV.openRouterApiKey || ENV.groqApiKey || (ENV.forgeApiUrl && ENV.forgeApiKey) || ENV.geminiApiKey))
-  );
+  return Boolean(ENV.openRouterApiKey || ENV.groqApiKey || (ENV.forgeApiUrl && ENV.forgeApiKey) || ENV.geminiApiKey);
 }
 
 // --- Função Principal de Invocação ---
 
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   const providers: Array<{ name: string; enabled: boolean; run: () => Promise<InvokeResult> }> = [
-    { name: "openrouter", enabled: Boolean(ENV.openRouterApiKey), run: () => invokeOpenAICompatibleProvider(params, { baseUrl: "https://openrouter.ai/api", apiKey: ENV.openRouterApiKey, model: ENV.openRouterModel, provider: "openrouter" }) },
     { name: "groq", enabled: Boolean(ENV.groqApiKey), run: () => invokeOpenAICompatibleProvider(params, { baseUrl: "https://api.groq.com/openai", apiKey: ENV.groqApiKey, model: ENV.groqModel, provider: "groq" }) },
     { name: "forge", enabled: Boolean(ENV.forgeApiUrl && ENV.forgeApiKey), run: () => invokeForgeLLM(params) },
+    { name: "openrouter", enabled: Boolean(ENV.openRouterApiKey), run: () => invokeOpenAICompatibleProvider(params, { baseUrl: "https://openrouter.ai/api", apiKey: ENV.openRouterApiKey, model: ENV.openRouterModel, provider: "openrouter" }) },
   ];
 
-  if (ENV.llmProvider !== "auto") {
-    const selected = providers.find((provider) => provider.name === ENV.llmProvider);
-    if (selected?.enabled) {
-      try {
-        console.log(`[LLM] Invocando provedor selecionado: ${selected.name}`);
-        return await selected.run();
-      } catch (error: any) {
-        console.error(`[LLM] Falha no provedor ${selected.name}:`, error?.message || error);
-      }
-    }
-  } else {
-    for (const provider of providers) {
-      if (!provider.enabled) continue;
-      try {
-        console.log(`[LLM] Invocando provedor: ${provider.name}`);
-        return await provider.run();
-      } catch (error: any) {
-        console.error(`[LLM] Falha no provedor ${provider.name}:`, error?.message || error);
-      }
+  const selected = providers.find((provider) => provider.name === ENV.llmProvider);
+  const orderedProviders = selected ? [selected, ...providers.filter((provider) => provider.name !== selected.name)] : providers;
+  for (const provider of orderedProviders) {
+    if (!provider.enabled) continue;
+    try {
+      console.log(`[LLM] Invocando provedor: ${provider.name}`);
+      return await provider.run();
+    } catch (error: any) {
+      console.error(`[LLM] Falha no provedor ${provider.name}:`, error?.message || error);
     }
   }
 

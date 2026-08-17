@@ -22,7 +22,7 @@ export const ENV = {
   groqModel: process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-20b",
   // Modelo configurável; Gemini 2.5 Flash oferece baixa latência e raciocínio para o assistente de catálogo.
   geminiModel: process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash",
-  llmProvider: process.env.LLM_PROVIDER?.trim().toLowerCase() || "auto",
+  llmProvider: process.env.LLM_PROVIDER?.trim().toLowerCase() || "groq",
   llmModel: process.env.LLM_MODEL?.trim() || "gpt-5-mini",
   // Zoho Mail: a caixa MD Recargas foi validada em smtp.zoho.com:587 com TLS.
   emailProvider,

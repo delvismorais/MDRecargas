@@ -12,17 +12,17 @@ Configure estas variáveis somente no ambiente do servidor, nunca no frontend ou
 
 | Variável | Uso |
 |---|---|
-| `LLM_PROVIDER=auto` | Seleciona automaticamente OpenRouter, Groq, Forge e Gemini nessa ordem de fallback. |
-| `OPENROUTER_API_KEY` | Chave do OpenRouter. |
+| `LLM_PROVIDER=groq` | Usa o Groq como provedor principal e tenta Forge, OpenRouter e Gemini como fallback. |
+| `GROQ_API_KEY` | Chave principal do Groq. |
+| `GROQ_MODEL=openai/gpt-oss-20b` | Modelo principal do Groq; ajuste conforme os modelos liberados na conta. |
+| `OPENROUTER_API_KEY` | Chave alternativa do OpenRouter. |
 | `OPENROUTER_MODEL=openrouter/free` | Roteador gratuito do OpenRouter; pode ser substituído por um modelo `:free` disponível. |
-| `GROQ_API_KEY` | Chave alternativa do Groq. |
-| `GROQ_MODEL=openai/gpt-oss-20b` | Modelo do Groq; ajuste conforme os modelos liberados na conta. |
 | `BUILT_IN_FORGE_API_URL` e `BUILT_IN_FORGE_API_KEY` | Endpoint interno compatível; pode receber `LLM_MODEL=claude-haiku-4-5` se o endpoint disponibilizar Claude. |
 | `LLM_MODEL` | Modelo usado pelo Forge. Para Claude, o helper usa `max_tokens` corretamente. |
 | `GEMINI_API_KEY` | Fallback legado, opcional. |
 | `AI_EMAILS_ENABLED=true` | Permite que a IA gere assunto, introdução, mensagem e texto do botão dos e-mails. |
 | `EMAIL_RECOVERY_ENABLED=true` | Ativa a recuperação de pedidos pendentes. |
-| `RECOVERY_CRON_SECRET` | Segredo para o cron interno de recuperação. |
+| `RECOVERY_CRON_SECRET` | Segredo aleatório, longo e privado usado pelo cron interno de recuperação. |
 | `RESEND_API_KEY` | Envio de e-mail pelo Resend já existente. |
 | `TELCOSMS_API_KEY` | Envio de SMS pelo TelcoSMS já existente. O envio depende de saldo. |
 
@@ -43,7 +43,7 @@ curl -X POST "https://recargas.morasio.shop/api/internal/recovery/run" \\
   -H "x-recovery-secret: $RECOVERY_CRON_SECRET"
 ```
 
-No Render, configure um Cron Job para executar esse comando a cada seis horas, por exemplo, usando a URL pública do site e a mesma variável `RECOVERY_CRON_SECRET`. Também é possível executar manualmente no painel administrativo. Se a tabela de eventos ainda não tiver sido criada, o sistema não bloqueia a venda, mas a idempotência só fica totalmente ativa depois da migração SQL.
+No ambiente do servidor, configure `RECOVERY_CRON_SECRET` com um valor aleatório. Gere-o com `openssl rand -hex 32` e copie o resultado para a variável; não coloque o valor no GitHub, no frontend ou no SQL. Depois, configure um Cron Job para executar esse comando a cada seis horas, usando a URL pública do site e a mesma variável `RECOVERY_CRON_SECRET`. Também é possível executar manualmente no painel administrativo. Se a tabela de eventos ainda não tiver sido criada, o sistema não bloqueia a venda, mas a idempotência só fica totalmente ativa depois da migração SQL.
 
 ## Migração SQL
 
