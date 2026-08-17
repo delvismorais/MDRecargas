@@ -26,7 +26,7 @@ const statusMeta: Record<string, { label: string; description: string; icon: any
   },
   paid: {
     label: "Pagamento confirmado",
-    description: "O seu comprovativo foi confirmado. A equipa já pode iniciar a preparação da recarga.",
+    description: "O pagamento foi confirmado ou coberto por benefícios. A equipa já pode iniciar a preparação da recarga.",
     icon: BadgeCheck,
     accent: "#159b75",
     panel: "border-[#159b75]/30 bg-[#159b75]/10 text-[#08684f]",
@@ -382,6 +382,13 @@ export default function OrderTracking() {
                         {currentStatus.description}
                       </p>
 
+                      {order.totalAmount === 0 && (order.pointsUsed > 0 || order.affiliateBalanceUsed > 0) && ["paid", "processing", "completed"].includes(order.status) && (
+                        <div className="border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm leading-6 text-emerald-900">
+                          <p className="font-bold">Pagamento integral confirmado com benefícios.</p>
+                          <p className="mt-1">Foram usados {order.pointsUsed || 0} ponto(s) e {formatPrice(order.affiliateBalanceUsed || 0)} de saldo afiliado. Não é necessário enviar comprovativo.</p>
+                        </div>
+                      )}
+
                       {order.status === "pending" && <Button onClick={() => setLocation(`/sucesso?orderNumber=${order.orderNumber}`)} className="md-gold-button h-12 w-full rounded-none text-[10px] font-black uppercase tracking-[.12em]"><CreditCard className="mr-2 h-4 w-4" />Ver pagamento e enviar comprovativo</Button>}
 
                       {['cancelled', 'refunded'].includes(order.status) ? (
@@ -428,7 +435,7 @@ export default function OrderTracking() {
                         </div>
                         <div>
                           <p className="text-sm text-muted-foreground">Método de pagamento</p>
-                          <p className="font-medium capitalize">{order.paymentMethod.replace('_', ' ')}</p>
+                          <p className="font-medium capitalize">{order.totalAmount === 0 && (order.pointsUsed > 0 || order.affiliateBalanceUsed > 0) ? "Pontos e saldo afiliado" : order.paymentMethod.replace('_', ' ')}</p>
                         </div>
                         <div>
                           <p className="text-sm text-muted-foreground">Data do Pedido</p>

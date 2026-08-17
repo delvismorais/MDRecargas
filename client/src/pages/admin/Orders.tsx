@@ -1,16 +1,17 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { trpc } from "@/lib/trpc";
 import { formatPrice } from "@/const";
 import { POINT_VALUE_CENTS } from "@shared/const";
 import { toast } from "sonner";
-import { Eye, Loader2, Trash2, AlertTriangle, ExternalLink, FileCheck, FileText } from "lucide-react";
+import { Eye, Loader2, Trash2, AlertTriangle, ExternalLink, FileCheck, FileText, Search, SlidersHorizontal } from "lucide-react";
 
 const statusColors: Record<string, string> = {
   pending: "bg-yellow-500",
@@ -34,8 +35,25 @@ export default function AdminOrders() {
   const [adminNotes, setAdminNotes] = useState("");
   const [isUpdating, setIsUpdating] = useState(false);
   const [isDeletingAll, setIsDeletingAll] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [benefitFilter, setBenefitFilter] = useState("all");
 
   const { data: orders, isLoading, refetch } = trpc.admin.orders.list.useQuery();
+  const filteredOrders = useMemo(() => {
+    const normalizedSearch = searchQuery.trim().toLowerCase();
+    return (orders || []).filter((order) => {
+      const matchesSearch = !normalizedSearch || [order.orderNumber, order.customerName, order.customerPhone, order.customerEmail].filter(Boolean).some((value) => String(value).toLowerCase().includes(normalizedSearch));
+      const matchesStatus = statusFilter === "all" || order.status === statusFilter;
+      const hasBenefits = (order.pointsUsed || 0) > 0 || (order.affiliateBalanceUsed || 0) > 0;
+      const matchesBenefits = benefitFilter === "all"
+        || (benefitFilter === "benefits" && hasBenefits)
+        || (benefitFilter === "auto-paid" && order.totalAmount === 0 && hasBenefits && ["paid", "completed"].includes(order.status))
+        || (benefitFilter === "proof" && Boolean(order.proofUrl))
+        || (benefitFilter === "without-proof" && !order.proofUrl && order.status === "pending");
+      return matchesSearch && matchesStatus && matchesBenefits;
+    });
+  }, [orders, searchQuery, statusFilter, benefitFilter]);
   const updateStatusMutation = trpc.admin.orders.updateStatus.useMutation();
   const deleteOrderMutation = trpc.admin.orders.delete.useMutation();
   const deleteAllOrdersMutation = trpc.admin.orders.deleteAll.useMutation();
@@ -126,14 +144,42 @@ export default function AdminOrders() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Todos os Pedidos</CardTitle>
+          <CardTitle className="flex items-center gap-2"><SlidersHorizontal className="h-4 w-4" /> Todos os Pedidos <span className="text-sm font-normal text-muted-foreground">({filteredOrders.length}{orders?.length && filteredOrders.length !== orders.length ? ` de ${orders.length}` : ""})</span></CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
             <p className="text-center text-muted-foreground py-8">Carregando...</p>
           ) : orders && orders.length > 0 ? (
-            <div className="space-y-4">
-              {orders.map((order) => (
+            <div>
+              <div className="mb-5 grid gap-3 rounded-lg border bg-muted/20 p-3 md:grid-cols-[1fr_190px_220px]">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Pesquisar pedido, cliente ou telefone" className="pl-9 bg-background" />
+                </div>
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger className="bg-background"><SelectValue placeholder="Estado" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todos os estados</SelectItem>
+                    <SelectItem value="pending">Pendentes</SelectItem>
+                    <SelectItem value="paid">Pagos</SelectItem>
+                    <SelectItem value="processing">Em processamento</SelectItem>
+                    <SelectItem value="completed">Concluídos</SelectItem>
+                    <SelectItem value="cancelled">Cancelados</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={benefitFilter} onValueChange={setBenefitFilter}>
+                  <SelectTrigger className="bg-background"><SelectValue placeholder="Benefícios" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todos os pedidos</SelectItem>
+                    <SelectItem value="benefits">Usaram pontos/saldo</SelectItem>
+                    <SelectItem value="auto-paid">Pagos integralmente com benefícios</SelectItem>
+                    <SelectItem value="proof">Com comprovativo</SelectItem>
+                    <SelectItem value="without-proof">Pendentes sem comprovativo</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {filteredOrders.length > 0 ? <div className="space-y-4">
+              {filteredOrders.map((order) => (
                 <div key={order.id} className="border rounded-lg p-4">
                   <div className="flex items-start justify-between mb-4">
                     <div>
@@ -146,6 +192,7 @@ export default function AdminOrders() {
                       {order.proofUrl && <Badge className="bg-emerald-600"><FileCheck className="mr-1 h-3 w-3" /> Comprovativo</Badge>}
                       {order.pointsUsed > 0 && <Badge className="bg-amber-500 text-black">Pontos: {order.pointsUsed} (-{formatPrice(order.pointsUsed * POINT_VALUE_CENTS)})</Badge>}
                       {order.affiliateBalanceUsed > 0 && <Badge className="bg-violet-600">Saldo afiliado: -{formatPrice(order.affiliateBalanceUsed)}</Badge>}
+                      {order.status === "paid" && order.totalAmount === 0 && (order.pointsUsed > 0 || order.affiliateBalanceUsed > 0) && <Badge className="bg-emerald-600">Pago com benefícios</Badge>}
                       <Badge className={statusColors[order.status]}>
                         {statusLabels[order.status]}
                       </Badge>
@@ -281,6 +328,7 @@ export default function AdminOrders() {
                   </div>
                 </div>
               ))}
+              </div> : <div className="rounded-lg border border-dashed py-10 text-center"><p className="font-semibold">Nenhum pedido corresponde aos filtros.</p><p className="mt-1 text-sm text-muted-foreground">Experimente pesquisar outro cliente ou limpar os filtros.</p></div>}
             </div>
           ) : (
             <p className="text-center text-muted-foreground py-8">
