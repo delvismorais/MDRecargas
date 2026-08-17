@@ -2,7 +2,7 @@ import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
 import { InsertUser, users } from "../drizzle/schema";
 import { ENV } from './_core/env';
-import { eq, sql, desc, and } from "drizzle-orm";
+import { eq, sql, desc, and, gte } from "drizzle-orm";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 export let pool: mysql.Pool | null = null;
@@ -78,6 +78,44 @@ export async function updatePoints(userId: number, points: number, tx?: any) {
   const { users } = await import("../drizzle/schema");
   
   return db.update(users).set({ points: sql`${users.points} + ${points}` }).where(eq(users.id, userId));
+}
+
+/**
+ * Debita pontos de forma atômica. A condição no UPDATE impede saldo negativo
+ * mesmo quando duas compras são confirmadas ao mesmo tempo.
+ */
+export async function debitPointsIfSufficient(userId: number, points: number, tx?: any) {
+  if (!Number.isInteger(points) || points <= 0) throw new Error("Quantidade de pontos inválida.");
+  const db = tx || await getDb();
+  if (!db) throw new Error("Database not available");
+  const { users } = await import("../drizzle/schema");
+  const result = await db.update(users)
+    .set({ points: sql`${users.points} - ${points}` })
+    .where(and(eq(users.id, userId), gte(users.points, points)));
+
+  if ((result as any)?.affectedRows !== 1) {
+    throw new Error("Saldo de pontos insuficiente ou utilizador não encontrado.");
+  }
+  return result;
+}
+
+/**
+ * Debita saldo afiliado em centavos de forma atômica. A condição no UPDATE
+ * impede saldo negativo em compras concorrentes.
+ */
+export async function debitAffiliateBalanceIfSufficient(userId: number, amount: number, tx?: any) {
+  if (!Number.isInteger(amount) || amount <= 0) throw new Error("Valor de saldo afiliado inválido.");
+  const db = tx || await getDb();
+  if (!db) throw new Error("Database not available");
+  const { users } = await import("../drizzle/schema");
+  const result = await db.update(users)
+    .set({ affiliateBalance: sql`${users.affiliateBalance} - ${amount}` })
+    .where(and(eq(users.id, userId), gte(users.affiliateBalance, amount)));
+
+  if ((result as any)?.affectedRows !== 1) {
+    throw new Error("Saldo afiliado insuficiente ou utilizador não encontrado.");
+  }
+  return result;
 }
 
 export async function upsertUser(user: InsertUser): Promise<void> {

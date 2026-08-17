@@ -394,16 +394,17 @@ export const appRouter = router({
           playerId: z.string(),
           playerNickname: z.string().optional(),
           gameName: z.string(),
-          productId: z.number(),
+          productId: z.number().int().positive(),
+          variantId: z.number().int().positive().optional(),
           productName: z.string(),
           productPrice: z.number(),
-          quantity: z.number().default(1),
-        })),
+          quantity: z.number().int().min(1).max(99).default(1),
+        })).min(1).max(50),
       }))
       .mutation(async ({ input, ctx }) => {
-        const { getDb, createOrder, createOrderItem, getOrderByNumber, updatePoints, updateAffiliateBalance, getUserById, getOrderWithItems } = await import("./db");
+        const { getDb, createOrder, createOrderItem, getOrderByNumber, debitPointsIfSufficient, debitAffiliateBalanceIfSufficient, getUserById, getOrderWithItems } = await import("./db");
         const { notifyOwner } = await import("./_core/notification");
-        const { orders } = await import("../drizzle/schema");
+        const { orders, products, productVariants } = await import("../drizzle/schema");
         
         const db = await getDb();
         if (!db) throw new Error("Database not available");
@@ -411,7 +412,7 @@ export const appRouter = router({
         const generateOrderNumber = () => `MD${Math.floor(10000 + Math.random() * 90000)}`;
         const referenceAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ";
         const generatePaymentReference = () => Array.from({ length: 5 }, () => referenceAlphabet[Math.floor(Math.random() * referenceAlphabet.length)]).join("");
-        const { eq } = await import("drizzle-orm");
+        const { eq, inArray } = await import("drizzle-orm");
 
         let orderNumber = generateOrderNumber();
         let existing = await db.select().from(orders).where(eq(orders.orderNumber, orderNumber)).limit(1);
@@ -432,7 +433,52 @@ export const appRouter = router({
           attempts++;
         }
         if (referenceExists.length > 0) throw new Error("Não foi possível gerar uma referência de pagamento única.");
-        // Use totalAmount provided by frontend (which includes shipping and discounts)
+        // O total enviado pelo frontend é apenas informativo. O servidor recalcula
+        // produtos, variantes, frete e subtotal a partir do catálogo atual.
+        const requestedProductIds = [...new Set(input.items.map((item) => item.productId))];
+        const catalogProducts = await db.select().from(products).where(inArray(products.id, requestedProductIds));
+        const productById = new Map(catalogProducts.map((product) => [product.id, product]));
+        const catalogVariants = await db.select().from(productVariants)
+          .where(inArray(productVariants.productId, requestedProductIds));
+        const variantById = new Map(catalogVariants.filter((variant) => variant.isActive === 1).map((variant) => [variant.id, variant]));
+
+        const canonicalItems = input.items.map((item) => {
+          const product = productById.get(item.productId);
+          if (!product || product.isActive !== 1) {
+            throw new Error(`O produto ${item.productId} não está disponível.`);
+          }
+
+          const variant = item.variantId ? variantById.get(item.variantId) : undefined;
+          const productHasActiveVariants = catalogVariants.some((candidate) => candidate.productId === product.id && candidate.isActive === 1);
+          if (productHasActiveVariants && !variant) {
+            throw new Error(`Selecione uma opção válida para ${product.name}.`);
+          }
+          if (item.variantId && (!variant || variant.productId !== product.id)) {
+            throw new Error(`A opção escolhida para ${product.name} não está disponível.`);
+          }
+
+          const canonicalPrice = variant ? variant.price : product.price;
+          if (!Number.isInteger(canonicalPrice) || canonicalPrice <= 0) {
+            throw new Error(`${product.name} está disponível apenas sob consulta.`);
+          }
+
+          return {
+            productId: product.id,
+            productName: variant ? `${product.name} — ${variant.name}` : product.name,
+            productPrice: canonicalPrice,
+            quantity: item.quantity,
+            gameName: item.gameName,
+            playerId: item.playerId,
+            playerNickname: item.playerNickname || null,
+          };
+        });
+
+        const totalShipping = canonicalItems.reduce((total, item) => {
+          const product = productById.get(item.productId)!;
+          return total + (product.categoryType === "physical" ? Math.max(product.shippingCost || 0, 0) : 0);
+        }, 0);
+        const baseTotal = canonicalItems.reduce((total, item) => total + item.productPrice * item.quantity, 0) + totalShipping;
+
         const normalizedAffiliateCode = input.affiliateCode?.replace(/\s+/g, "").toUpperCase() || null;
         const affiliate = normalizedAffiliateCode ? await (async () => {
           const { getUserByAffiliateCode } = await import("./db");
@@ -442,8 +488,11 @@ export const appRouter = router({
           throw new Error("Código de convite inválido.");
         }
 
+        if ((input.usePoints > 0 || input.useAffiliateBalance > 0) && !ctx.user?.id) {
+          throw new Error("É necessário entrar na conta para usar pontos ou saldo afiliado.");
+        }
+
         const currentUser = ctx.user?.id ? await getUserById(ctx.user.id) : null;
-        const baseTotal = input.totalAmount ?? input.items.reduce((acc, item) => acc + item.productPrice * item.quantity, 0);
         const pointsDiscount = input.usePoints * POINT_VALUE_CENTS; // 1 ponto = 10 Kz (1000 centavos).
         const affiliateBalanceDiscount = input.useAffiliateBalance;
         if (input.usePoints < 0 || input.useAffiliateBalance < 0) {
@@ -468,14 +517,14 @@ export const appRouter = router({
         
         try {
           await db.transaction(async (tx) => {
-            // Desconto de Pontos
+            // Débitos condicionais: nenhuma compra concorrente pode levar
+            // pontos ou saldo afiliado abaixo de zero.
             if (input.usePoints > 0 && ctx.user?.id) {
-              await updatePoints(ctx.user.id, -input.usePoints, tx);
+              await debitPointsIfSufficient(ctx.user.id, input.usePoints, tx);
             }
 
-            // Desconto de Saldo de Afiliado
             if (input.useAffiliateBalance > 0 && ctx.user?.id) {
-              await updateAffiliateBalance(ctx.user.id, -input.useAffiliateBalance, tx);
+              await debitAffiliateBalanceIfSufficient(ctx.user.id, input.useAffiliateBalance, tx);
             }
 
             await createOrder({
@@ -521,11 +570,10 @@ export const appRouter = router({
               });
             }
 
-            for (const item of input.items) {
+            for (const item of canonicalItems) {
               await createOrderItem({
                 orderId: order.id,
                 ...item,
-                playerNickname: item.playerNickname || null,
               }, tx);
             }
 

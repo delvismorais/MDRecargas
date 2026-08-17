@@ -102,6 +102,7 @@ export default function ProductDetail() {
     }
     addItem({
       productId: product.id,
+      variantId: hasVariants && selectedVariant ? selectedVariant.id : undefined,
       productName: effectiveName,
       productPrice: effectivePrice,
       productImage: product.imageUrl || undefined,

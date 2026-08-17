@@ -300,6 +300,7 @@ export default function Checkout() {
           const gameData = gameDataByCartItem[item.cartItemId];
           return {
             productId: item.productId,
+            variantId: item.variantId,
             productName: item.productName,
             productPrice: item.productPrice,
             quantity: item.quantity,

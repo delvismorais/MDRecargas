@@ -3,6 +3,7 @@ import { createContext, useContext, useState, useEffect, ReactNode } from "react
 export interface CartItem {
   cartItemId: string; // Identificador único para cada entrada no carrinho
   productId: number;
+  variantId?: number;
   productName: string;
   productPrice: number;
   productImage?: string;
