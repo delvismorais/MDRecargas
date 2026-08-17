@@ -370,6 +370,7 @@ export default function Checkout() {
       })();
 
       const paymentInfo = PAYMENT_METHODS[formData.paymentMethod];
+      const autoPaid = result.autoPaid === true;
       let message = `*Novo Pedido - Morásio Digital*\n` +
         `*Número do Pedido:* ${result.orderNumber}\n\n` +
         `*Cliente:* ${formData.customerName}\n` +
@@ -387,10 +388,17 @@ export default function Checkout() {
       });
 
       const totalWithDiscount = payableTotal;
-      message += `\n*Método de Pagamento:* ${paymentInfo?.name || formData.paymentMethod}\n`;
-      message += `*Referência de Pagamento:* ${result.paymentReference}\n`;
+      message += `\n*Estado do pagamento:* ${autoPaid ? "PAGO — coberto integralmente por benefícios" : "Aguardando pagamento"}\n`;
+      message += `*Pontos usados:* ${formData.usePoints || 0}\n`;
+      message += `*Saldo afiliado usado:* ${formatPrice(formData.useAffiliateBalance || 0)}\n`;
       message += `*Total:* ${formatPrice(totalWithDiscount)}\n`;
-      message += `Use a referência acima na descrição do pagamento e envie o comprovativo na página do pedido.\n`;
+      if (!autoPaid) {
+        message += `*Método de Pagamento:* ${paymentInfo?.name || formData.paymentMethod}\n`;
+        message += `*Referência de Pagamento:* ${result.paymentReference || result.orderNumber}\n`;
+        message += `Use a referência acima na descrição do pagamento e envie o comprovativo na página do pedido.\n`;
+      } else {
+        message += `O pedido não requer pagamento adicional nem envio de comprovativo.\n`;
+      }
       const trackingLink = `${window.location.origin}/pedido/${result.orderNumber}`;
       message += `\n🔗 *Acompanhe seu pedido:* ${trackingLink}`;
 
@@ -403,7 +411,7 @@ export default function Checkout() {
 
       // A etapa seguinte mostra as instruções do método escolhido e recebe o comprovativo.
       // O WhatsApp continua opcional e é iniciado pelo próprio cliente.
-      window.location.href = `/sucesso?orderNumber=${result.orderNumber}&customerName=${encodeURIComponent(formData.customerName)}&msg=${encodeURIComponent(message)}`;
+      window.location.href = `/sucesso?orderNumber=${result.orderNumber}&customerName=${encodeURIComponent(formData.customerName)}&autoPaid=${autoPaid ? "1" : "0"}&msg=${encodeURIComponent(message)}`;
 
       toast.success("Pedido criado com sucesso!");
     } catch (error: any) {

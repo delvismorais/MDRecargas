@@ -385,8 +385,8 @@ export const appRouter = router({
         totalAmount: z.number().optional(), 
         paymentMethod: z.enum(["express", "paypay", "unitel", "iban_bai", "iban_bfa", "presencial", "whatsapp"]),
         notes: z.string().optional(),
-        usePoints: z.number().default(0),
-        useAffiliateBalance: z.number().default(0),
+        usePoints: z.number().int().min(0).default(0),
+        useAffiliateBalance: z.number().int().min(0).default(0),
         affiliateCode: z.string().trim().max(50).optional(),
         deliveryAddress: z.string().optional(),
         deliveryDate: z.string().optional(),
@@ -459,9 +459,11 @@ export const appRouter = router({
           throw new Error("Os descontos não podem ultrapassar o total do pedido.");
         }
         const finalTotal = baseTotal - pointsDiscount - affiliateBalanceDiscount;
+        const isFullyCoveredByBenefits = finalTotal === 0 && (input.usePoints > 0 || input.useAffiliateBalance > 0);
         const benefitSummary = [
           input.usePoints > 0 ? `Pontos usados: ${input.usePoints} (= ${formatPrice(pointsDiscount)})` : null,
           input.useAffiliateBalance > 0 ? `Saldo afiliado usado: ${formatPrice(input.useAffiliateBalance)}` : null,
+          isFullyCoveredByBenefits ? "Pagamento totalmente coberto por benefícios; não aguarda comprovativo" : null,
         ].filter(Boolean).join(" | ");
         
         try {
@@ -484,10 +486,10 @@ export const appRouter = router({
               customerPhone: input.customerPhone,
               totalAmount: finalTotal,
               paymentMethod: input.paymentMethod,
-              paymentReference,
+              paymentReference: isFullyCoveredByBenefits ? null : paymentReference,
               notes: input.notes || null,
               adminNotes: benefitSummary || null,
-              status: "pending" as const,
+              status: isFullyCoveredByBenefits ? "paid" as const : "pending" as const,
               affiliateCode: normalizedAffiliateCode,
               pointsUsed: input.usePoints,
               affiliateBalanceUsed: input.useAffiliateBalance,
@@ -550,12 +552,12 @@ export const appRouter = router({
 		              const notifications = [];
 
 		              // 1. Notificação SMS
-		              if (input.customerPhone) {
-		                notifications.push(
-		                  notifyOrderStatusSms(input.customerPhone, order.orderNumber, "created")
-		                    .catch(err => console.error("Erro SMS:", err))
-		                );
-		              }
+              if (input.customerPhone && !isFullyCoveredByBenefits) {
+                notifications.push(
+                  notifyOrderStatusSms(input.customerPhone, order.orderNumber, "created")
+                    .catch(err => console.error("Erro SMS:", err))
+                );
+              }
 
 		              // 2. Notificação Admin
 		              notifications.push(
@@ -611,7 +613,7 @@ export const appRouter = router({
 		              console.error("Erro no processamento assíncrono do pedido:", asyncError);
 		            }
 		          })();
-          return { success: true, orderNumber, paymentReference };
+          return { success: true, orderNumber, paymentReference: isFullyCoveredByBenefits ? null : paymentReference, autoPaid: isFullyCoveredByBenefits, status: isFullyCoveredByBenefits ? "paid" : "pending" };
         } catch (error: any) {
           throw new Error(error.message || "Erro no pedido em lote.");
         }
