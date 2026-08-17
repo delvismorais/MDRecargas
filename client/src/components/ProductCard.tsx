@@ -1,7 +1,7 @@
 import { Link } from "wouter";
 import { ArrowUpRight, Heart, Layers, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { formatPrice } from "@/const";
+import { formatPrice, formatPriceOrConsultation, hasPublishedPrice } from "@/const";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { trpc } from "@/lib/trpc";
@@ -62,7 +62,8 @@ export default function ProductCard({
   const displayOriginalPrice = hasVariants
     ? activeVariants.reduce((lowest, variant) => (variant.price < lowest.price ? variant : lowest), activeVariants[0])?.originalPrice ?? null
     : originalPrice;
-  const discount = displayOriginalPrice && displayOriginalPrice > displayPrice
+  const priceIsPublished = hasPublishedPrice(displayPrice);
+  const discount = priceIsPublished && displayOriginalPrice && displayOriginalPrice > displayPrice
     ? Math.round(((displayOriginalPrice - displayPrice) / displayOriginalPrice) * 100)
     : 0;
 
@@ -130,17 +131,17 @@ export default function ProductCard({
           ) : <div className="flex-1" />}
           <div className="mt-4 flex items-end justify-between border-t border-black/10 pt-3">
             <div>
-              {displayOriginalPrice && displayOriginalPrice > displayPrice && <p className="text-[10px] text-black/35 line-through">{formatPrice(displayOriginalPrice)}</p>}
+              {priceIsPublished && displayOriginalPrice && displayOriginalPrice > displayPrice && <p className="text-[10px] text-black/35 line-through">{formatPrice(displayOriginalPrice)}</p>}
               <AnimatePresence mode="wait">
                 <motion.p
-                  key={displayPrice}
+                  key={priceIsPublished ? displayPrice : "consultation"}
                   initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
-                  className="text-sm font-black tracking-tight text-[#ee3c2d]"
+                  className={`text-sm font-black tracking-tight ${priceIsPublished ? "text-[#ee3c2d]" : "text-black/55"}`}
                 >
-                  {hasVariants && <span className="mr-1 text-[9px] font-bold uppercase tracking-[.08em] text-black/40">Desde</span>}
-                  {formatPrice(displayPrice)}
+                  {priceIsPublished && hasVariants && <span className="mr-1 text-[9px] font-bold uppercase tracking-[.08em] text-black/40">Desde</span>}
+                  {formatPriceOrConsultation(displayPrice)}
                 </motion.p>
               </AnimatePresence>
             </div>

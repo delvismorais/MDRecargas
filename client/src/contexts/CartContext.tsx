@@ -10,6 +10,7 @@ export interface CartItem {
   quantity: number;
   categoryType?: 'digital' | 'physical';
   productSubtype?: 'physical' | 'digital_game' | 'digital_other';
+  requiresPlayerId?: number;
   shippingCost?: number;
 }
 

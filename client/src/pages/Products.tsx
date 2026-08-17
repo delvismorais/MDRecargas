@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { trpc } from "@/lib/trpc";
 import { APP_TITLE } from "@/const";
-import { useSearch } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { Filter, X, SlidersHorizontal, ArrowRight } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
@@ -21,6 +21,11 @@ export default function Products() {
   const { data: products, isLoading } = trpc.products.list.useQuery({});
   const { data: categories } = trpc.categories.list.useQuery();
   const searchString = useSearch();
+  const [, setLocation] = useLocation();
+  const searchQuery = useMemo(() => {
+    const params = new URLSearchParams(searchString || window.location.search);
+    return params.get("busca")?.trim() || "";
+  }, [searchString]);
 
   useEffect(() => {
     if (!categories) return;
@@ -51,7 +56,17 @@ export default function Products() {
 
   const processedProducts = useMemo(() => {
     if (!products) return { primary: [] as any[], suggestions: [] as any[], total: 0 };
-    const filtered = selectedSubCategory ? products.filter((product: any) => product.subCategory === selectedSubCategory) : products;
+    const normalizedSearch = searchQuery.toLocaleLowerCase("pt-AO");
+    const filtered = products.filter((product: any) => {
+      const categoryName = categories?.find((category: any) => category.id === product.categoryId)?.name || "";
+      const searchableText = [product.name, product.shortDescription, product.description, product.subCategory, categoryName]
+        .filter(Boolean)
+        .join(" ")
+        .toLocaleLowerCase("pt-AO");
+      const matchesSearch = !normalizedSearch || searchableText.includes(normalizedSearch);
+      const matchesSubCategory = !selectedSubCategory || product.subCategory === selectedSubCategory;
+      return matchesSearch && matchesSubCategory;
+    });
     const categoryMatched: any[] = [];
     const others: any[] = [];
 
@@ -70,14 +85,15 @@ export default function Products() {
     const primary = sortProducts(categoryMatched);
     const suggestions = sortProducts(others);
     return { primary, suggestions, total: primary.length + suggestions.length };
-  }, [products, selectedCategory, selectedSubCategory, sortBy]);
+  }, [products, categories, searchQuery, selectedCategory, selectedSubCategory, sortBy]);
 
   const clearFilters = () => {
     setSelectedCategory(undefined);
     setSelectedSubCategory(undefined);
     setSortBy("featured");
+    setLocation("/produtos");
   };
-  const hasActiveFilters = selectedCategory !== undefined || selectedSubCategory !== undefined || sortBy !== "featured";
+  const hasActiveFilters = Boolean(searchQuery) || selectedCategory !== undefined || selectedSubCategory !== undefined || sortBy !== "featured";
   const categoryName = selectedCategory ? categories?.find((category) => category.id === selectedCategory)?.name : undefined;
 
   const renderProductCard = (product: any, index: number) => {
@@ -155,6 +171,7 @@ export default function Products() {
             {hasActiveFilters && (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[10px] font-bold uppercase tracking-[.12em] text-black/45">Ativos:</span>
+                {searchQuery && <Badge className="rounded-none bg-[#f5b721] px-2 py-1 text-[10px] text-black hover:bg-[#f5b721]">Busca: {searchQuery}<button onClick={clearFilters} className="ml-2"><X className="h-3 w-3" /></button></Badge>}
                 {selectedCategory && <Badge className="rounded-none bg-[#171717] px-2 py-1 text-[10px] text-white hover:bg-[#171717]">{categoryName}<button onClick={() => setSelectedCategory(undefined)} className="ml-2"><X className="h-3 w-3" /></button></Badge>}
                 {selectedSubCategory && <Badge className="rounded-none bg-[#171717] px-2 py-1 text-[10px] text-white hover:bg-[#171717]">{selectedSubCategory}<button onClick={() => setSelectedSubCategory(undefined)} className="ml-2"><X className="h-3 w-3" /></button></Badge>}
                 {sortBy !== "featured" && <Badge className="rounded-none bg-[#f5b721] px-2 py-1 text-[10px] text-black hover:bg-[#f5b721]">Ordenação aplicada<button onClick={() => setSortBy("featured")} className="ml-2"><X className="h-3 w-3" /></button></Badge>}
@@ -167,10 +184,10 @@ export default function Products() {
         <section className="md-paper md-card-grid min-h-[500px] py-12 md:py-16">
           <div className="container">
             <div className="mb-8 flex flex-col gap-4 border-b border-black/15 pb-6 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="md-section-kicker">{categoryName ? `Categoria: ${categoryName}` : "Todos os produtos"}</p>
-                <h2 className="font-display mt-2 text-5xl font-black uppercase leading-[.8] tracking-[-.045em] md:text-6xl">{categoryName || "Escolha o seu jogo"}</h2>
-              </div>
+                <div>
+                  <p className="md-section-kicker">{categoryName ? `Categoria: ${categoryName}` : searchQuery ? `Busca: ${searchQuery}` : "Todos os produtos"}</p>
+                  <h2 className="font-display mt-2 text-5xl font-black uppercase leading-[.8] tracking-[-.045em] md:text-6xl">{categoryName || (searchQuery ? "Resultados encontrados" : "Escolha o seu jogo")}</h2>
+                </div>
               <p className="text-sm text-black/50">{processedProducts.total} produto{processedProducts.total !== 1 ? "s" : ""} encontrado{processedProducts.total !== 1 ? "s" : ""}</p>
             </div>
 

@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { trpc } from "@/lib/trpc";
 import { formatPrice } from "@/const";
+import { POINT_VALUE_CENTS } from "@shared/const";
 import { toast } from "sonner";
 import { Eye, Loader2, Trash2, AlertTriangle, ExternalLink, FileCheck, FileText } from "lucide-react";
 
@@ -143,6 +144,8 @@ export default function AdminOrders() {
                     </div>
                     <div className="flex flex-wrap justify-end gap-2">
                       {order.proofUrl && <Badge className="bg-emerald-600"><FileCheck className="mr-1 h-3 w-3" /> Comprovativo</Badge>}
+                      {order.pointsUsed > 0 && <Badge className="bg-amber-500 text-black">Pontos: {order.pointsUsed} (-{formatPrice(order.pointsUsed * POINT_VALUE_CENTS)})</Badge>}
+                      {order.affiliateBalanceUsed > 0 && <Badge className="bg-violet-600">Saldo afiliado: -{formatPrice(order.affiliateBalanceUsed)}</Badge>}
                       <Badge className={statusColors[order.status]}>
                         {statusLabels[order.status]}
                       </Badge>
@@ -211,8 +214,20 @@ export default function AdminOrders() {
                             <div>
                               <Label>Método de Pagamento</Label>
                               <p className="text-sm capitalize">{order.paymentMethod}</p>
+                              {order.paymentReference && <p className="mt-1 text-xs text-muted-foreground">Referência: {order.paymentReference}</p>}
                             </div>
                           </div>
+
+                          {(order.pointsUsed > 0 || order.affiliateBalanceUsed > 0 || order.pointsAwarded > 0) && (
+                            <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+                              <p className="font-semibold">Benefícios financeiros aplicados</p>
+                              <div className="mt-2 grid gap-1 sm:grid-cols-3">
+                                <span>Pontos usados: <strong>{order.pointsUsed || 0}</strong></span>
+                                <span>Saldo afiliado: <strong>{formatPrice(order.affiliateBalanceUsed || 0)}</strong></span>
+                                <span>Pontos ganhos: <strong>{order.pointsAwarded || 0}</strong></span>
+                              </div>
+                            </div>
+                          )}
 
                           <div className="rounded-lg border border-dashed border-black/20 bg-black/[.025] p-4">
                             <Label className="flex items-center gap-2"><FileCheck className="h-4 w-4 text-[#ee3c2d]" /> Comprovativo de Pagamento</Label>

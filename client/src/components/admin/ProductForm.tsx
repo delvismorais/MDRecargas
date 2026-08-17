@@ -39,6 +39,7 @@ export default function ProductForm({ product, categories, onSuccess }: ProductF
     isDynamic: product?.isDynamic === 1,
     categoryType: product?.categoryType || "digital",
     productSubtype: product?.productSubtype || "digital_game",
+    requiresPlayerId: product?.requiresPlayerId === 1,
     subCategory: product?.subCategory || "",
     shippingCost: product?.shippingCost ? (product.shippingCost / 100).toString() : "0",
     additionalImages: product?.additionalImages || [],
@@ -193,6 +194,7 @@ export default function ProductForm({ product, categories, onSuccess }: ProductF
         isDynamic: formData.isDynamic ? 1 : 0,
         categoryType: formData.categoryType as "digital" | "physical",
         productSubtype: formData.productSubtype as "physical" | "digital_game" | "digital_other",
+        requiresPlayerId: formData.requiresPlayerId ? 1 : 0,
         subCategory: formData.subCategory || undefined,
         shippingCost: formData.categoryType === "physical" ? Math.round(Number(formData.shippingCost) * 100) : 0,
         additionalImages: formData.additionalImages.length > 0 ? formData.additionalImages : undefined,
@@ -294,10 +296,26 @@ export default function ProductForm({ product, categories, onSuccess }: ProductF
               <SelectValue placeholder="Selecione o subtipo" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="digital_game">Digital - Jogo (requer ID e Nick)</SelectItem>
+              <SelectItem value="digital_game">Digital - Jogo</SelectItem>
               <SelectItem value="digital_other">Digital - Outros (PDF, eBook, Curso, etc.)</SelectItem>
             </SelectContent>
           </Select>
+        </div>
+      )}
+
+      {formData.categoryType === "digital" && (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 p-4">
+          <div className="flex items-start gap-3">
+            <Checkbox
+              id="requiresPlayerId"
+              checked={formData.requiresPlayerId}
+              onCheckedChange={(checked) => setFormData({ ...formData, requiresPlayerId: checked === true })}
+            />
+            <div>
+              <Label htmlFor="requiresPlayerId" className="cursor-pointer font-semibold">Exigir ID do jogador no checkout</Label>
+              <p className="mt-1 text-xs text-muted-foreground">Use apenas quando a entrega depender de um ID. O nickname continua opcional; Free Fire exige verificação automática no checkout.</p>
+            </div>
+          </div>
         </div>
       )}
 

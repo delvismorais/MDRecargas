@@ -78,6 +78,14 @@ export function formatPrice(cents: number): string {
   return `${(cents / 100).toFixed(2).replace('.', ',')} Kz`;
 }
 
+export function hasPublishedPrice(cents: number | null | undefined): cents is number {
+  return typeof cents === "number" && Number.isFinite(cents) && cents > 0;
+}
+
+export function formatPriceOrConsultation(cents: number | null | undefined): string {
+  return hasPublishedPrice(cents) ? formatPrice(cents) : "Preço sob consulta";
+}
+
 export function getWhatsAppLink(message: string): string {
   return `https://wa.me/${CONTACT_WHATSAPP}?text=${encodeURIComponent(message)}`;
 }

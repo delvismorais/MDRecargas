@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { formatPrice, APP_TITLE } from "@/const";
+import { formatPrice, formatPriceOrConsultation, hasPublishedPrice, getWhatsAppLink, APP_TITLE } from "@/const";
 import { useCart } from "@/contexts/CartContext";
 import { ArrowLeft, ShoppingCart, Star, Check, Truck, Package, Shield, RotateCcw, ChevronLeft, ChevronRight, Minus, Plus, Layers, ArrowRight, Heart } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -88,7 +88,7 @@ export default function ProductDetail() {
       type: "product",
       keywords: [...(DEFAULT_SEO_CONFIG.keywords || []), product.name, "recarga", "jogo"],
     });
-    addStructuredData(createProductSchema({ name: product.name, description, price: product.price, image: product.imageUrl || DEFAULT_SEO_CONFIG.image }));
+    addStructuredData(createProductSchema({ name: product.name, description, price: hasPublishedPrice(product.price) ? product.price : undefined, image: product.imageUrl || DEFAULT_SEO_CONFIG.image }));
   }, [product]);
 
   const handleAddToCart = () => {
@@ -96,6 +96,10 @@ export default function ProductDetail() {
     const categoryName = categories?.find((category: any) => category.id === product.categoryId)?.name || "Jogo";
     const effectiveName = hasVariants && selectedVariant ? `${product.name} — ${selectedVariant.name}` : product.name;
     const effectivePrice = hasVariants && selectedVariant ? selectedVariant.price : product.price;
+    if (!hasPublishedPrice(effectivePrice)) {
+      toast.info("Este produto está com preço sob consulta. Fale connosco pelo WhatsApp para confirmar disponibilidade.");
+      return;
+    }
     addItem({
       productId: product.id,
       productName: effectiveName,
@@ -104,6 +108,7 @@ export default function ProductDetail() {
       gameName: categoryName,
       categoryType: product.categoryType,
       productSubtype: product.productSubtype || "digital_game",
+      requiresPlayerId: product.requiresPlayerId || 0,
       shippingCost: product.shippingCost || 0,
       quantity,
     });
@@ -111,6 +116,11 @@ export default function ProductDetail() {
   };
 
   const handleBuyNow = () => {
+    const effectivePrice = hasVariants && selectedVariant ? selectedVariant.price : product?.price;
+    if (!hasPublishedPrice(effectivePrice)) {
+      toast.info("Este produto está com preço sob consulta. Fale connosco pelo WhatsApp para confirmar disponibilidade.");
+      return;
+    }
     clearCart();
     window.setTimeout(() => {
       handleAddToCart();
@@ -151,7 +161,8 @@ export default function ProductDetail() {
   const isFreeShipping = product.shippingCost === 0;
   const effectivePrice = hasVariants && selectedVariant ? selectedVariant.price : product.price;
   const effectiveOriginalPrice = hasVariants && selectedVariant ? selectedVariant.originalPrice : product.originalPrice;
-  const discount = effectiveOriginalPrice && effectiveOriginalPrice > effectivePrice ? Math.round(((effectiveOriginalPrice - effectivePrice) / effectiveOriginalPrice) * 100) : 0;
+  const priceIsPublished = hasPublishedPrice(effectivePrice);
+  const discount = priceIsPublished && effectiveOriginalPrice && effectiveOriginalPrice > effectivePrice ? Math.round(((effectiveOriginalPrice - effectivePrice) / effectiveOriginalPrice) * 100) : 0;
   const videoEmbedUrl = product.videoUrl ? getYouTubeEmbedUrl(product.videoUrl) : null;
   const isFavorite = favoritesQuery.data?.includes(product.id) || false;
 
@@ -193,7 +204,8 @@ export default function ProductDetail() {
 
               <div className="mt-6 border-y border-black/12 py-5">
                 <p className="text-[10px] font-black uppercase tracking-[.14em] text-black/40">Preço {hasVariants ? "a partir de" : ""}</p>
-                <div className="mt-2 flex flex-wrap items-end gap-3"><span className="font-display text-5xl font-black tracking-[-.04em] text-[#ee3c2d]">{formatPrice(effectivePrice)}</span>{effectiveOriginalPrice && effectiveOriginalPrice > effectivePrice && <span className="mb-1 text-sm text-black/35 line-through">{formatPrice(effectiveOriginalPrice)}</span>}</div>
+                <div className="mt-2 flex flex-wrap items-end gap-3"><span className={`font-display text-5xl font-black tracking-[-.04em] ${priceIsPublished ? "text-[#ee3c2d]" : "text-black/55"}`}>{formatPriceOrConsultation(effectivePrice)}</span>{priceIsPublished && effectiveOriginalPrice && effectiveOriginalPrice > effectivePrice && <span className="mb-1 text-sm text-black/35 line-through">{formatPrice(effectiveOriginalPrice)}</span>}</div>
+                {!priceIsPublished && <a href={getWhatsAppLink(`Olá, gostaria de consultar a disponibilidade e o preço de ${product.name}.`)} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-xs font-bold text-[#ee3c2d] underline-offset-4 hover:underline">Consultar pelo WhatsApp</a>}
               </div>
 
               {hasVariants && <div className="mt-6"><div className="mb-3 flex items-center gap-2 text-[10px] font-black uppercase tracking-[.12em] text-[#171717]"><Layers className="h-4 w-4 text-[#ee3c2d]" /> Escolha a opção</div><VariantSelectorGGMAX variants={activeVariants.map((variant: any) => ({ id: variant.id, name: variant.name, sku: variant.sku, price: variant.price, originalPrice: variant.originalPrice, description: variant.description }))} selectedVariantId={selectedVariant?.id ?? undefined} onSelectVariant={(variant) => setSelectedVariant(activeVariants.find((item: any) => item.id === variant.id) || null)} productName={product.name} />{selectedVariant?.description && <p className="mt-2 text-xs leading-5 text-black/55">{selectedVariant.description}</p>}</div>}
@@ -204,8 +216,8 @@ export default function ProductDetail() {
               <div className="mt-6 flex items-center justify-between border-t border-black/12 pt-5"><span className="text-[10px] font-black uppercase tracking-[.12em] text-black/55">Quantidade</span><div className="flex items-center border border-black/20"><button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="p-2.5 hover:bg-black/5" aria-label="Diminuir quantidade"><Minus className="h-4 w-4" /></button><span className="w-9 text-center text-sm font-black">{quantity}</span><button onClick={() => setQuantity(quantity + 1)} className="p-2.5 hover:bg-black/5" aria-label="Aumentar quantidade"><Plus className="h-4 w-4" /></button></div></div>
 
               <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-                <Button onClick={handleBuyNow} className="md-gold-button h-14 rounded-none text-[10px] font-black uppercase tracking-[.13em]">Comprar agora <ArrowRight className="ml-2 h-4 w-4" /></Button>
-                <Button onClick={handleAddToCart} className="h-14 rounded-none bg-[#171717] text-[10px] font-black uppercase tracking-[.13em] text-white hover:bg-[#ee3c2d]"><ShoppingCart className="mr-2 h-4 w-4" /> Adicionar</Button>
+                <Button onClick={handleBuyNow} disabled={!priceIsPublished} className="md-gold-button h-14 rounded-none text-[10px] font-black uppercase tracking-[.13em]">Comprar agora <ArrowRight className="ml-2 h-4 w-4" /></Button>
+                <Button onClick={handleAddToCart} disabled={!priceIsPublished} className="h-14 rounded-none bg-[#171717] text-[10px] font-black uppercase tracking-[.13em] text-white hover:bg-[#ee3c2d]"><ShoppingCart className="mr-2 h-4 w-4" /> Adicionar</Button>
               </div>
 
               <div className="mt-7 grid grid-cols-3 border-t border-black/12 pt-5 text-center"><div><Truck className="mx-auto h-5 w-5 text-[#ee3c2d]" /><p className="mt-2 text-[9px] font-bold uppercase leading-4 text-black/55">{isPhysical ? "Entrega rápida" : "Entrega instantânea"}</p></div><div><Shield className="mx-auto h-5 w-5 text-[#ee3c2d]" /><p className="mt-2 text-[9px] font-bold uppercase leading-4 text-black/55">Compra segura</p></div><div><RotateCcw className="mx-auto h-5 w-5 text-[#ee3c2d]" /><p className="mt-2 text-[9px] font-bold uppercase leading-4 text-black/55">Suporte 24/7</p></div></div>

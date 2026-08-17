@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { Link } from "wouter";
-import { formatPrice } from "@/const";
+import { formatPriceOrConsultation, hasPublishedPrice, formatPrice } from "@/const";
 import { useDebounce } from "@/hooks/useDebounce";
 
 interface ProductSearchProps {
@@ -126,10 +126,10 @@ export default function ProductSearch({
                       )}
                     </div>
                     <div className="text-right flex-shrink-0">
-                      <p className="font-bold text-sm text-primary">
-                        {formatPrice(product.price)}
+                      <p className={`font-bold text-sm ${hasPublishedPrice(product.price) ? "text-primary" : "text-muted-foreground"}`}>
+                        {formatPriceOrConsultation(product.price)}
                       </p>
-                      {product.originalPrice && product.originalPrice > product.price && (
+                      {hasPublishedPrice(product.price) && product.originalPrice && product.originalPrice > product.price && (
                         <p className="text-xs text-muted-foreground line-through">
                           {formatPrice(product.originalPrice)}
                         </p>

@@ -1,5 +1,5 @@
 
-import { COOKIE_NAME, COMPANY_INFO } from "@shared/const";
+import { COOKIE_NAME, COMPANY_INFO, POINTS_EARN_THRESHOLD_CENTS, POINT_VALUE_CENTS } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
@@ -7,6 +7,7 @@ import { z } from "zod";
 import { sql } from "drizzle-orm";
 import { sendEmail } from "./_core/email";
 import { generateEmailSubject, generateEmailHTML } from "./_core/emailTemplates";
+import { formatPrice } from "../client/src/const";
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -443,7 +444,7 @@ export const appRouter = router({
 
         const currentUser = ctx.user?.id ? await getUserById(ctx.user.id) : null;
         const baseTotal = input.totalAmount ?? input.items.reduce((acc, item) => acc + item.productPrice * item.quantity, 0);
-        const pointsDiscount = input.usePoints * 10000; // 1 ponto = 100 Kz.
+        const pointsDiscount = input.usePoints * POINT_VALUE_CENTS; // 1 ponto = 10 Kz (1000 centavos).
         const affiliateBalanceDiscount = input.useAffiliateBalance;
         if (input.usePoints < 0 || input.useAffiliateBalance < 0) {
           throw new Error("Os descontos informados são inválidos.");
@@ -458,6 +459,10 @@ export const appRouter = router({
           throw new Error("Os descontos não podem ultrapassar o total do pedido.");
         }
         const finalTotal = baseTotal - pointsDiscount - affiliateBalanceDiscount;
+        const benefitSummary = [
+          input.usePoints > 0 ? `Pontos usados: ${input.usePoints} (= ${formatPrice(pointsDiscount)})` : null,
+          input.useAffiliateBalance > 0 ? `Saldo afiliado usado: ${formatPrice(input.useAffiliateBalance)}` : null,
+        ].filter(Boolean).join(" | ");
         
         try {
           await db.transaction(async (tx) => {
@@ -481,6 +486,7 @@ export const appRouter = router({
               paymentMethod: input.paymentMethod,
               paymentReference,
               notes: input.notes || null,
+              adminNotes: benefitSummary || null,
               status: "pending" as const,
               affiliateCode: normalizedAffiliateCode,
               pointsUsed: input.usePoints,
@@ -555,12 +561,13 @@ export const appRouter = router({
 		              notifications.push(
 		                notifyOwner({
 		                  title: `Novo Pedido Recebido - #${fullOrder.orderNumber}`,
-		                  content: `Um novo pedido foi realizado no site.\n\n` +
-		                    `Pedido: #${fullOrder.orderNumber}\n` +
-		                    `Cliente: ${fullOrder.customerName}\n` +
-		                    `Valor: ${formatPrice(fullOrder.totalAmount)}\n` +
-		                    `Método: ${fullOrder.paymentMethod}\n\n` +
-		                    `Acesse o painel administrativo para mais detalhes.`
+                  content: `Um novo pedido foi realizado no site.\n\n` +
+                    `Pedido: #${fullOrder.orderNumber}\n` +
+                    `Cliente: ${fullOrder.customerName}\n` +
+                    `Valor: ${formatPrice(fullOrder.totalAmount)}\n` +
+                    `Método: ${fullOrder.paymentMethod}\n` +
+                    `${benefitSummary ? `Benefícios usados: ${benefitSummary}\n` : ""}\n` +
+                    `Acesse o painel administrativo para mais detalhes.`
 		                }).catch(err => console.error("Erro Notificar Admin:", err))
 		              );
 
@@ -870,6 +877,7 @@ export const appRouter = router({
           // Novos campos
           categoryType: z.enum(["digital", "physical"]).default("digital"),
           productSubtype: z.enum(["physical", "digital_game", "digital_other"]).default("digital_game"),
+          requiresPlayerId: z.number().int().min(0).max(1).default(0),
           subCategory: z.string().optional(),
           shippingCost: z.number().default(0),
           additionalImages: z.array(z.string()).optional(),
@@ -903,6 +911,7 @@ export const appRouter = router({
             // Novos campos
             categoryType: z.enum(["digital", "physical"]).optional(),
             productSubtype: z.enum(["physical", "digital_game", "digital_other"]).optional(),
+            requiresPlayerId: z.number().int().min(0).max(1).optional(),
             subCategory: z.string().optional(),
             shippingCost: z.number().optional(),
             additionalImages: z.array(z.string()).optional(),
@@ -1327,9 +1336,11 @@ export const appRouter = router({
               tasks.push(db.transaction(async (tx) => {
                 if (order.status === "completed") {
                   if (order.userId && !order.pointsAwarded) {
-                    const pointsToEarn = Math.floor(Math.max(order.totalAmount, 0) / 10000); // 1 ponto por 100 Kz.
-                    if (pointsToEarn > 0) await updatePoints(order.userId, pointsToEarn, tx);
-                    await tx.update(orders).set({ pointsAwarded: 1 }).where(eq(orders.id, order.id));
+                    const pointsToEarn = Math.floor(Math.max(order.totalAmount, 0) / POINTS_EARN_THRESHOLD_CENTS) * 1; // 1 ponto por cada 1.000 Kz.
+                    if (pointsToEarn > 0) {
+                      await updatePoints(order.userId, pointsToEarn, tx);
+                      await tx.update(orders).set({ pointsAwarded: pointsToEarn }).where(eq(orders.id, order.id));
+                    }
                   }
 
                   if (order.affiliateCode) {
@@ -1799,7 +1810,7 @@ export const appRouter = router({
             result += "- Comprovativo: Após pagar, envie o comprovativo no checkout para confirmação.\n";
             
             result += "\n⭐ SISTEMA DE PONTOS:\n";
-            result += "- Ganhe 1 ponto a cada 100 Kz gastos\n";
+            result += "- Ganhe 1 ponto a cada 1.000 Kz gastos\n";
             result += "- Use pontos como desconto em compras futuras\n";
             result += "- Pontos são acumulados automaticamente após cada compra confirmada\n";
             

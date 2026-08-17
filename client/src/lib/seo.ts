@@ -207,7 +207,7 @@ export function createOrganizationSchema() {
 export function createProductSchema(product: {
   name: string;
   description: string;
-  price: number;
+  price?: number;
   image?: string;
   rating?: number;
   reviews?: number;
@@ -218,12 +218,14 @@ export function createProductSchema(product: {
     name: product.name,
     description: product.description,
     image: product.image || 'https://recargas.morasio.shop/logo.png',
-    offers: {
-      '@type': 'Offer',
-      price: (product.price / 100).toFixed(2),
-      priceCurrency: 'AOA',
-      availability: 'https://schema.org/InStock',
-    },
+    ...(typeof product.price === 'number' && product.price > 0 && {
+      offers: {
+        '@type': 'Offer',
+        price: (product.price / 100).toFixed(2),
+        priceCurrency: 'AOA',
+        availability: 'https://schema.org/InStock',
+      },
+    }),
     ...(product.rating && {
       aggregateRating: {
         '@type': 'AggregateRating',

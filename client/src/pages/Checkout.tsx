@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useCart } from "@/contexts/CartContext";
 import { formatPrice, PAYMENT_METHODS, getWhatsAppLink } from "@/const";
+import { POINT_VALUE_CENTS } from "@shared/const";
 import { getStoredAffiliateCode, normalizeAffiliateCode } from "@/lib/affiliate";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -59,9 +60,9 @@ export default function Checkout() {
   });
 
   const orderSubtotal = totalAmount + totalShippingCost;
-  const maxRedeemablePoints = Math.min(user?.points || 0, Math.floor(orderSubtotal / 10000));
-  const pointsDiscount = formData.usePoints * 10000;
   const affiliateBalanceDiscount = formData.useAffiliateBalance;
+  const maxRedeemablePoints = Math.min(user?.points || 0, Math.floor(Math.max(0, orderSubtotal - affiliateBalanceDiscount) / POINT_VALUE_CENTS));
+  const pointsDiscount = formData.usePoints * POINT_VALUE_CENTS;
   const totalDiscount = pointsDiscount + affiliateBalanceDiscount;
   const payableTotal = Math.max(0, orderSubtotal - totalDiscount);
   const affiliateValidationQuery = trpc.affiliate.validateCode.useQuery(
@@ -280,18 +281,16 @@ export default function Checkout() {
         if (item.productSubtype !== 'digital_game') continue;
         const gameData = gameDataByCartItem[item.cartItemId];
         
-        if (isFreeFire(item.gameName)) {
-          if (!ffVerified[item.cartItemId] || !gameData?.playerId) {
-            toast.error(`Por favor, verifique o ID do Free Fire para ${item.productName}`);
-            setIsSubmitting(false);
-            return;
-          }
-        } else {
-          if (!gameData?.playerId) {
-            toast.error(`Por favor, insira o ID para ${item.productName}`);
-            setIsSubmitting(false);
-            return;
-          }
+        const playerIdRequired = isFreeFire(item.gameName) || item.requiresPlayerId === 1;
+        if (playerIdRequired && !gameData?.playerId) {
+          toast.error(`Por favor, informe o ID para ${item.productName}`);
+          setIsSubmitting(false);
+          return;
+        }
+        if (isFreeFire(item.gameName) && (!ffVerified[item.cartItemId] || !gameData?.playerId)) {
+          toast.error(`Por favor, verifique o ID do Free Fire para ${item.productName}`);
+          setIsSubmitting(false);
+          return;
         }
       }
 
@@ -320,7 +319,7 @@ export default function Checkout() {
         customerName: formData.customerName,
         customerEmail: formData.customerEmail || undefined,
         customerPhone: formData.customerPhone,
-        totalAmount: payableTotal,
+        totalAmount: orderSubtotal,
         paymentMethod: formData.paymentMethod,
         notes: formData.notes || undefined,
         items: orderItems,
@@ -492,7 +491,7 @@ export default function Checkout() {
                             placeholder={`Disponíveis: ${user.points || 0}`}
                             className="mt-1"
                           />
-                          <p className="mt-1 text-xs text-black/55">1 ponto = 100 Kz de desconto. Disponíveis: {user.points || 0}.</p>
+                          <p className="mt-1 text-xs text-black/55">1 ponto = 10 Kz de desconto. Disponíveis: {user.points || 0}.</p>
                         </div>
                         <div>
                           <Label htmlFor="useAffiliateBalance" className="text-sm">Usar saldo afiliado (Kz)</Label>
@@ -511,7 +510,9 @@ export default function Checkout() {
                       </div>
                     )}
 
-                    {totalDiscount > 0 && <p className="border-t border-black/10 pt-3 text-sm font-semibold text-green-700">Desconto aplicado: {formatPrice(totalDiscount)}</p>}
+                    {pointsDiscount > 0 && <p className="border-t border-black/10 pt-3 text-sm font-semibold text-green-700">Pontos aplicados: {formData.usePoints} ponto(s) = -{formatPrice(pointsDiscount)}</p>}
+                    {affiliateBalanceDiscount > 0 && <p className="text-sm font-semibold text-violet-700">Saldo afiliado aplicado: -{formatPrice(affiliateBalanceDiscount)}</p>}
+                    {totalDiscount > 0 && <p className="text-xs text-black/55">Total de benefícios aplicados: -{formatPrice(totalDiscount)}</p>}
                   </CardContent>
                 </Card>
 
@@ -694,13 +695,14 @@ export default function Checkout() {
                   <Card key={item.cartItemId}>
                     <CardHeader className="pb-2 sm:pb-4">
                       <CardTitle className="text-base sm:text-lg">Dados do Jogo - {item.gameName}</CardTitle>
+                      <p className="text-xs text-muted-foreground">O ID é {isFreeFire(item.gameName) || item.requiresPlayerId === 1 ? "obrigatório" : "opcional"}; o nickname é sempre opcional.</p>
                     </CardHeader>
                     <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
 	                      <div>
-	                        <Label className="text-sm">ID do Jogador *</Label>
+	                        <Label className="text-sm">ID do Jogador {isFreeFire(item.gameName) || item.requiresPlayerId === 1 ? "*" : "(Opcional)"}</Label>
                           <div className="relative mt-1">
 	                          <Input 
-                              required 
+                              required={isFreeFire(item.gameName) || item.requiresPlayerId === 1}
                               value={gameDataByCartItem[item.cartItemId]?.playerId || ""} 
                               onChange={(e) => setGameDataByCartItem({ ...gameDataByCartItem, [item.cartItemId]: { ...gameDataByCartItem[item.cartItemId], playerId: e.target.value } })} 
                               placeholder="Digite o ID" 
@@ -825,7 +827,8 @@ export default function Checkout() {
                             <span>Subtotal</span>
                             <span>{formatPrice(orderSubtotal)}</span>
                           </div>
-                          {totalDiscount > 0 && <div className="mt-2 flex justify-between text-sm text-green-300"><span>Descontos</span><span>- {formatPrice(totalDiscount)}</span></div>}
+                          {pointsDiscount > 0 && <div className="mt-2 flex justify-between text-sm text-green-300"><span>Pontos ({formData.usePoints})</span><span>- {formatPrice(pointsDiscount)}</span></div>}
+                          {affiliateBalanceDiscount > 0 && <div className="mt-2 flex justify-between text-sm text-violet-300"><span>Saldo afiliado</span><span>- {formatPrice(affiliateBalanceDiscount)}</span></div>}
                           <div className="mt-2 flex justify-between font-bold text-base sm:text-lg">
                             <span>Total</span>
                             <span className="font-display text-3xl tracking-[-.03em] text-[#f5b721]">{formatPrice(payableTotal)}</span>
