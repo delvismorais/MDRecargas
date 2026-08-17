@@ -1351,3 +1351,30 @@ body {
   .md-hero-cta-primary::after,
   .md-hero-cta-secondary::before { animation: none !important; }
 }
+
+
+/* CTAs da home: destaque contínuo para levar ao catálogo e às categorias. */
+.md-home-cta {
+  box-shadow: 0 0 0 0 rgba(245, 183, 33, .62);
+  animation: md-home-cta-pulse 2.4s ease-in-out infinite;
+}
+
+.md-home-cta:hover,
+.md-home-cta:focus-visible {
+  animation-play-state: paused;
+}
+
+@keyframes md-home-cta-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(245, 183, 33, .58), 5px 5px 0 rgba(238, 60, 45, .25);
+  }
+  50% {
+    box-shadow: 0 0 0 9px rgba(245, 183, 33, 0), 5px 5px 0 rgba(238, 60, 45, .42);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-home-cta {
+    animation: none !important;
+  }
+}

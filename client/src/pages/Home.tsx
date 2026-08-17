@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import AnnouncementPopup from "@/components/AnnouncementPopup";
 import BannerCarousel from "@/components/BannerCarousel";
 import HomeHero from "@/components/HomeHero";
+import ProductCard from "@/components/ProductCard";
 import { useEffect, useMemo } from "react";
 import { setSEOTags, addStructuredData, createOrganizationSchema, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 import { motion } from "framer-motion";
@@ -60,7 +61,6 @@ export default function Home() {
       .slice(0, MAX_HOME_CATEGORIES);
   }, [categories, categoryCounts]);
   const hasMoreCategories = (categories?.length || 0) > homeCategories.length;
-  const campaignProducts = homeProducts;
 
   useEffect(() => {
     setSEOTags({
@@ -97,15 +97,43 @@ export default function Home() {
           </div>
         </section>
 
-        {campaignProducts.length > 0 && (
-          <section className="md-paper md-card-grid py-14 md:py-20">
+        {homeProducts.length > 0 && (
+          <section className="md-paper md-card-grid py-14 md:py-20" aria-labelledby="home-products-title">
             <div className="container">
-              <motion.div initial={ENTER.hidden} whileInView={ENTER.show} viewport={{ once: true, margin: "-80px" }} transition={{ duration: .55 }} className="mb-8 flex flex-col gap-4 border-b border-black/15 pb-7 md:flex-row md:items-end md:justify-between">
-                <div><p className="md-section-kicker">Destaques que estão a jogar alto</p><h2 className="md-section-title mt-3">Escolha sua<br />próxima recarga</h2><p className="mt-3 max-w-md text-sm leading-6 text-black/55">Uma seleção de até 10 recargas para você encontrar rapidamente o que está em alta.</p></div>
-                <Link href="/produtos" className="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[.13em] transition-colors hover:text-[#ee3c2d]">Ver todas <ArrowRight className="h-4 w-4" /></Link>
+              <motion.div initial={ENTER.hidden} whileInView={ENTER.show} viewport={{ once: true, margin: "-80px" }} transition={{ duration: .55 }} className="mb-8 flex flex-col gap-5 border-b border-black/15 pb-7 md:flex-row md:items-end md:justify-between">
+                <div>
+                  <p className="md-section-kicker">Destaques que estão a jogar alto</p>
+                  <h2 id="home-products-title" className="md-section-title mt-3">Escolha sua<br />próxima recarga</h2>
+                  <p className="mt-3 max-w-md text-sm leading-6 text-black/55">Até 10 recargas em destaque com preço, detalhes e ação de compra visíveis para você decidir mais rápido.</p>
+                </div>
+                <Link href="/produtos" aria-label="Ver todos os produtos" className="shrink-0">
+                  <Button className="md-gold-button md-hero-cta-primary md-home-cta h-13 w-full rounded-none px-6 text-[10px] font-black uppercase tracking-[.14em] sm:w-auto">Ver todos os produtos <ArrowRight className="ml-2 h-4 w-4" /></Button>
+                </Link>
               </motion.div>
-              <div className="grid gap-4 md:grid-cols-3">
-                {campaignProducts.map((product, index) => <motion.div key={product.id} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: .55, delay: index * .1 }}><Link href={`/produto/${product.slug}`} className="group relative block min-h-[300px] overflow-hidden bg-[#171717] md:min-h-[360px]"><img src={product.imageUrl || "/placeholder-product.png"} alt={product.name} className="md-image-card absolute inset-0 h-full w-full object-cover opacity-65" loading="lazy" /><div className="absolute inset-0 bg-gradient-to-t from-black/[.96] via-black/25 to-black/10" /><div className="relative flex min-h-[300px] max-w-[85%] flex-col justify-end p-6 md:min-h-[360px]"><span className="mb-auto inline-block w-fit bg-[#f5b721] px-2.5 py-1 text-[9px] font-black uppercase tracking-[.14em] text-black">Oferta em destaque</span><h3 className="font-display text-4xl font-black uppercase leading-[.86] tracking-[-.035em] text-white md:text-5xl">{product.name}</h3><span className="mt-5 inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[.13em] text-[#f5b721]">Comprar agora <ArrowRight className="h-4 w-4" /></span></div></Link></motion.div>)}
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {homeProducts.map((product, index) => (
+                  <motion.div key={product.id} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: .5, delay: Math.min(index, 5) * .06 }} className="min-w-0">
+                    <ProductCard
+                      id={product.id}
+                      name={product.name}
+                      slug={product.slug}
+                      price={product.price}
+                      originalPrice={product.originalPrice}
+                      imageUrl={product.imageUrl}
+                      bonus={product.bonus}
+                      shortDescription={product.shortDescription}
+                      categoryName={categories?.find((category) => category.id === product.categoryId)?.name}
+                      isFeatured={product.isFeatured}
+                      salesCount={product.salesCount}
+                    />
+                  </motion.div>
+                ))}
+              </div>
+              <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-black/15 pt-7 sm:flex-row">
+                <p className="text-xs font-semibold text-black/50">Quer explorar o catálogo completo? Há mais recargas esperando por você.</p>
+                <Link href="/produtos" aria-label="Explorar todos os produtos" className="shrink-0">
+                  <Button variant="outline" className="h-12 w-full rounded-none border-[#171717] px-6 text-[10px] font-black uppercase tracking-[.14em] text-[#171717] transition-colors hover:bg-[#171717] hover:text-[#f5b721] sm:w-auto">Explorar catálogo completo <ArrowRight className="ml-2 h-4 w-4" /></Button>
+                </Link>
               </div>
             </div>
           </section>
@@ -128,7 +156,7 @@ export default function Home() {
         </section>
 
 
-        {homeCategories.length > 0 && <section className="relative overflow-hidden bg-[#111216] py-16 text-white md:py-24"><div className="absolute inset-0 bg-[radial-gradient(circle_at_90%_15%,rgba(238,60,45,.24),transparent_26%),radial-gradient(circle_at_8%_90%,rgba(245,183,33,.18),transparent_25%)]" /><div className="container relative"><div className="flex flex-col gap-5 border-b border-white/15 pb-8 md:flex-row md:items-end md:justify-between"><div><p className="text-[10px] font-black uppercase tracking-[.16em] text-[#f5b721]">Escolha sua plataforma</p><h2 className="font-display mt-3 text-5xl font-black uppercase leading-[.86] tracking-[-.045em] text-white md:text-7xl">Explore por<br />categoria</h2></div><div className="flex flex-col items-start gap-4 sm:items-end"><p className="max-w-xs text-sm leading-7 text-white/60">As quatro categorias principais ficam aqui. O catálogo completo continua disponível na página de produtos.</p>{hasMoreCategories && <Link href="/produtos" className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[.14em] text-[#f5b721] transition-colors hover:text-white">Ver todas as categorias <ArrowRight className="h-4 w-4" /></Link>}</div></div><div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{homeCategories.map((category, index) => <motion.div key={category.id} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: .55, delay: index * .09 }}><Link href={`/produtos?categoria=${category.slug}`} className="group relative block min-h-[310px] overflow-hidden border border-white/15 md:min-h-[430px]"><img src={category.imageUrl || "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=900&h=1100&fit=crop"} alt={category.name} className="md-image-card absolute inset-0 h-full w-full object-cover opacity-65" loading="lazy" /><div className="absolute inset-0 bg-gradient-to-t from-black via-black/15 to-transparent" /><div className="absolute left-5 top-5 flex h-9 w-9 items-center justify-center border border-white/35 text-[10px] font-black text-[#f5b721]">0{index + 1}</div><div className="absolute inset-x-6 bottom-7"><p className="text-[10px] font-black uppercase tracking-[.16em] text-[#f5b721]">{categoryCounts.get(category.id) || 0} recargas disponíveis</p><h3 className="font-display mt-2 text-4xl font-black uppercase leading-[.9] tracking-[-.035em] text-white">{category.name}</h3></div></Link></motion.div>)}</div></div></section>}
+        {homeCategories.length > 0 && <section className="relative overflow-hidden bg-[#111216] py-16 text-white md:py-24" aria-labelledby="home-categories-title"><div className="absolute inset-0 bg-[radial-gradient(circle_at_90%_15%,rgba(238,60,45,.24),transparent_26%),radial-gradient(circle_at_8%_90%,rgba(245,183,33,.18),transparent_25%)]" /><div className="container relative"><div className="flex flex-col gap-5 border-b border-white/15 pb-8 md:flex-row md:items-end md:justify-between"><div><p className="text-[10px] font-black uppercase tracking-[.16em] text-[#f5b721]">Escolha sua plataforma</p><h2 id="home-categories-title" className="font-display mt-3 text-5xl font-black uppercase leading-[.86] tracking-[-.045em] text-white md:text-7xl">Explore por<br />categoria</h2></div><div className="flex flex-col items-start gap-4 sm:items-end"><p className="max-w-xs text-sm leading-7 text-white/60">As quatro categorias principais ficam aqui. O catálogo completo continua disponível na página de produtos.</p>{hasMoreCategories && <Link href="/produtos" aria-label="Ver todas as categorias" className="shrink-0"><Button className="md-gold-button md-hero-cta-primary md-home-cta h-13 w-full rounded-none px-6 text-[10px] font-black uppercase tracking-[.14em] sm:w-auto">Ver todas as categorias <ArrowRight className="ml-2 h-4 w-4" /></Button></Link>}</div></div><div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{homeCategories.map((category, index) => <motion.div key={category.id} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: .55, delay: index * .09 }}><Link href={`/produtos?categoria=${category.slug}`} className="group relative block min-h-[310px] overflow-hidden border border-white/15 md:min-h-[430px]"><img src={category.imageUrl || "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=900&h=1100&fit=crop"} alt={category.name} className="md-image-card absolute inset-0 h-full w-full object-cover opacity-65" loading="lazy" /><div className="absolute inset-0 bg-gradient-to-t from-black via-black/15 to-transparent" /><div className="absolute left-5 top-5 flex h-9 w-9 items-center justify-center border border-white/35 text-[10px] font-black text-[#f5b721]">0{index + 1}</div><div className="absolute inset-x-6 bottom-7"><p className="text-[10px] font-black uppercase tracking-[.16em] text-[#f5b721]">{categoryCounts.get(category.id) || 0} recargas disponíveis</p><h3 className="font-display mt-2 text-4xl font-black uppercase leading-[.9] tracking-[-.035em] text-white">{category.name}</h3></div></Link></motion.div>)}</div></div></section>}
 
         {banners.length > 0 && <section className="md-paper border-y border-black/10 py-12 md:py-16"><div className="container"><div className="mb-7"><p className="md-section-kicker">Ofertas que estão a correr</p><h2 className="font-display mt-2 text-4xl font-black uppercase leading-[.9] tracking-[-.04em] md:text-5xl">Promoções e novidades</h2></div><BannerCarousel banners={banners} /></div></section>}
 
