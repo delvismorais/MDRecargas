@@ -276,9 +276,90 @@ function toInvokeResult(geminiResult: any, model: string): InvokeResult {
   };
 }
 
+// --- Integração interna OpenAI-compatible ---
+
+function forgeChatUrl() {
+  const base = ENV.forgeApiUrl.replace(/\/$/, "");
+  return base.endsWith("/v1") ? `${base}/chat/completions` : `${base}/v1/chat/completions`;
+}
+
+function toForgeMessage(message: Message): Record<string, unknown> {
+  const content = Array.isArray(message.content)
+    ? message.content.map((part: any) => typeof part === "string" ? part : part.text || "").join("\n")
+    : message.content;
+
+  if (message.role === "tool") {
+    return {
+      role: "tool",
+      content: typeof content === "string" ? content : JSON.stringify(content),
+      tool_call_id: message.tool_call_id,
+      name: message.name,
+    };
+  }
+
+  const result: Record<string, unknown> = { role: message.role, content: content || "" };
+  if (message.name) result.name = message.name;
+  if (message.tool_calls) result.tool_calls = message.tool_calls;
+  return result;
+}
+
+async function invokeForgeLLM(params: InvokeParams): Promise<InvokeResult> {
+  const response = await fetch(forgeChatUrl(), {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${ENV.forgeApiKey}`,
+    },
+    body: JSON.stringify({
+      model: ENV.llmModel,
+      messages: params.messages.map(toForgeMessage),
+      tools: params.tools,
+      tool_choice: params.tool_choice || params.toolChoice,
+      max_completion_tokens: params.maxTokens || params.max_tokens || 1200,
+      ...(params.response_format || params.responseFormat ? { response_format: params.response_format || params.responseFormat } : {}),
+    }),
+  });
+
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(`LLM interno respondeu HTTP ${response.status}: ${payload?.error?.message || "erro desconhecido"}`);
+  }
+
+  return {
+    id: payload.id || `forge_${Date.now()}`,
+    created: payload.created || Math.floor(Date.now() / 1000),
+    model: payload.model || ENV.llmModel,
+    choices: (payload.choices || []).map((choice: any) => ({
+      index: choice.index || 0,
+      message: {
+        role: "assistant" as const,
+        content: typeof choice.message?.content === "string" ? choice.message.content : "",
+        tool_calls: choice.message?.tool_calls,
+      },
+      finish_reason: choice.finish_reason || "stop",
+    })),
+    usage: payload.usage,
+  };
+}
+
+export function isLLMConfigured() {
+  return Boolean(ENV.forgeApiUrl && ENV.forgeApiKey) || Boolean(ENV.geminiApiKey);
+}
+
 // --- Função Principal de Invocação ---
 
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
+  if (ENV.forgeApiUrl && ENV.forgeApiKey) {
+    try {
+      console.log(`[LLM] Invocando modelo interno: ${ENV.llmModel}`);
+      return await invokeForgeLLM(params);
+    } catch (error: any) {
+      console.error("[LLM] Falha na API interna:", error?.message || error);
+      if (!ENV.geminiApiKey) throw error;
+      console.warn("[LLM] Tentando Gemini como fallback configurado.");
+    }
+  }
+
   if (!ENV.geminiApiKey) {
     console.error("[LLM] ERRO CRÍTICO: GEMINI_API_KEY não está configurada no ambiente!");
     console.error("[LLM] Verifique se a variável de ambiente GEMINI_API_KEY está definida no Render.");

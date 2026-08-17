@@ -9,14 +9,15 @@ export const ENV = {
   oAuthServerUrl: process.env.OAUTH_SERVER_URL ?? "",
   ownerOpenId: process.env.OWNER_OPEN_ID ?? "",
   isProduction: process.env.NODE_ENV === "production",
-  forgeApiUrl: "",
-  forgeApiKey: "",
+  forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL?.trim() ?? "",
+  forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY?.trim() ?? "",
   cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME ?? "",
   cloudinaryApiKey: process.env.CLOUDINARY_API_KEY ?? "",
   cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET ?? "",
   geminiApiKey: process.env.GEMINI_API_KEY?.trim() ?? "",
   // Modelo configurável; Gemini 2.5 Flash oferece baixa latência e raciocínio para o assistente de catálogo.
   geminiModel: process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash",
+  llmModel: process.env.LLM_MODEL?.trim() || "gpt-5-mini",
   // Zoho Mail: a caixa MD Recargas foi validada em smtp.zoho.com:587 com TLS.
   emailProvider,
   emailHost,

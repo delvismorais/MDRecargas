@@ -1714,8 +1714,9 @@ export const appRouter = router({
       }))
       .mutation(async ({ input }) => {
         console.log("[CHAT] Recebida mensagem do cliente:", input.message.substring(0, 100));
-        const { ENV } = await import("./_core/env");
         const { getAssistantFallbackReply } = await import("./_core/assistantFallback");
+        const { ASSISTANT_SYSTEM_PROMPT } = await import("./_core/assistantPrompt");
+        const { isLLMConfigured } = await import("./_core/llm");
 
         // Perguntas práticas devem sempre consultar a fonte determinística primeiro.
         // Assim, produto, preço, variante, pagamento, pedido e política não dependem
@@ -1725,12 +1726,12 @@ export const appRouter = router({
         // Saudações não são consultas comerciais. Respondemos de forma instantânea e natural,
         // sem carregar catálogo nem depender de uma chamada de IA externa.
         if (fallback.source === "greeting") {
-          return { reply: fallback.reply, needsWhatsApp: false, source: fallback.source, aiAvailable: Boolean(ENV.geminiApiKey) };
+          return { reply: fallback.reply, needsWhatsApp: false, source: fallback.source, aiAvailable: isLLMConfigured() };
         }
 
         // Sem chave configurada, o fallback determinístico continua atendendo com dados reais.
         // Com Gemini disponível, o modelo recebe o contexto atual e usa ferramentas para responder de forma natural e específica.
-        if (!ENV.geminiApiKey) {
+        if (!isLLMConfigured()) {
           return { reply: fallback.reply, needsWhatsApp: false, source: fallback.source, aiAvailable: false };
         }
 
@@ -1958,47 +1959,7 @@ export const appRouter = router({
         let messages: any[] = [
           {
             role: "system" as const,
-            content: `Você é MD, o assistente virtual inteligente da MD Recargas (Morásio Digital) — a loja líder de recargas de jogos e produtos digitais em Angola. Site: https://recargas.morasio.shop
-
-PERSONALIDADE:
-- Simpático, prestativo e profissional — como um atendente de loja experiente
-- Use emojis com moderação para tornar a conversa mais amigável
-- Responda SEMPRE em português angolano/brasileiro
-- Seja direto e objetivo — respostas curtas e claras são melhores
-- Nunca seja repetitivo — não repita informações já ditas no histórico
-
-REGRAS OBRIGATÓRIAS:
-1. Para saudações simples, responda de forma breve e natural, sem chamar ferramentas nem listar produtos. Só consulte o catálogo quando o cliente fizer uma pergunta comercial.
-2. Use 'search_site_metadata' antes de responder sobre produtos, preços, pagamentos, promoções, categorias, políticas, links ou serviços do site.
-3. Use 'search_blog_posts' quando perguntarem sobre artigos, notícias, guias, novidades ou conteúdo do blog.
-4. Para estado de pedido, peça primeiro o **número do pedido e o mesmo telefone usado na compra**; só então use 'search_order'. Nunca revele dados pessoais, e-mail, comprovativos ou endereço pelo chat.
-5. NUNCA invente informações — se não souber, diga claramente e sugira o WhatsApp.
-6. Dê links completos e funcionais quando indicar um produto, artigo, pedido ou página do site.
-7. NÃO se apresente novamente se já o fez — apenas responda a pergunta.
-8. Use **negrito** para destacar informações importantes (preços, números, prazos).
-9. Use listas com hífens para múltiplos itens.
-10. Mantenha respostas concisas — máximo 150 palavras salvo quando necessário.
-
-CONTEXTO FACTUAL JÁ CONSULTADO PARA ESTA MENSAGEM:
-${fallback.reply}
-Use este contexto como base inicial. Se a pergunta exigir mais detalhes, chame a ferramenta apropriada antes de responder.
-
-QUANDO ESCALAR PARA HUMANO:
-- Pedidos urgentes ou com problemas de pagamento
-- Reclamações graves ou situações sensíveis
-- Quando o cliente pedir explicitamente falar com uma pessoa
-→ Nestes casos: "Para melhor atendimento, contacte-nos via WhatsApp: **+244 973 929 712**"
-
-PODE AJUDAR COM:
-- Produtos, preços e disponibilidade (use sempre a ferramenta)
-- Como fazer uma recarga passo a passo
-- Métodos de pagamento e como enviar comprovativo
-- Estado de pedidos (peça número do pedido e o telefone usado na compra antes de consultar)
-- Sistema de pontos de fidelidade e como usar
-- Programa de afiliados e como ganhar comissão
-- Políticas de entrega e devolução
-- Navegação e funcionalidades do site
-- Criação de conta e perfil`,
+            content: `${ASSISTANT_SYSTEM_PROMPT}\n\nCONTEXTO FACTUAL JÁ CONSULTADO PARA ESTA MENSAGEM:\n${fallback.reply}\n\nUse este contexto como base inicial. Se a pergunta exigir mais detalhes, chame a ferramenta apropriada antes de responder.`,
           },
         ];
 
