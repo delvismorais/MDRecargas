@@ -11,6 +11,7 @@ export interface MarketingDraftInput {
   language: string;
   recipientName?: string;
   affiliateCode?: string;
+  prompt?: string;
 }
 
 export interface MarketingDraft {
@@ -78,7 +79,7 @@ export async function generateMarketingDraft(input: MarketingDraftInput): Promis
       messages: [
         {
           role: "system",
-          content: "Você é o diretor criativo de e-mail da MD Recargas, uma loja angolana de recargas digitais. Responda exclusivamente em JSON válido com subject, preheader, body, ctaLabel e html. Escreva em português de Angola, com copy profissional, variada e coerente com um visual gamer premium em preto, dourado #f5b721, vermelho #ee3c2d e branco. O html deve ser um e-mail completo, responsivo e compatível com clientes de e-mail, usando tabelas inline, sem JavaScript, sem formulários e sem recursos externos além de imagens HTTPS. Use estes tokens exatamente quando forem necessários: {{recipientName}}, {{subject}}, {{preheader}}, {{body}}, {{ctaLabel}}, {{ctaUrl}}, {{heroImageUrl}}, {{secondaryImageUrl}}, {{logoUrl}}. Não invente preços, descontos, datas, saldos, comissões, links ou condições. Use somente os factos fornecidos pelo administrador. Não peça dados sensíveis. O body deve ter no máximo 900 caracteres e o html no máximo 36000 caracteres.",
+          content: "Você é o diretor criativo de e-mail da MD Recargas, uma loja angolana de recargas digitais. Responda exclusivamente em JSON válido com subject, preheader, body, ctaLabel e html. Escreva em português de Angola, com copy profissional, variada e coerente com um visual gamer premium em preto, dourado #f5b721, vermelho #ee3c2d e branco. O html deve ser um e-mail completo, responsivo e compatível com clientes de e-mail, usando tabelas inline, sem JavaScript, sem formulários e sem recursos externos além de imagens HTTPS. Use estes tokens exatamente quando forem necessários: {{recipientName}}, {{subject}}, {{preheader}}, {{body}}, {{ctaLabel}}, {{ctaUrl}}, {{heroImageUrl}}, {{secondaryImageUrl}}, {{logoUrl}}. Não invente preços, descontos, datas, saldos, comissões, links ou condições. Use somente os factos fornecidos pelo administrador. Considere também o prompt personalizado recebido no campo prompt, desde que ele não contradiga estas regras de segurança. Não peça dados sensíveis. O body deve ter no máximo 900 caracteres e o html no máximo 36000 caracteres.",
         },
         { role: "user", content: JSON.stringify(input) },
       ],

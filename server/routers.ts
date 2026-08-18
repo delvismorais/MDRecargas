@@ -858,8 +858,34 @@ export const appRouter = router({
         const { asc } = await import("drizzle-orm");
         const db = await getDb();
         if (!db) return [];
-        return db.select().from(emailTemplates).orderBy(asc(emailTemplates.audience), asc(emailTemplates.name));
+        try {
+          return await db.select().from(emailTemplates).orderBy(asc(emailTemplates.audience), asc(emailTemplates.name));
+        } catch (error) {
+          console.warn("[EmailTemplates] Campos de IA ainda não migrados; usando colunas legadas.", error);
+          return db.select({ id: emailTemplates.id, slug: emailTemplates.slug, name: emailTemplates.name, audience: emailTemplates.audience, subjectTemplate: emailTemplates.subjectTemplate, introTemplate: emailTemplates.introTemplate, messageTemplate: emailTemplates.messageTemplate, ctaLabel: emailTemplates.ctaLabel, isActive: emailTemplates.isActive, createdAt: emailTemplates.createdAt, updatedAt: emailTemplates.updatedAt }).from(emailTemplates).orderBy(asc(emailTemplates.audience), asc(emailTemplates.name));
+        }
       }),
+
+      generateEmailTemplate: protectedProcedure
+        .input(z.object({
+          audience: z.enum(["customer", "affiliate", "recovery"]),
+          name: z.string().trim().min(3).max(160),
+          objective: z.string().trim().min(5).max(500),
+          facts: z.string().trim().max(1000).optional(),
+          tone: z.string().trim().max(80).default("profissional, claro e gamer"),
+          prompt: z.string().trim().max(4000).optional(),
+          heroImageUrl: z.string().trim().max(500).optional(),
+          secondaryImageUrl: z.string().trim().max(500).optional(),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { generateMarketingDraft } = await import("./_core/marketingAi");
+          const { renderGeneratedMarketingCampaignHTML } = await import("./_core/emailTemplates");
+          const prompt = input.prompt?.trim() || `Crie um novo template HTML de e-mail para a MD Recargas. Nome do modelo: ${input.name}. Objetivo: ${input.objective}. Factos confirmados: ${input.facts || "nenhum facto adicional"}. Tom: ${input.tone}. Gere texto e HTML responsivo, profissional e variado, mantendo o visual gamer da loja.`;
+          const draft = await generateMarketingDraft({ audience: input.audience === "affiliate" ? "affiliate" : "marketing", objective: input.objective, offer: input.facts, tone: input.tone, language: "pt-AO", prompt });
+          const previewData = { recipientName: input.audience === "affiliate" ? "Afiliado MD" : "Cliente MD", subject: draft.subject, preheader: draft.preheader, body: draft.body, ctaLabel: draft.ctaLabel, ctaUrl: input.audience === "affiliate" ? "https://recargas.morasio.shop/afiliados" : "https://recargas.morasio.shop/produtos", heroImageUrl: input.heroImageUrl, secondaryImageUrl: input.secondaryImageUrl };
+          return { ...draft, prompt, previewHtml: renderGeneratedMarketingCampaignHTML(previewData, draft.html) };
+        }),
 
       upsertEmailTemplate: protectedProcedure
         .input(z.object({
@@ -870,6 +896,8 @@ export const appRouter = router({
           introTemplate: z.string().trim().min(3).max(1000),
           messageTemplate: z.string().trim().min(3).max(1500),
           ctaLabel: z.string().trim().min(2).max(80),
+          promptTemplate: z.string().max(4000).optional(),
+          htmlTemplate: z.string().max(36000).optional(),
           isActive: z.number().int().min(0).max(1).default(1),
         }))
         .mutation(async ({ input, ctx }) => {

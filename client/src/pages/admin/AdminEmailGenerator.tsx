@@ -6,9 +6,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import { Mail, Loader2, Search, Eye, Copy, Send, Save, RefreshCw } from "lucide-react";
+import { Mail, Loader2, Search, Eye, Copy, Send, Save, RefreshCw, Sparkles } from "lucide-react";
 import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_WHATSAPP } from "@/const";
 
 // IMPORTANTE: Importe o ficheiro de templates que criámos!
@@ -53,6 +54,9 @@ export default function AdminEmailGenerator() {
   const generateAffiliateDraftMutation = trpc.admin.notifications.generateAffiliateEmailDraft.useMutation();
   const sendAffiliateCampaignMutation = trpc.admin.notifications.sendAffiliateEmailCampaign.useMutation();
   const previewAffiliateMutation = trpc.admin.notifications.previewAffiliateEmail.useMutation();
+  const generateEmailTemplateMutation = trpc.admin.notifications.generateEmailTemplate.useMutation();
+  const previewGeneratedTemplateMutation = trpc.marketing.previewCampaign.useMutation();
+  const saveGeneratedTemplateMutation = trpc.admin.notifications.upsertEmailTemplate.useMutation();
   const utils = trpc.useUtils();
   const [templateSlug, setTemplateSlug] = useState("");
   const [templateDraft, setTemplateDraft] = useState({ name: "", audience: "affiliate", subjectTemplate: "", introTemplate: "", messageTemplate: "", ctaLabel: "", isActive: 1 });
@@ -63,6 +67,9 @@ export default function AdminEmailGenerator() {
   const [affiliateDraft, setAffiliateDraft] = useState({ subject: "", preheader: "", body: "", ctaLabel: "Abrir área de afiliado", heroImageUrl: "", secondaryImageUrl: "", generatedHtml: "" });
   const [affiliatePreviewHtml, setAffiliatePreviewHtml] = useState("");
   const [affiliatePreviewOpen, setAffiliatePreviewOpen] = useState(false);
+  const [templateGenerator, setTemplateGenerator] = useState({ name: "", audience: "customer" as "customer" | "affiliate" | "recovery", objective: "", facts: "", tone: "profissional, claro e gamer", prompt: "Crie um novo template HTML completo para a MD Recargas. Use o texto sugerido para criar uma mensagem profissional, variada e persuasiva, mantendo o visual gamer premium da loja em preto, dourado #f5b721, vermelho #ee3c2d e branco. Use tabelas inline, layout responsivo, CTA destacado e imagens HTTPS. Não invente preços, descontos, datas, links ou condições comerciais." });
+  const [generatedTemplate, setGeneratedTemplate] = useState<any>(null);
+  const [templatePreviewOpen, setTemplatePreviewOpen] = useState(false);
 
   useEffect(() => {
     const template = templatesQuery.data?.find((item) => item.slug === templateSlug) || templatesQuery.data?.[0];
@@ -70,6 +77,59 @@ export default function AdminEmailGenerator() {
     if (!templateSlug) setTemplateSlug(template.slug);
     setTemplateDraft({ name: template.name, audience: template.audience, subjectTemplate: template.subjectTemplate, introTemplate: template.introTemplate, messageTemplate: template.messageTemplate, ctaLabel: template.ctaLabel, isActive: template.isActive });
   }, [templatesQuery.data, templateSlug]);
+
+  const handleGenerateNewTemplate = async () => {
+    if (!templateGenerator.name.trim() || !templateGenerator.objective.trim()) {
+      toast.error("Informe o nome e o objetivo do novo template.");
+      return;
+    }
+    try {
+      const result = await generateEmailTemplateMutation.mutateAsync(templateGenerator);
+      setGeneratedTemplate(result);
+      setTemplatePreviewOpen(true);
+      toast.success("Novo template HTML gerado com IA.");
+    } catch (error: any) {
+      toast.error(error.message || "Não foi possível gerar o template.");
+    }
+  };
+
+  const handlePreviewGeneratedTemplate = async () => {
+    if (!generatedTemplate) return;
+    try {
+      const result = await previewGeneratedTemplateMutation.mutateAsync({ subject: generatedTemplate.subject, preheader: generatedTemplate.preheader, body: generatedTemplate.body, ctaLabel: generatedTemplate.ctaLabel, ctaUrl: templateGenerator.audience === "affiliate" ? "https://recargas.morasio.shop/afiliados" : "https://recargas.morasio.shop/produtos", generatedHtml: generatedTemplate.html });
+      setGeneratedTemplate((current: any) => ({ ...current, previewHtml: result.html }));
+      setTemplatePreviewOpen(true);
+    } catch (error: any) {
+      toast.error(error.message || "Não foi possível gerar o preview.");
+    }
+  };
+
+  const handleSaveGeneratedTemplate = async () => {
+    if (!generatedTemplate || !templateGenerator.name.trim()) {
+      toast.error("Gere um template antes de guardar.");
+      return;
+    }
+    const slug = `${templateGenerator.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70)}-${Date.now().toString().slice(-6)}`;
+    try {
+      await saveGeneratedTemplateMutation.mutateAsync({
+        slug,
+        name: templateGenerator.name,
+        audience: templateGenerator.audience,
+        subjectTemplate: generatedTemplate.subject,
+        introTemplate: generatedTemplate.preheader,
+        messageTemplate: generatedTemplate.body,
+        ctaLabel: generatedTemplate.ctaLabel,
+        promptTemplate: generatedTemplate.prompt,
+        htmlTemplate: generatedTemplate.html,
+        isActive: 1,
+      });
+      await templatesQuery.refetch();
+      setTemplateSlug(slug);
+      toast.success("Novo template guardado e disponível na lista.");
+    } catch (error: any) {
+      toast.error(error.message || "Não foi possível guardar o template. Execute a migração SQL dos campos de IA.");
+    }
+  };
 
   const handleSaveTemplate = async () => {
     if (!templateSlug) return;
@@ -379,6 +439,14 @@ export default function AdminEmailGenerator() {
           </TabsContent>
 
           <TabsContent value="models" className="space-y-6">
+            <Card className="border-[#f5b721]/40 shadow-[5px_5px_0_rgba(245,183,33,.16)]">
+              <CardHeader><CardTitle className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-[#f5b721]" />Criar novo template HTML com IA</CardTitle><CardDescription>Escreva o objetivo e um prompt orientador. A IA vai sugerir o texto e gerar um HTML completo no visual gamer da MD Recargas.</CardDescription></CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid gap-4 md:grid-cols-2"><div><Label>Nome do novo modelo</Label><Input value={templateGenerator.name} onChange={(event) => setTemplateGenerator((current) => ({ ...current, name: event.target.value }))} placeholder="Ex.: Campanha de regresso ao jogo" /></div><div><Label>Público</Label><select value={templateGenerator.audience} onChange={(event) => setTemplateGenerator((current) => ({ ...current, audience: event.target.value as typeof current.audience }))} className="mt-1 h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm"><option value="customer">Clientes</option><option value="affiliate">Afiliados</option><option value="recovery">Recuperação de vendas</option></select></div><div><Label>Tom</Label><Input value={templateGenerator.tone} onChange={(event) => setTemplateGenerator((current) => ({ ...current, tone: event.target.value }))} /></div><div><Label>Objetivo</Label><Input value={templateGenerator.objective} onChange={(event) => setTemplateGenerator((current) => ({ ...current, objective: event.target.value }))} placeholder="Ex.: apresentar Roblox e incentivar a visita ao catálogo" /></div><div className="md:col-span-2"><Label>Factos confirmados</Label><textarea value={templateGenerator.facts} onChange={(event) => setTemplateGenerator((current) => ({ ...current, facts: event.target.value }))} rows={3} placeholder="Informe apenas preços, datas, produtos, links ou condições já confirmados." className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm" /></div><div className="md:col-span-2"><Label>Prompt para a IA gerar texto e HTML</Label><textarea value={templateGenerator.prompt} onChange={(event) => setTemplateGenerator((current) => ({ ...current, prompt: event.target.value }))} rows={6} className="mt-1 w-full rounded-md border border-gray-300 bg-[#101014] px-3 py-2 font-mono text-xs leading-5 text-white" /></div></div>
+                <Button onClick={handleGenerateNewTemplate} disabled={generateEmailTemplateMutation.isPending} className="gap-2">{generateEmailTemplateMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}Gerar texto e HTML com IA</Button>
+                {generatedTemplate && <div className="space-y-4 border-t border-black/10 pt-5"><div className="grid gap-4 md:grid-cols-2"><div><Label>Assunto sugerido</Label><Input value={generatedTemplate.subject} onChange={(event) => setGeneratedTemplate((current: any) => ({ ...current, subject: event.target.value }))} /></div><div><Label>Texto do botão</Label><Input value={generatedTemplate.ctaLabel} onChange={(event) => setGeneratedTemplate((current: any) => ({ ...current, ctaLabel: event.target.value }))} /></div><div className="md:col-span-2"><Label>Preheader sugerido</Label><Input value={generatedTemplate.preheader} onChange={(event) => setGeneratedTemplate((current: any) => ({ ...current, preheader: event.target.value }))} /></div><div className="md:col-span-2"><Label>Texto sugerido pela IA</Label><textarea value={generatedTemplate.body} onChange={(event) => setGeneratedTemplate((current: any) => ({ ...current, body: event.target.value }))} rows={6} className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm" /></div><div className="md:col-span-2"><Label>HTML gerado</Label><textarea value={generatedTemplate.html} onChange={(event) => setGeneratedTemplate((current: any) => ({ ...current, html: event.target.value, previewHtml: event.target.value }))} rows={10} className="mt-1 w-full rounded-md border border-gray-300 bg-[#101014] px-3 py-2 font-mono text-xs leading-5 text-white" /></div></div><div className="flex flex-wrap gap-2"><Button variant="outline" onClick={handlePreviewGeneratedTemplate} disabled={previewGeneratedTemplateMutation.isPending} className="gap-2">{previewGeneratedTemplateMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}Pré-visualizar HTML</Button><Button onClick={handleSaveGeneratedTemplate} disabled={saveGeneratedTemplateMutation.isPending} className="gap-2"><Save className="h-4 w-4" />{saveGeneratedTemplateMutation.isPending ? "A guardar..." : "Guardar como novo modelo"}</Button></div></div>}
+              </CardContent>
+            </Card>
             <Card>
               <CardHeader>
                 <CardTitle>Modelos de e-mail</CardTitle>
@@ -408,6 +476,7 @@ export default function AdminEmailGenerator() {
             </Card>
           </TabsContent>
         </Tabs>
+        <Dialog open={templatePreviewOpen} onOpenChange={setTemplatePreviewOpen}><DialogContent className="max-w-5xl p-0"><DialogHeader className="border-b border-black/10 px-5 py-4"><DialogTitle>Pré-visualização do novo template</DialogTitle><DialogDescription>Este é o HTML atual, depois da substituição segura dos tokens.</DialogDescription></DialogHeader><div className="bg-[#e8e6df] p-3 sm:p-6"><iframe title="Pré-visualização do novo template" srcDoc={generatedTemplate?.previewHtml || ""} sandbox="" className="h-[70vh] min-h-[520px] w-full border border-black/15 bg-white shadow-lg" /></div><DialogFooter className="border-t border-black/10 px-5 py-4"><Button variant="outline" onClick={() => setTemplatePreviewOpen(false)}>Fechar preview</Button></DialogFooter></DialogContent></Dialog>
         <Dialog open={affiliatePreviewOpen} onOpenChange={setAffiliatePreviewOpen}><DialogContent className="max-w-5xl p-0"><DialogHeader className="border-b border-black/10 px-5 py-4"><DialogTitle>Pré-visualização do e-mail de afiliado</DialogTitle><DialogDescription>O HTML abaixo é renderizado com o código do afiliado selecionado.</DialogDescription></DialogHeader><div className="bg-[#e8e6df] p-3 sm:p-6"><iframe title="Pré-visualização do e-mail de afiliado" srcDoc={affiliatePreviewHtml} sandbox="" className="h-[70vh] min-h-[520px] w-full border border-black/15 bg-white shadow-lg" /></div><DialogFooter className="border-t border-black/10 px-5 py-4"><Button variant="outline" onClick={() => setAffiliatePreviewOpen(false)}>Fechar preview</Button></DialogFooter></DialogContent></Dialog>
       </div>
     </AdminLayout>

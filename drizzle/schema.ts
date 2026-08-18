@@ -240,6 +240,8 @@ export const emailTemplates = mysqlTable("emailTemplates", {
   introTemplate: text("introTemplate").notNull(),
   messageTemplate: text("messageTemplate").notNull(),
   ctaLabel: varchar("ctaLabel", { length: 80 }).notNull(),
+  promptTemplate: text("promptTemplate"),
+  htmlTemplate: text("htmlTemplate"),
   isActive: int("isActive", { unsigned: true }).default(1).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
