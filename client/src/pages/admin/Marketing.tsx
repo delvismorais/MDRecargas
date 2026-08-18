@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Download, Search, Loader2, Users, Upload, Plus, FileText, Mail, MessageCircle, ShieldCheck, Trash2, RefreshCw, Database } from "lucide-react";
+import { Download, Search, Loader2, Users, Upload, Plus, FileText, Mail, MessageCircle, ShieldCheck, Trash2, RefreshCw, Database, Send, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 type ContactFilter = "all" | "email" | "whatsapp" | "subscribed";
@@ -90,7 +90,42 @@ export default function AdminMarketing() {
   const marketingQuery = trpc.marketing.getLeads.useQuery();
   const importMutation = trpc.marketing.importContacts.useMutation();
   const deleteMutation = trpc.marketing.deleteContact.useMutation();
+  const generateDraftMutation = trpc.marketing.generateDraft.useMutation();
+  const sendCampaignMutation = trpc.marketing.sendCampaign.useMutation();
   const contacts = marketingQuery.data || [];
+  const [campaignObjective, setCampaignObjective] = useState("");
+  const [campaignOffer, setCampaignOffer] = useState("");
+  const [campaignDraft, setCampaignDraft] = useState({ subject: "", preheader: "", body: "", ctaLabel: "Visitar a loja" });
+  const [campaignSelectedEmails, setCampaignSelectedEmails] = useState<string[]>([]);
+
+  const eligibleCampaignContacts = useMemo(() => contacts.filter((item) => item.email && item.emailMarketingPermission === "subscribed"), [contacts]);
+
+  const handleGenerateCampaign = async () => {
+    if (!campaignObjective.trim()) {
+      toast.error("Descreva o objetivo da campanha.");
+      return;
+    }
+    try {
+      const draft = await generateDraftMutation.mutateAsync({ audience: "marketing", objective: campaignObjective, offer: campaignOffer || undefined });
+      setCampaignDraft(draft);
+      toast.success("Campanha gerada com IA.");
+    } catch (error: any) {
+      toast.error(error.message || "Não foi possível gerar a campanha.");
+    }
+  };
+
+  const handleSendCampaign = async () => {
+    if (!campaignSelectedEmails.length || !campaignDraft.subject.trim() || !campaignDraft.body.trim()) {
+      toast.error("Selecione contactos autorizados e preencha a mensagem.");
+      return;
+    }
+    try {
+      const result = await sendCampaignMutation.mutateAsync({ emails: campaignSelectedEmails, ...campaignDraft });
+      toast.success(`${result.sent} campanha(s) enviada(s).`);
+    } catch (error: any) {
+      toast.error(error.message || "Não foi possível enviar a campanha.");
+    }
+  };
 
   const metrics = useMemo(() => ({
     total: contacts.length,
@@ -234,6 +269,17 @@ export default function AdminMarketing() {
             </div>
           </div>
         </section>
+
+        <Card className="border-black/10 shadow-none">
+          <CardHeader><CardTitle className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-[#ee3c2d]" />Campanha com IA</CardTitle><CardDescription>Crie uma campanha profissional, revise o texto e envie apenas para contactos com subscrição de e-mail confirmada.</CardDescription></CardHeader>
+          <CardContent className="space-y-5">
+            <div className="grid gap-4 md:grid-cols-2"><div><Label>Objetivo da campanha</Label><textarea value={campaignObjective} onChange={(event) => setCampaignObjective(event.target.value)} rows={3} placeholder="Ex.: divulgar novidades de Roblox para clientes subscritos" className="mt-1 w-full rounded-md border border-black/15 px-3 py-2 text-sm" /></div><div><Label>Oferta ou factos confirmados</Label><textarea value={campaignOffer} onChange={(event) => setCampaignOffer(event.target.value)} rows={3} placeholder="Descreva somente informações confirmadas." className="mt-1 w-full rounded-md border border-black/15 px-3 py-2 text-sm" /></div></div>
+            <Button onClick={handleGenerateCampaign} disabled={generateDraftMutation.isPending} className="gap-2">{generateDraftMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}Gerar campanha com IA</Button>
+            <div className="border border-black/10 bg-[#f8f6f0] p-4"><div className="mb-3 flex items-center justify-between gap-3"><div><p className="font-bold">Contactos autorizados</p><p className="text-xs text-black/55">{campaignSelectedEmails.length} selecionado(s) de {eligibleCampaignContacts.length} subscrito(s).</p></div><Button variant="outline" size="sm" onClick={() => setCampaignSelectedEmails(eligibleCampaignContacts.map((item) => item.email as string))}>Selecionar todos</Button></div><div className="grid max-h-48 gap-2 overflow-y-auto sm:grid-cols-2">{eligibleCampaignContacts.map((item) => <label key={item.id} className="flex cursor-pointer items-center gap-3 border border-black/10 bg-white px-3 py-2 text-sm"><input type="checkbox" checked={campaignSelectedEmails.includes(item.email as string)} onChange={(event) => setCampaignSelectedEmails((current) => event.target.checked ? [...new Set([...current, item.email as string])] : current.filter((email) => email !== item.email))} /><span className="min-w-0 truncate">{item.name}<small className="block truncate text-black/50">{item.email}</small></span></label>)}</div></div>
+            <div className="grid gap-4 md:grid-cols-2"><div><Label>Assunto</Label><Input value={campaignDraft.subject} onChange={(event) => setCampaignDraft((draft) => ({ ...draft, subject: event.target.value }))} /></div><div><Label>Texto do botão</Label><Input value={campaignDraft.ctaLabel} onChange={(event) => setCampaignDraft((draft) => ({ ...draft, ctaLabel: event.target.value }))} /></div><div className="md:col-span-2"><Label>Preheader</Label><Input value={campaignDraft.preheader} onChange={(event) => setCampaignDraft((draft) => ({ ...draft, preheader: event.target.value }))} /></div><div className="md:col-span-2"><Label>Mensagem</Label><textarea value={campaignDraft.body} onChange={(event) => setCampaignDraft((draft) => ({ ...draft, body: event.target.value }))} rows={8} className="mt-1 w-full rounded-md border border-black/15 px-3 py-2 text-sm" /></div></div>
+            <Button onClick={handleSendCampaign} disabled={sendCampaignMutation.isPending || !campaignSelectedEmails.length} className="gap-2">{sendCampaignMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}Enviar campanha</Button>
+          </CardContent>
+        </Card>
 
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {filterButtons.map((item) => <button key={item.id} onClick={() => setContactFilter(item.id)} className={`border p-4 text-left transition-all ${contactFilter === item.id ? "border-[#f5b721] bg-[#171717] text-white shadow-[4px_4px_0_rgba(245,183,33,.35)]" : "border-black/10 bg-white hover:border-[#ee3c2d]"}`}><p className={`text-[10px] font-black uppercase tracking-[.14em] ${contactFilter === item.id ? "text-[#f5b721]" : "text-black/45"}`}>{item.label}</p><p className="mt-2 font-display text-4xl font-black leading-none">{item.value}</p></button>)}

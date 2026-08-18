@@ -896,6 +896,72 @@ export const appRouter = router({
           return runPendingOrderRecovery(input?.limit || 30);
         }),
 
+      listAffiliates: protectedProcedure.query(async ({ ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+        const { getAllUsers } = await import("./db");
+        const users = await getAllUsers();
+        return users.filter((user: any) => Boolean(user.affiliateCode) && Boolean(user.email)).map((user: any) => ({
+          id: user.id,
+          name: user.firstName || user.name || "Afiliado MD",
+          email: user.email,
+          phone: user.phone || null,
+          affiliateCode: user.affiliateCode,
+          affiliateBalance: user.affiliateBalance || 0,
+        }));
+      }),
+
+      generateAffiliateEmailDraft: protectedProcedure
+        .input(z.object({
+          objective: z.string().trim().min(5).max(500),
+          offer: z.string().trim().max(500).optional(),
+          product: z.string().trim().max(250).optional(),
+          tone: z.string().trim().max(80).default("profissional e próximo"),
+          recipientName: z.string().trim().max(120).optional(),
+          affiliateCode: z.string().trim().max(80).optional(),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { generateMarketingDraft } = await import("./_core/marketingAi");
+          return generateMarketingDraft({ ...input, audience: "affiliate", language: "pt-AO" });
+        }),
+
+      sendAffiliateEmailCampaign: protectedProcedure
+        .input(z.object({
+          affiliateIds: z.array(z.number().int().positive()).min(1).max(200),
+          subject: z.string().trim().min(1).max(120),
+          preheader: z.string().trim().max(180).optional(),
+          body: z.string().trim().min(1).max(3000),
+          ctaLabel: z.string().trim().min(1).max(60),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { getAllUsers } = await import("./db");
+          const { sendEmailDetailed } = await import("./_core/email");
+          const { generateMarketingCampaignHTML, generateMarketingCampaignText } = await import("./_core/emailTemplates");
+          const users = await getAllUsers();
+          const selected = users.filter((user: any) => input.affiliateIds.includes(user.id) && user.affiliateCode && user.email);
+          const results = [];
+          for (const affiliate of selected) {
+            const data = {
+              recipientName: affiliate.firstName || affiliate.name || "Afiliado MD",
+              subject: input.subject,
+              preheader: input.preheader,
+              body: `${input.body}\n\nCódigo de afiliado: ${affiliate.affiliateCode}`,
+              ctaLabel: input.ctaLabel,
+              ctaUrl: "https://recargas.morasio.shop/afiliados",
+            };
+            const result = await sendEmailDetailed({
+              to: affiliate.email,
+              subject: input.subject,
+              text: generateMarketingCampaignText(data),
+              html: generateMarketingCampaignHTML(data),
+              fromType: "noreply",
+            });
+            results.push({ affiliateId: affiliate.id, email: affiliate.email, success: result.success, error: result.error });
+          }
+          return { total: results.length, sent: results.filter((item) => item.success).length, failed: results.filter((item) => !item.success).length, results };
+        }),
+
       getOrderData: protectedProcedure
         .input(z.object({
           orderNumber: z.string(),
@@ -3082,6 +3148,45 @@ freefire: router({
 }), // Fecha o router do freefire
 
   marketing: router({
+    generateDraft: protectedProcedure
+      .input(z.object({
+        audience: z.enum(["marketing", "affiliate"]).default("marketing"),
+        objective: z.string().trim().min(5).max(500),
+        offer: z.string().trim().max(500).optional(),
+        product: z.string().trim().max(250).optional(),
+        tone: z.string().trim().max(80).default("profissional e comercial"),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+        const { generateMarketingDraft } = await import("./_core/marketingAi");
+        return generateMarketingDraft({ ...input, language: "pt-AO" });
+      }),
+
+    sendCampaign: protectedProcedure
+      .input(z.object({
+        emails: z.array(z.string().email()).min(1).max(200),
+        subject: z.string().trim().min(1).max(120),
+        preheader: z.string().trim().max(180).optional(),
+        body: z.string().trim().min(1).max(3000),
+        ctaLabel: z.string().trim().min(1).max(60),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+        const { getAllLeads } = await import("./db_marketing");
+        const { sendEmailDetailed } = await import("./_core/email");
+        const { generateMarketingCampaignHTML, generateMarketingCampaignText } = await import("./_core/emailTemplates");
+        const leads = await getAllLeads();
+        const allowedEmails = new Set(leads.filter((lead: any) => lead.email && lead.emailMarketingPermission === "subscribed").map((lead: any) => String(lead.email).toLowerCase()));
+        const recipients = input.emails.filter((email) => allowedEmails.has(email.toLowerCase()));
+        const results = [];
+        for (const email of recipients) {
+          const data = { recipientName: null, subject: input.subject, preheader: input.preheader, body: input.body, ctaLabel: input.ctaLabel, ctaUrl: "https://recargas.morasio.shop" };
+          const result = await sendEmailDetailed({ to: email, subject: input.subject, text: generateMarketingCampaignText(data), html: generateMarketingCampaignHTML(data), fromType: "noreply" });
+          results.push({ email, success: result.success, error: result.error });
+        }
+        return { requested: input.emails.length, authorized: recipients.length, sent: results.filter((item) => item.success).length, failed: results.filter((item) => !item.success).length, results };
+      }),
+
     getLeads: protectedProcedure.query(async ({ ctx }) => {
       if (ctx.user.role !== "admin") throw new Error("Unauthorized");
       const { getAllLeads } = await import("./db_marketing");
