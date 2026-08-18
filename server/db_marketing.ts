@@ -18,6 +18,8 @@ export interface Lead {
 type RawLead = Omit<Lead, "source" | "sourceIds" | "emailMarketingPermission" | "whatsappMarketingPermission"> & {
   source: LeadSource;
   sourceId: string;
+  emailMarketingPermission?: MarketingPermission;
+  whatsappMarketingPermission?: MarketingPermission;
 };
 
 function cleanText(value: unknown): string {
@@ -58,8 +60,8 @@ function mergeLead(groups: Lead[], raw: RawLead) {
       createdAt: raw.createdAt,
       // Só inscrições explícitas da newsletter entram como autorizadas para campanhas.
       // Pedidos, logins e comentários continuam visíveis como contactos operacionais.
-      emailMarketingPermission: raw.source === "newsletter" ? "subscribed" : "permission_required",
-      whatsappMarketingPermission: "permission_required",
+      emailMarketingPermission: raw.emailMarketingPermission || (raw.source === "newsletter" ? "subscribed" : "permission_required"),
+      whatsappMarketingPermission: raw.whatsappMarketingPermission || "permission_required",
     });
     return;
   }
@@ -70,13 +72,14 @@ function mergeLead(groups: Lead[], raw: RawLead) {
   if (!existing.phone && phone) existing.phone = phone;
   if (existing.name === "Contacto sem nome" && displayName(raw.name) !== "Contacto sem nome") existing.name = displayName(raw.name);
   if (new Date(raw.createdAt).getTime() > new Date(existing.createdAt).getTime()) existing.createdAt = raw.createdAt;
-  if (raw.source === "newsletter") existing.emailMarketingPermission = "subscribed";
+  if (raw.source === "newsletter" || raw.emailMarketingPermission === "subscribed") existing.emailMarketingPermission = "subscribed";
+  if (raw.whatsappMarketingPermission === "subscribed") existing.whatsappMarketingPermission = "subscribed";
 }
 
 async function safelyAdd(
   leads: Lead[],
   source: LeadSource,
-  loader: () => Promise<Array<{ id: number; name?: unknown; email?: unknown; phone?: unknown; createdAt: Date }>>,
+  loader: () => Promise<Array<{ id: number; name?: unknown; email?: unknown; phone?: unknown; createdAt: Date; emailMarketingPermission?: MarketingPermission; whatsappMarketingPermission?: MarketingPermission }>>,
 ) {
   try {
     const records = await loader();
@@ -88,6 +91,8 @@ async function safelyAdd(
       source,
       sourceId: String(record.id),
       createdAt: record.createdAt,
+      emailMarketingPermission: record.emailMarketingPermission,
+      whatsappMarketingPermission: record.whatsappMarketingPermission,
     }));
   } catch (error) {
     // Cada origem é opcional durante transições de schema. Um problema isolado não pode ocultar os restantes contactos.
@@ -151,6 +156,8 @@ export async function getAllLeads(): Promise<Lead[]> {
     email: manualLeads.email,
     phone: manualLeads.phone,
     createdAt: manualLeads.createdAt,
+    emailMarketingPermission: manualLeads.emailMarketingPermission,
+    whatsappMarketingPermission: manualLeads.whatsappMarketingPermission,
   }).from(manualLeads));
 
   return leads.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -160,6 +167,8 @@ export interface MarketingContactInput {
   name?: string;
   email?: string;
   phone?: string;
+  emailMarketingPermission?: MarketingPermission;
+  whatsappMarketingPermission?: MarketingPermission;
 }
 
 /** Insere apenas contactos novos no repositório manual, normalizando dados e ignorando duplicados existentes. */
@@ -168,26 +177,77 @@ export async function importManualLeads(inputs: MarketingContactInput[]) {
   if (!db) throw new Error("Banco de dados indisponível");
   const { manualLeads } = await import("../drizzle/schema");
 
-  const existing = await db.select({ email: manualLeads.email, phone: manualLeads.phone }).from(manualLeads);
-  const identity = new Set(existing.flatMap((item) => [normalizeEmail(item.email), normalizePhone(item.phone)]).filter(Boolean));
+  const existing = await db.select({
+    id: manualLeads.id,
+    email: manualLeads.email,
+    phone: manualLeads.phone,
+    emailMarketingPermission: manualLeads.emailMarketingPermission,
+    whatsappMarketingPermission: manualLeads.whatsappMarketingPermission,
+  }).from(manualLeads);
+  const identity = new Map<string, (typeof existing)[number]>();
+  existing.forEach((item) => {
+    const email = normalizeEmail(item.email);
+    const phone = normalizePhone(item.phone);
+    if (email) identity.set(email, item);
+    if (phone) identity.set(phone, item);
+  });
   const batchIdentity = new Set<string>();
-  const rows: Array<{ name: string; email: string | null; phone: string | null }> = [];
+  const rows: Array<{ name: string; email: string | null; phone: string | null; emailMarketingPermission: MarketingPermission; whatsappMarketingPermission: MarketingPermission }> = [];
+  let updatedPermissions = 0;
 
   for (const input of inputs) {
     const email = normalizeEmail(input.email);
     const phone = normalizePhone(input.phone);
-    const key = email || phone;
-    if (!key || identity.has(key) || batchIdentity.has(key)) continue;
-    batchIdentity.add(key);
+    const keys = [email, phone].filter(Boolean);
+    if (!keys.length) continue;
+    const alreadySaved = keys.map((key) => identity.get(key)).find(Boolean);
+    if (alreadySaved) {
+      const permissionUpdate: Partial<{ emailMarketingPermission: MarketingPermission; whatsappMarketingPermission: MarketingPermission }> = {};
+      if (input.emailMarketingPermission === "subscribed" && alreadySaved.emailMarketingPermission !== "subscribed") permissionUpdate.emailMarketingPermission = "subscribed";
+      if (input.whatsappMarketingPermission === "subscribed" && alreadySaved.whatsappMarketingPermission !== "subscribed") permissionUpdate.whatsappMarketingPermission = "subscribed";
+      if (Object.keys(permissionUpdate).length) {
+        await db.update(manualLeads).set(permissionUpdate).where(eq(manualLeads.id, alreadySaved.id));
+        updatedPermissions += 1;
+      }
+      continue;
+    }
+    if (keys.some((key) => batchIdentity.has(key))) continue;
+    keys.forEach((key) => batchIdentity.add(key));
     rows.push({
       name: displayName(input.name),
       email: email || null,
       phone: phone || null,
+      emailMarketingPermission: input.emailMarketingPermission || "permission_required",
+      whatsappMarketingPermission: input.whatsappMarketingPermission || "permission_required",
     });
   }
 
   if (rows.length) await db.insert(manualLeads).values(rows);
-  return { inserted: rows.length, skipped: Math.max(0, inputs.length - rows.length) };
+  return { inserted: rows.length, updatedPermissions, skipped: Math.max(0, inputs.length - rows.length - updatedPermissions) };
+}
+
+/** Atualiza somente o consentimento de e-mail de contactos manuais. */
+export async function setManualLeadEmailPermission(email: string, permission: MarketingPermission, name?: string | null) {
+  const db = await (await import("./db")).getDb();
+  if (!db) throw new Error("Banco de dados indisponível");
+  const { manualLeads } = await import("../drizzle/schema");
+  const normalized = normalizeEmail(email);
+  if (!normalized) return { updated: 0, created: 0 };
+  const existing = await db.select({ id: manualLeads.id }).from(manualLeads).where(eq(manualLeads.email, normalized)).limit(1);
+  if (existing.length) {
+    const result = await db.update(manualLeads)
+      .set({ emailMarketingPermission: permission })
+      .where(eq(manualLeads.email, normalized));
+    return { updated: Number((result as any)?.affectedRows || 0), created: 0 };
+  }
+  if (permission !== "subscribed") return { updated: 0, created: 0 };
+  await db.insert(manualLeads).values({
+    name: displayName(name),
+    email: normalized,
+    emailMarketingPermission: "subscribed",
+    whatsappMarketingPermission: "permission_required",
+  });
+  return { updated: 0, created: 1 };
 }
 
 /** Remove exclusivamente contactos adicionados ou importados pelo painel administrativo. */

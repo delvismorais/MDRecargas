@@ -3210,6 +3210,8 @@ freefire: router({
         name: z.string().trim().max(255).optional(),
         email: z.string().trim().max(320).optional(),
         phone: z.string().trim().max(50).optional(),
+        emailMarketingPermission: z.enum(["subscribed", "permission_required"]).optional(),
+        whatsappMarketingPermission: z.enum(["subscribed", "permission_required"]).optional(),
       })).min(1).max(500))
       .mutation(async ({ input, ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
@@ -3217,7 +3219,15 @@ freefire: router({
         return importManualLeads(input);
       }),
 
-    deleteContact: protectedProcedure
+      setEmailPermission: protectedProcedure
+        .input(z.object({ email: z.string().email(), name: z.string().trim().max(255).optional(), permission: z.enum(["subscribed", "permission_required"]) }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { setManualLeadEmailPermission } = await import("./db_marketing");
+          return setManualLeadEmailPermission(input.email, input.permission, input.name);
+        }),
+
+      deleteContact: protectedProcedure
       .input(z.object({ id: z.string().regex(/^manual_\d+$/) }))
       .mutation(async ({ input, ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");

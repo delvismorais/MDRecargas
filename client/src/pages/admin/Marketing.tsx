@@ -85,11 +85,13 @@ export default function AdminMarketing() {
   const [isManualDialogOpen, setIsManualDialogOpen] = useState(false);
   const [importLoading, setImportLoading] = useState(false);
   const [manualContact, setManualContact] = useState<ContactDraft>({ name: "", email: "", phone: "" });
+  const [importEmailConsent, setImportEmailConsent] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const utils = trpc.useUtils();
   const marketingQuery = trpc.marketing.getLeads.useQuery();
   const importMutation = trpc.marketing.importContacts.useMutation();
   const deleteMutation = trpc.marketing.deleteContact.useMutation();
+  const setEmailPermissionMutation = trpc.marketing.setEmailPermission.useMutation();
   const generateDraftMutation = trpc.marketing.generateDraft.useMutation();
   const sendCampaignMutation = trpc.marketing.sendCampaign.useMutation();
   const campaignTemplatesQuery = trpc.marketing.listCampaignTemplates.useQuery();
@@ -201,7 +203,10 @@ export default function AdminMarketing() {
     const file = event.target.files?.[0];
     if (!file) return;
     try {
-      const contactsToImport = inferContacts(await file.text());
+      const contactsToImport = inferContacts(await file.text()).map((contact) => ({
+        ...contact,
+        emailMarketingPermission: importEmailConsent ? "subscribed" as const : "permission_required" as const,
+      }));
       if (!contactsToImport.length) {
         toast.error("Nenhum contacto válido foi encontrado. Use colunas Nome, Telefone e E-mail.");
         return;
@@ -220,10 +225,20 @@ export default function AdminMarketing() {
       toast.error("Preencha pelo menos um dos campos de contacto.");
       return;
     }
-    const result = await saveContacts([manualContact], "Contacto guardado:");
+    const result = await saveContacts([{ ...manualContact, emailMarketingPermission: manualContact.email ? (importEmailConsent ? "subscribed" : "permission_required") : undefined }], "Contacto guardado:");
     if (result) {
       setManualContact({ name: "", email: "", phone: "" });
       setIsManualDialogOpen(false);
+    }
+  };
+
+  const toggleEmailPermission = async (email: string, name: string, subscribed: boolean) => {
+    try {
+      await setEmailPermissionMutation.mutateAsync({ email, name, permission: subscribed ? "permission_required" : "subscribed" });
+      await invalidateMarketing();
+      toast.success(subscribed ? "Autorização de e-mail revogada." : "E-mail autorizado para campanhas.");
+    } catch (error: any) {
+      toast.error(error?.message || "Não foi possível atualizar a autorização.");
     }
   };
 
@@ -263,6 +278,7 @@ export default function AdminMarketing() {
                     <div className="space-y-2"><Label htmlFor="marketing-name">Nome</Label><Input id="marketing-name" value={manualContact.name} onChange={(event) => setManualContact({ ...manualContact, name: event.target.value })} placeholder="Nome completo" /></div>
                     <div className="space-y-2"><Label htmlFor="marketing-phone">Telefone / WhatsApp</Label><Input id="marketing-phone" value={manualContact.phone} onChange={(event) => setManualContact({ ...manualContact, phone: event.target.value })} placeholder="Ex.: +244 923 000 000" /></div>
                     <div className="space-y-2"><Label htmlFor="marketing-email">E-mail</Label><Input id="marketing-email" type="email" value={manualContact.email} onChange={(event) => setManualContact({ ...manualContact, email: event.target.value })} placeholder="cliente@exemplo.com" /></div>
+                    <label className="flex items-start gap-3 border border-[#f5b721]/45 bg-[#fff8df] p-3 text-sm"><input type="checkbox" checked={importEmailConsent} onChange={(event) => setImportEmailConsent(event.target.checked)} className="mt-1" /><span><strong className="block">Autorizar para e-mail marketing</strong><span className="text-xs text-black/60">Marque somente quando o contacto tiver dado autorização válida.</span></span></label>
                   </div>
                   <DialogFooter><Button variant="ghost" onClick={() => setIsManualDialogOpen(false)}>Cancelar</Button><Button onClick={handleManualSubmit} disabled={importLoading}>{importLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Guardar contacto</Button></DialogFooter>
                 </DialogContent>
@@ -271,7 +287,7 @@ export default function AdminMarketing() {
                 <DialogTrigger asChild><Button variant="outline" className="gap-2 rounded-none border-white/20 bg-transparent text-white hover:border-[#f5b721] hover:bg-white hover:text-black"><Upload className="h-4 w-4" />Importar lista</Button></DialogTrigger>
                 <DialogContent>
                   <DialogHeader><DialogTitle>Importar contactos</DialogTitle><DialogDescription>Envie CSV ou TXT com colunas Nome, Telefone/WhatsApp e E-mail. O formato com vírgula, ponto e vírgula ou tabulação é aceito.</DialogDescription></DialogHeader>
-                  <div className="my-3 flex flex-col items-center border-2 border-dashed border-black/15 bg-[#f8f6f0] px-5 py-9 text-center"><FileText className="mb-3 h-10 w-10 text-[#ee3c2d]" /><p className="max-w-sm text-sm text-black/65">Linhas repetidas e contactos já existentes na lista manual são ignorados automaticamente.</p><input ref={fileInputRef} type="file" accept=".csv,.txt,text/csv,text/plain" className="hidden" onChange={handleFileUpload} /><Button className="mt-5 gap-2" onClick={() => fileInputRef.current?.click()} disabled={importLoading}>{importLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}Selecionar ficheiro</Button></div>
+                  <label className="mb-3 flex w-full items-start gap-3 border border-[#f5b721]/45 bg-[#fff8df] p-3 text-left text-sm"><input type="checkbox" checked={importEmailConsent} onChange={(event) => setImportEmailConsent(event.target.checked)} className="mt-1" /><span><strong className="block">Autorizar os e-mails importados</strong><span className="text-xs text-black/60">Use somente se toda a lista tiver consentimento válido.</span></span></label><div className="my-3 flex flex-col items-center border-2 border-dashed border-black/15 bg-[#f8f6f0] px-5 py-9 text-center"><FileText className="mb-3 h-10 w-10 text-[#ee3c2d]" /><p className="max-w-sm text-sm text-black/65">Linhas repetidas e contactos já existentes na lista manual são ignorados automaticamente.</p><input ref={fileInputRef} type="file" accept=".csv,.txt,text/csv,text/plain" className="hidden" onChange={handleFileUpload} /><Button className="mt-5 gap-2" onClick={() => fileInputRef.current?.click()} disabled={importLoading}>{importLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}Selecionar ficheiro</Button></div>
                 </DialogContent>
               </Dialog>
               <Button onClick={exportToCSV} disabled={!filteredData.length} className="gap-2 rounded-none bg-white text-black hover:bg-[#f5b721]"><Download className="h-4 w-4" />Exportar CSV</Button>
@@ -301,7 +317,7 @@ export default function AdminMarketing() {
           </CardHeader>
           <CardContent className="pt-5">
             <div className="relative mb-4"><Search className="absolute left-3 top-3 h-4 w-4 text-black/40" /><Input className="h-10 border-black/15 pl-9" placeholder="Pesquisar nome, e-mail, telefone, WhatsApp ou origem..." value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} /></div>
-            {marketingQuery.isLoading ? <div className="flex flex-col items-center py-16 text-black/55"><Loader2 className="mb-3 h-8 w-8 animate-spin text-[#ee3c2d]" />A consolidar contactos...</div> : marketingQuery.isError ? <div className="border border-[#ee3c2d]/35 bg-red-50 px-5 py-8 text-center"><p className="font-bold">Não foi possível carregar os contactos.</p><p className="mt-1 text-sm text-black/60">Tente atualizar. As fontes que existirem no banco serão carregadas individualmente.</p><Button className="mt-4" onClick={() => marketingQuery.refetch()}>Tentar novamente</Button></div> : filteredData.length ? <div className="overflow-x-auto border border-black/10"><Table><TableHeader><TableRow className="bg-[#f8f6f0]"><TableHead>Contacto</TableHead><TableHead>Dados</TableHead><TableHead>Origem</TableHead><TableHead>Permissão</TableHead><TableHead className="text-right">Ação</TableHead></TableRow></TableHeader><TableBody>{filteredData.map((item) => <TableRow key={item.id}><TableCell><p className="font-semibold text-black">{item.name}</p><p className="mt-0.5 text-xs text-black/45">Registado em {new Date(item.createdAt).toLocaleDateString("pt-AO")}</p></TableCell><TableCell className="min-w-[220px]"><div className="space-y-1 text-sm">{item.email && <p className="flex items-center gap-2"><Mail className="h-3.5 w-3.5 text-[#ee3c2d]" />{item.email}</p>}{item.phone && <p className="flex items-center gap-2"><MessageCircle className="h-3.5 w-3.5 text-[#0c8066]" />{item.phone}</p>}</div></TableCell><TableCell><div className="flex max-w-[160px] flex-wrap gap-1">{item.source.map((source: string) => <Badge key={source} variant="secondary" className="rounded-full bg-black/6 text-[10px] text-black/70">{sourceLabels[source] || source}</Badge>)}</div></TableCell><TableCell><div className="space-y-1"><p className={`flex items-center gap-1 text-xs font-semibold ${item.emailMarketingPermission === "subscribed" ? "text-[#0c8066]" : "text-[#8a5d00]"}`}><ShieldCheck className="h-3.5 w-3.5" />E-mail: {item.emailMarketingPermission === "subscribed" ? "subscrito" : "confirmar"}</p><p className="text-xs text-black/45">WhatsApp: confirmar autorização</p></div></TableCell><TableCell className="text-right">{item.source.length === 1 && item.source[0] === "manual" ? <Button variant="ghost" size="icon" className="text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => removeManualContact(item.id)} disabled={deleteMutation.isPending}><Trash2 className="h-4 w-4" /><span className="sr-only">Remover contacto manual</span></Button> : <span className="text-xs text-black/38">Origem do site</span>}</TableCell></TableRow>)}</TableBody></Table></div> : <div className="border border-dashed border-black/15 py-14 text-center"><Users className="mx-auto mb-3 h-10 w-10 text-black/25" /><p className="font-semibold">Nenhum contacto encontrado com estes filtros.</p><p className="mt-1 text-sm text-black/50">Importe uma lista, adicione um contacto ou reveja a pesquisa.</p></div>}
+            {marketingQuery.isLoading ? <div className="flex flex-col items-center py-16 text-black/55"><Loader2 className="mb-3 h-8 w-8 animate-spin text-[#ee3c2d]" />A consolidar contactos...</div> : marketingQuery.isError ? <div className="border border-[#ee3c2d]/35 bg-red-50 px-5 py-8 text-center"><p className="font-bold">Não foi possível carregar os contactos.</p><p className="mt-1 text-sm text-black/60">Tente atualizar. As fontes que existirem no banco serão carregadas individualmente.</p><Button className="mt-4" onClick={() => marketingQuery.refetch()}>Tentar novamente</Button></div> : filteredData.length ? <div className="overflow-x-auto border border-black/10"><Table><TableHeader><TableRow className="bg-[#f8f6f0]"><TableHead>Contacto</TableHead><TableHead>Dados</TableHead><TableHead>Origem</TableHead><TableHead>Permissão</TableHead><TableHead className="text-right">Ação</TableHead></TableRow></TableHeader><TableBody>{filteredData.map((item) => <TableRow key={item.id}><TableCell><p className="font-semibold text-black">{item.name}</p><p className="mt-0.5 text-xs text-black/45">Registado em {new Date(item.createdAt).toLocaleDateString("pt-AO")}</p></TableCell><TableCell className="min-w-[220px]"><div className="space-y-1 text-sm">{item.email && <p className="flex items-center gap-2"><Mail className="h-3.5 w-3.5 text-[#ee3c2d]" />{item.email}</p>}{item.phone && <p className="flex items-center gap-2"><MessageCircle className="h-3.5 w-3.5 text-[#0c8066]" />{item.phone}</p>}</div></TableCell><TableCell><div className="flex max-w-[160px] flex-wrap gap-1">{item.source.map((source: string) => <Badge key={source} variant="secondary" className="rounded-full bg-black/6 text-[10px] text-black/70">{sourceLabels[source] || source}</Badge>)}</div></TableCell><TableCell><div className="space-y-2"><p className={`flex items-center gap-1 text-xs font-semibold ${item.emailMarketingPermission === "subscribed" ? "text-[#0c8066]" : "text-[#8a5d00]"}`}><ShieldCheck className="h-3.5 w-3.5" />E-mail: {item.emailMarketingPermission === "subscribed" ? "autorizado" : "pendente"}</p>{item.email && <Button variant="outline" size="sm" className="h-7 px-2 text-[10px]" onClick={() => toggleEmailPermission(item.email, item.name, item.emailMarketingPermission === "subscribed")} disabled={setEmailPermissionMutation.isPending}>{item.emailMarketingPermission === "subscribed" ? "Revogar autorização" : "Autorizar e-mail"}</Button>}<p className="text-xs text-black/45">WhatsApp: confirmar autorização</p></div></TableCell><TableCell className="text-right">{item.source.length === 1 && item.source[0] === "manual" ? <Button variant="ghost" size="icon" className="text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => removeManualContact(item.id)} disabled={deleteMutation.isPending}><Trash2 className="h-4 w-4" /><span className="sr-only">Remover contacto manual</span></Button> : <span className="text-xs text-black/38">Origem do site</span>}</TableCell></TableRow>)}</TableBody></Table></div> : <div className="border border-dashed border-black/15 py-14 text-center"><Users className="mx-auto mb-3 h-10 w-10 text-black/25" /><p className="font-semibold">Nenhum contacto encontrado com estes filtros.</p><p className="mt-1 text-sm text-black/50">Importe uma lista, adicione um contacto ou reveja a pesquisa.</p></div>}
           </CardContent>
         </Card>
       </div>

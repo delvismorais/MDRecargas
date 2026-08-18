@@ -507,6 +507,8 @@ export const manualLeads = mysqlTable("manualLeads", {
   name: varchar("name", { length: 255 }).notNull(),
   email: varchar("email", { length: 255 }),
   phone: varchar("phone", { length: 50 }),
+  emailMarketingPermission: mysqlEnum("emailMarketingPermission", ["subscribed", "permission_required"]).default("permission_required").notNull(),
+  whatsappMarketingPermission: mysqlEnum("whatsappMarketingPermission", ["subscribed", "permission_required"]).default("permission_required").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
