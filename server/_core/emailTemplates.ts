@@ -577,3 +577,35 @@ export function generateMarketingCampaignHTML(data: MarketingCampaignEmailData):
   const secondaryImageUrl = escapeHtml(safeImageUrl(data.secondaryImageUrl || "/images/md-cta-games.jpg"));
   return `<!doctype html><html lang="pt-AO"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${subject}</title></head><body style="margin:0;padding:0;background:#0d0d10;"><div style="display:none;max-height:0;overflow:hidden;opacity:0;">${preheader}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0d0d10;"><tr><td align="center" style="padding:26px 12px 38px;"><table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" style="width:640px;max-width:100%;background:#17171c;border:1px solid #303038;border-radius:18px;overflow:hidden;"><tr><td style="height:6px;background:#f5b721;"></td></tr><tr><td style="background:#17171c url('${heroImageUrl}') center/cover no-repeat;"><div style="padding:26px 40px;background:linear-gradient(90deg,rgba(17,17,22,.98),rgba(17,17,22,.78),rgba(17,17,22,.35));"><img src="${BRAND_LOGO_URL}" alt="MD Recargas" width="138" style="display:block;width:138px;height:auto;"/><p style="margin:20px 0 8px;font:700 10px/15px Arial,sans-serif;letter-spacing:1.4px;color:#f5b721;">MD RECARGAS</p><h1 style="margin:0;font:800 32px/38px Arial,sans-serif;color:#fbfaf6;">${subject}</h1></div></td></tr><tr><td style="padding:32px 40px 36px;"><p style="margin:0 0 14px;font:700 18px/25px Arial,sans-serif;color:#fbfaf6;">${greeting}</p><img src="${secondaryImageUrl}" alt="Imagem gamer MD Recargas" width="560" style="display:block;width:100%;max-width:560px;height:190px;object-fit:cover;border-radius:12px;margin:0 0 22px;border:1px solid #34343c;background:#111116;"/><div style="margin:0 0 26px;font:14px/23px Arial,sans-serif;color:#d9d7df;">${body}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="border-radius:9px;background:#f5b721;"><a href="${ctaUrl}" style="display:block;padding:16px 20px;font:800 13px/18px Arial,sans-serif;letter-spacing:.5px;color:#171717;text-decoration:none;">${ctaLabel}</a></td></tr></table></td></tr><tr><td style="padding:22px 40px;background:#111116;border-top:1px solid #303038;text-align:center;"><p style="margin:0;font:12px/19px Arial,sans-serif;color:#aaa9b1;">Precisa de ajuda? recargas@morasio.shop | WhatsApp +244 973 929 712</p></td></tr></table></td></tr></table></body></html>`;
 }
+
+
+/**
+ * Renderiza HTML produzido pela IA sem permitir scripts, formulários ou URLs javascript/data.
+ * O HTML nunca controla preços, destinatários ou links comerciais: esses valores são substituídos pelo servidor.
+ */
+export function renderGeneratedMarketingCampaignHTML(data: MarketingCampaignEmailData, generatedHtml?: string | null): string {
+  const candidate = String(generatedHtml || "").trim();
+  if (!candidate) return generateMarketingCampaignHTML(data);
+
+  const sanitized = candidate
+    .slice(0, 36000)
+    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/<\/?(iframe|object|embed|form|input|button|textarea|select)[^>]*>/gi, "")
+    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*')/gi, "")
+    .replace(/(href|src)\s*=\s*(?:"|')\s*javascript:[^"']*(?:"|')/gi, '$1="#"')
+    .replace(/(href|src)\s*=\s*(?:"|')\s*data:[^"']*(?:"|')/gi, '$1="#"');
+
+  const values: Record<string, string> = {
+    recipientName: escapeHtml(data.recipientName || "Cliente"),
+    subject: escapeHtml(data.subject.slice(0, 100)),
+    preheader: escapeHtml(data.preheader || ""),
+    body: escapeHtml(data.body).replace(/\r?\n/g, "<br />"),
+    ctaLabel: escapeHtml(data.ctaLabel.slice(0, 48)),
+    ctaUrl: escapeHtml(data.ctaUrl || SITE_URL),
+    heroImageUrl: escapeHtml(safeImageUrl(data.heroImageUrl || "/images/md-hero-recharge.jpg")),
+    secondaryImageUrl: escapeHtml(safeImageUrl(data.secondaryImageUrl || "/images/md-cta-games.jpg")),
+    logoUrl: escapeHtml(BRAND_LOGO_URL),
+  };
+
+  return sanitized.replace(/\{\{\s*(recipientName|subject|preheader|body|ctaLabel|ctaUrl|heroImageUrl|secondaryImageUrl|logoUrl)\s*\}\}/g, (_token, key: string) => values[key] || "");
+}

@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Download, Search, Loader2, Users, Upload, Plus, FileText, Mail, MessageCircle, ShieldCheck, Trash2, RefreshCw, Database, Send, Sparkles } from "lucide-react";
+import { Download, Search, Loader2, Users, Upload, Plus, FileText, Mail, MessageCircle, ShieldCheck, Trash2, RefreshCw, Database, Send, Sparkles, Eye, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 
 type ContactFilter = "all" | "email" | "whatsapp" | "subscribed";
@@ -92,6 +92,8 @@ export default function AdminMarketing() {
   const importMutation = trpc.marketing.importContacts.useMutation();
   const deleteMutation = trpc.marketing.deleteContact.useMutation();
   const setEmailPermissionMutation = trpc.marketing.setEmailPermission.useMutation();
+  const authorizeAllMutation = trpc.marketing.authorizeAllEmails.useMutation();
+  const previewCampaignMutation = trpc.marketing.previewCampaign.useMutation();
   const generateDraftMutation = trpc.marketing.generateDraft.useMutation();
   const sendCampaignMutation = trpc.marketing.sendCampaign.useMutation();
   const campaignTemplatesQuery = trpc.marketing.listCampaignTemplates.useQuery();
@@ -99,8 +101,10 @@ export default function AdminMarketing() {
   const [campaignObjective, setCampaignObjective] = useState("");
   const [campaignOffer, setCampaignOffer] = useState("");
   const [campaignPresetId, setCampaignPresetId] = useState("");
-  const [campaignDraft, setCampaignDraft] = useState({ subject: "", preheader: "", body: "", ctaLabel: "Visitar a loja", heroImageUrl: "", secondaryImageUrl: "" });
+  const [campaignDraft, setCampaignDraft] = useState({ subject: "", preheader: "", body: "", ctaLabel: "Visitar a loja", ctaUrl: "https://recargas.morasio.shop", heroImageUrl: "", secondaryImageUrl: "", generatedHtml: "" });
   const [campaignSelectedEmails, setCampaignSelectedEmails] = useState<string[]>([]);
+  const [previewHtml, setPreviewHtml] = useState("");
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   const eligibleCampaignContacts = useMemo(() => contacts.filter((item) => item.email && item.emailMarketingPermission === "subscribed"), [contacts]);
 
@@ -108,7 +112,7 @@ export default function AdminMarketing() {
     setCampaignPresetId(presetId);
     const preset = campaignTemplatesQuery.data?.find((item) => item.id === presetId && item.audience === "marketing");
     if (!preset) return;
-    setCampaignDraft({ subject: preset.subject, preheader: preset.preheader, body: preset.body, ctaLabel: preset.ctaLabel, heroImageUrl: preset.heroImageUrl, secondaryImageUrl: preset.secondaryImageUrl });
+    setCampaignDraft({ subject: preset.subject, preheader: preset.preheader, body: preset.body, ctaLabel: preset.ctaLabel, ctaUrl: preset.ctaUrl, heroImageUrl: preset.heroImageUrl, secondaryImageUrl: preset.secondaryImageUrl, generatedHtml: "" });
   };
 
   const handleGenerateCampaign = async () => {
@@ -122,6 +126,34 @@ export default function AdminMarketing() {
       toast.success("Campanha gerada com IA.");
     } catch (error: any) {
       toast.error(error.message || "Não foi possível gerar a campanha.");
+    }
+  };
+
+  const handlePreviewCampaign = async () => {
+    if (!campaignDraft.subject.trim() || !campaignDraft.body.trim()) {
+      toast.error("Preencha o assunto e a mensagem antes de visualizar.");
+      return;
+    }
+    try {
+      const result = await previewCampaignMutation.mutateAsync(campaignDraft);
+      setPreviewHtml(result.html);
+      setIsPreviewOpen(true);
+    } catch (error: any) {
+      toast.error(error.message || "Não foi possível gerar a pré-visualização.");
+    }
+  };
+
+  const handleAuthorizeAll = async () => {
+    if (!contacts.some((item) => item.email)) {
+      toast.error("Não existem contactos com e-mail para autorizar.");
+      return;
+    }
+    try {
+      const result = await authorizeAllMutation.mutateAsync();
+      await invalidateMarketing();
+      toast.success(`${result.requested} e-mail(s) autorizado(s) para campanhas.`);
+    } catch (error: any) {
+      toast.error(error.message || "Não foi possível autorizar os e-mails.");
     }
   };
 
@@ -283,6 +315,7 @@ export default function AdminMarketing() {
                   <DialogFooter><Button variant="ghost" onClick={() => setIsManualDialogOpen(false)}>Cancelar</Button><Button onClick={handleManualSubmit} disabled={importLoading}>{importLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Guardar contacto</Button></DialogFooter>
                 </DialogContent>
               </Dialog>
+              <Button variant="outline" className="gap-2 rounded-none border-white/20 bg-transparent text-white hover:border-[#f5b721] hover:bg-white hover:text-black" onClick={handleAuthorizeAll} disabled={authorizeAllMutation.isPending}><UserCheck className="h-4 w-4" />{authorizeAllMutation.isPending ? "A autorizar..." : "Autorizar todos os e-mails"}</Button>
               <Dialog open={isImportDialogOpen} onOpenChange={setIsImportDialogOpen}>
                 <DialogTrigger asChild><Button variant="outline" className="gap-2 rounded-none border-white/20 bg-transparent text-white hover:border-[#f5b721] hover:bg-white hover:text-black"><Upload className="h-4 w-4" />Importar lista</Button></DialogTrigger>
                 <DialogContent>
@@ -302,7 +335,7 @@ export default function AdminMarketing() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end"><div className="min-w-0 flex-1"><Label>Modelo pronto</Label><select value={campaignPresetId} onChange={(event) => applyCampaignPreset(event.target.value)} className="mt-1 h-10 w-full rounded-md border border-black/15 bg-white px-3 text-sm"><option value="">Escolha um modelo visual</option>{(campaignTemplatesQuery.data || []).filter((item) => item.audience === "marketing").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div><Button onClick={handleGenerateCampaign} disabled={generateDraftMutation.isPending} className="gap-2">{generateDraftMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}Gerar campanha com IA</Button></div>
             <div className="border border-black/10 bg-[#f8f6f0] p-4"><div className="mb-3 flex flex-wrap items-center justify-between gap-3"><div><p className="font-bold">Destinatários da campanha</p><p className="text-xs text-black/55">{campaignSelectedEmails.length} selecionado(s) de {eligibleCampaignContacts.length} subscrito(s).</p></div><div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={() => setCampaignSelectedEmails(eligibleCampaignContacts.map((item) => item.email as string))}>Enviar para todos autorizados</Button><Button variant="ghost" size="sm" onClick={() => setCampaignSelectedEmails([])}>Limpar seleção</Button></div></div><div className="grid max-h-48 gap-2 overflow-y-auto sm:grid-cols-2">{eligibleCampaignContacts.map((item) => <label key={item.id} className="flex cursor-pointer items-center gap-3 border border-black/10 bg-white px-3 py-2 text-sm"><input type="checkbox" checked={campaignSelectedEmails.includes(item.email as string)} onChange={(event) => setCampaignSelectedEmails((current) => event.target.checked ? [...new Set([...current, item.email as string])] : current.filter((email) => email !== item.email))} /><span className="min-w-0 truncate">{item.name}<small className="block truncate text-black/50">{item.email}</small></span></label>)}</div></div>
             <div className="grid gap-4 md:grid-cols-2"><div><Label>Assunto</Label><Input value={campaignDraft.subject} onChange={(event) => setCampaignDraft((draft) => ({ ...draft, subject: event.target.value }))} /></div><div><Label>Texto do botão</Label><Input value={campaignDraft.ctaLabel} onChange={(event) => setCampaignDraft((draft) => ({ ...draft, ctaLabel: event.target.value }))} /></div><div className="md:col-span-2"><Label>Preheader</Label><Input value={campaignDraft.preheader} onChange={(event) => setCampaignDraft((draft) => ({ ...draft, preheader: event.target.value }))} /></div><div className="md:col-span-2"><Label>Mensagem</Label><textarea value={campaignDraft.body} onChange={(event) => setCampaignDraft((draft) => ({ ...draft, body: event.target.value }))} rows={8} className="mt-1 w-full rounded-md border border-black/15 px-3 py-2 text-sm" /></div><div><Label>Imagem principal</Label><Input value={campaignDraft.heroImageUrl} onChange={(event) => setCampaignDraft((draft) => ({ ...draft, heroImageUrl: event.target.value }))} placeholder="/images/md-hero-recharge.jpg" /></div><div><Label>Imagem secundária</Label><Input value={campaignDraft.secondaryImageUrl} onChange={(event) => setCampaignDraft((draft) => ({ ...draft, secondaryImageUrl: event.target.value }))} placeholder="/images/md-cta-games.jpg" /></div></div>
-            <Button onClick={handleSendCampaign} disabled={sendCampaignMutation.isPending || !campaignSelectedEmails.length} className="gap-2">{sendCampaignMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}Enviar campanha</Button>
+            <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={handlePreviewCampaign} disabled={previewCampaignMutation.isPending} className="gap-2">{previewCampaignMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}Pré-visualizar e-mail</Button><Button onClick={handleSendCampaign} disabled={sendCampaignMutation.isPending || !campaignSelectedEmails.length} className="gap-2">{sendCampaignMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}Enviar campanha</Button></div>
           </CardContent>
         </Card>
 
@@ -320,6 +353,7 @@ export default function AdminMarketing() {
             {marketingQuery.isLoading ? <div className="flex flex-col items-center py-16 text-black/55"><Loader2 className="mb-3 h-8 w-8 animate-spin text-[#ee3c2d]" />A consolidar contactos...</div> : marketingQuery.isError ? <div className="border border-[#ee3c2d]/35 bg-red-50 px-5 py-8 text-center"><p className="font-bold">Não foi possível carregar os contactos.</p><p className="mt-1 text-sm text-black/60">Tente atualizar. As fontes que existirem no banco serão carregadas individualmente.</p><Button className="mt-4" onClick={() => marketingQuery.refetch()}>Tentar novamente</Button></div> : filteredData.length ? <div className="overflow-x-auto border border-black/10"><Table><TableHeader><TableRow className="bg-[#f8f6f0]"><TableHead>Contacto</TableHead><TableHead>Dados</TableHead><TableHead>Origem</TableHead><TableHead>Permissão</TableHead><TableHead className="text-right">Ação</TableHead></TableRow></TableHeader><TableBody>{filteredData.map((item) => <TableRow key={item.id}><TableCell><p className="font-semibold text-black">{item.name}</p><p className="mt-0.5 text-xs text-black/45">Registado em {new Date(item.createdAt).toLocaleDateString("pt-AO")}</p></TableCell><TableCell className="min-w-[220px]"><div className="space-y-1 text-sm">{item.email && <p className="flex items-center gap-2"><Mail className="h-3.5 w-3.5 text-[#ee3c2d]" />{item.email}</p>}{item.phone && <p className="flex items-center gap-2"><MessageCircle className="h-3.5 w-3.5 text-[#0c8066]" />{item.phone}</p>}</div></TableCell><TableCell><div className="flex max-w-[160px] flex-wrap gap-1">{item.source.map((source: string) => <Badge key={source} variant="secondary" className="rounded-full bg-black/6 text-[10px] text-black/70">{sourceLabels[source] || source}</Badge>)}</div></TableCell><TableCell><div className="space-y-2"><p className={`flex items-center gap-1 text-xs font-semibold ${item.emailMarketingPermission === "subscribed" ? "text-[#0c8066]" : "text-[#8a5d00]"}`}><ShieldCheck className="h-3.5 w-3.5" />E-mail: {item.emailMarketingPermission === "subscribed" ? "autorizado" : "pendente"}</p>{item.email && <Button variant="outline" size="sm" className="h-7 px-2 text-[10px]" onClick={() => toggleEmailPermission(item.email, item.name, item.emailMarketingPermission === "subscribed")} disabled={setEmailPermissionMutation.isPending}>{item.emailMarketingPermission === "subscribed" ? "Revogar autorização" : "Autorizar e-mail"}</Button>}<p className="text-xs text-black/45">WhatsApp: confirmar autorização</p></div></TableCell><TableCell className="text-right">{item.source.length === 1 && item.source[0] === "manual" ? <Button variant="ghost" size="icon" className="text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => removeManualContact(item.id)} disabled={deleteMutation.isPending}><Trash2 className="h-4 w-4" /><span className="sr-only">Remover contacto manual</span></Button> : <span className="text-xs text-black/38">Origem do site</span>}</TableCell></TableRow>)}</TableBody></Table></div> : <div className="border border-dashed border-black/15 py-14 text-center"><Users className="mx-auto mb-3 h-10 w-10 text-black/25" /><p className="font-semibold">Nenhum contacto encontrado com estes filtros.</p><p className="mt-1 text-sm text-black/50">Importe uma lista, adicione um contacto ou reveja a pesquisa.</p></div>}
           </CardContent>
         </Card>
+        <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}><DialogContent className="max-w-5xl p-0"><DialogHeader className="border-b border-black/10 px-5 py-4"><DialogTitle>Pré-visualização do e-mail</DialogTitle><DialogDescription>Esta é a versão HTML que será enviada depois da validação do servidor.</DialogDescription></DialogHeader><div className="bg-[#e8e6df] p-3 sm:p-6"><iframe title="Pré-visualização do e-mail" srcDoc={previewHtml} sandbox="" className="h-[70vh] min-h-[520px] w-full border border-black/15 bg-white shadow-lg" /></div><DialogFooter className="border-t border-black/10 px-5 py-4"><Button variant="outline" onClick={() => setIsPreviewOpen(false)}>Fechar preview</Button></DialogFooter></DialogContent></Dialog>
       </div>
     </AdminLayout>
   );

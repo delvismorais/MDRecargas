@@ -18,6 +18,7 @@ export interface MarketingDraft {
   preheader: string;
   body: string;
   ctaLabel: string;
+  html: string;
 }
 
 function fallback(input: MarketingDraftInput): MarketingDraft {
@@ -31,6 +32,7 @@ function fallback(input: MarketingDraftInput): MarketingDraft {
     preheader: input.objective.trim().slice(0, 140) || "Confira as novidades da MD Recargas.",
     body: `${greeting}\n\n${audienceLine}${offerLine}\n\n${input.objective.trim() || "Confira as novidades e escolha a sua próxima recarga."}`,
     ctaLabel: input.audience === "affiliate" ? "Abrir área de afiliado" : "Visitar a loja",
+    html: "",
   };
 }
 
@@ -52,8 +54,20 @@ function parseJson(content: string): Partial<MarketingDraft> | null {
 }
 
 function limit(value: unknown, max: number, fallbackValue: string) {
-  const result = String(value || fallbackValue).replace(/[<>]/g, "").trim();
+  const result = String(value || fallbackValue).trim();
   return result.slice(0, max);
+}
+
+function cleanGeneratedHtml(value: unknown): string {
+  const raw = String(value || "").replace(/^```html?/i, "").replace(/```$/i, "").trim();
+  if (!raw) return "";
+  return raw
+    .slice(0, 36000)
+    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/<\/?(iframe|object|embed|form|input|button|textarea|select)[^>]*>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*')/gi, "")
+    .replace(/(?:href|src)\s*=\s*(?:"|')\s*javascript:[^"']*(?:"|')/gi, 'href="#"')
+    .replace(/(?:href|src)\s*=\s*(?:"|')\s*data:[^"']*(?:"|')/gi, 'src="#"');
 }
 
 export async function generateMarketingDraft(input: MarketingDraftInput): Promise<MarketingDraft> {
@@ -64,11 +78,11 @@ export async function generateMarketingDraft(input: MarketingDraftInput): Promis
       messages: [
         {
           role: "system",
-          content: "Você escreve campanhas profissionais para a MD Recargas, uma loja angolana de recargas digitais. Responda exclusivamente em JSON válido com subject, preheader, body e ctaLabel. Escreva em português de Angola. Não invente preços, descontos, datas, saldos, comissões, links ou condições. Use somente os factos fornecidos pelo administrador. Não peça dados sensíveis. Seja claro, comercial e curto; body deve ter no máximo 900 caracteres.",
+          content: "Você é o diretor criativo de e-mail da MD Recargas, uma loja angolana de recargas digitais. Responda exclusivamente em JSON válido com subject, preheader, body, ctaLabel e html. Escreva em português de Angola, com copy profissional, variada e coerente com um visual gamer premium em preto, dourado #f5b721, vermelho #ee3c2d e branco. O html deve ser um e-mail completo, responsivo e compatível com clientes de e-mail, usando tabelas inline, sem JavaScript, sem formulários e sem recursos externos além de imagens HTTPS. Use estes tokens exatamente quando forem necessários: {{recipientName}}, {{subject}}, {{preheader}}, {{body}}, {{ctaLabel}}, {{ctaUrl}}, {{heroImageUrl}}, {{secondaryImageUrl}}, {{logoUrl}}. Não invente preços, descontos, datas, saldos, comissões, links ou condições. Use somente os factos fornecidos pelo administrador. Não peça dados sensíveis. O body deve ter no máximo 900 caracteres e o html no máximo 36000 caracteres.",
         },
         { role: "user", content: JSON.stringify(input) },
       ],
-      maxTokens: 1100,
+      maxTokens: 3800,
       response_format: {
         type: "json_schema",
         json_schema: {
@@ -81,8 +95,9 @@ export async function generateMarketingDraft(input: MarketingDraftInput): Promis
               preheader: { type: "string" },
               body: { type: "string" },
               ctaLabel: { type: "string" },
+              html: { type: "string" },
             },
-            required: ["subject", "preheader", "body", "ctaLabel"],
+            required: ["subject", "preheader", "body", "ctaLabel", "html"],
             additionalProperties: false,
           },
         },
@@ -96,6 +111,7 @@ export async function generateMarketingDraft(input: MarketingDraftInput): Promis
       preheader: limit(parsed.preheader, 160, base.preheader),
       body: limit(parsed.body, 900, base.body),
       ctaLabel: limit(parsed.ctaLabel, 40, base.ctaLabel),
+      html: cleanGeneratedHtml(parsed.html),
     };
   } catch (error) {
     console.warn("[MarketingAI] Fallback determinístico usado:", error instanceof Error ? error.message : error);
