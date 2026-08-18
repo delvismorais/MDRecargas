@@ -932,6 +932,8 @@ export const appRouter = router({
           preheader: z.string().trim().max(180).optional(),
           body: z.string().trim().min(1).max(3000),
           ctaLabel: z.string().trim().min(1).max(60),
+          heroImageUrl: z.string().trim().max(500).optional(),
+          secondaryImageUrl: z.string().trim().max(500).optional(),
         }))
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
@@ -949,6 +951,8 @@ export const appRouter = router({
               body: `${input.body}\n\nCódigo de afiliado: ${affiliate.affiliateCode}`,
               ctaLabel: input.ctaLabel,
               ctaUrl: "https://recargas.morasio.shop/afiliados",
+              heroImageUrl: input.heroImageUrl,
+              secondaryImageUrl: input.secondaryImageUrl,
             };
             const result = await sendEmailDetailed({
               to: affiliate.email,
@@ -3148,6 +3152,12 @@ freefire: router({
 }), // Fecha o router do freefire
 
   marketing: router({
+    listCampaignTemplates: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+      const { EMAIL_TEMPLATE_PRESETS } = await import("./_core/emailTemplates");
+      return EMAIL_TEMPLATE_PRESETS;
+    }),
+
     generateDraft: protectedProcedure
       .input(z.object({
         audience: z.enum(["marketing", "affiliate"]).default("marketing"),
@@ -3169,6 +3179,8 @@ freefire: router({
         preheader: z.string().trim().max(180).optional(),
         body: z.string().trim().min(1).max(3000),
         ctaLabel: z.string().trim().min(1).max(60),
+        heroImageUrl: z.string().trim().max(500).optional(),
+        secondaryImageUrl: z.string().trim().max(500).optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
@@ -3180,7 +3192,7 @@ freefire: router({
         const recipients = input.emails.filter((email) => allowedEmails.has(email.toLowerCase()));
         const results = [];
         for (const email of recipients) {
-          const data = { recipientName: null, subject: input.subject, preheader: input.preheader, body: input.body, ctaLabel: input.ctaLabel, ctaUrl: "https://recargas.morasio.shop" };
+          const data = { recipientName: null, subject: input.subject, preheader: input.preheader, body: input.body, ctaLabel: input.ctaLabel, ctaUrl: "https://recargas.morasio.shop", heroImageUrl: input.heroImageUrl, secondaryImageUrl: input.secondaryImageUrl };
           const result = await sendEmailDetailed({ to: email, subject: input.subject, text: generateMarketingCampaignText(data), html: generateMarketingCampaignHTML(data), fromType: "noreply" });
           results.push({ email, success: result.success, error: result.error });
         }

@@ -48,6 +48,7 @@ export default function AdminEmailGenerator() {
   const templatesQuery = trpc.admin.notifications.listEmailTemplates.useQuery();
   const upsertTemplateMutation = trpc.admin.notifications.upsertEmailTemplate.useMutation();
   const recoveryMutation = trpc.admin.notifications.runPendingRecovery.useMutation();
+  const campaignTemplatesQuery = trpc.marketing.listCampaignTemplates.useQuery();
   const affiliatesQuery = trpc.admin.notifications.listAffiliates.useQuery();
   const generateAffiliateDraftMutation = trpc.admin.notifications.generateAffiliateEmailDraft.useMutation();
   const sendAffiliateCampaignMutation = trpc.admin.notifications.sendAffiliateEmailCampaign.useMutation();
@@ -57,7 +58,8 @@ export default function AdminEmailGenerator() {
   const [affiliateSelectedIds, setAffiliateSelectedIds] = useState<number[]>([]);
   const [affiliateObjective, setAffiliateObjective] = useState("");
   const [affiliateOffer, setAffiliateOffer] = useState("");
-  const [affiliateDraft, setAffiliateDraft] = useState({ subject: "", preheader: "", body: "", ctaLabel: "Abrir área de afiliado" });
+  const [affiliatePresetId, setAffiliatePresetId] = useState("");
+  const [affiliateDraft, setAffiliateDraft] = useState({ subject: "", preheader: "", body: "", ctaLabel: "Abrir área de afiliado", heroImageUrl: "", secondaryImageUrl: "" });
 
   useEffect(() => {
     const template = templatesQuery.data?.find((item) => item.slug === templateSlug) || templatesQuery.data?.[0];
@@ -77,6 +79,13 @@ export default function AdminEmailGenerator() {
     }
   };
 
+  const applyAffiliatePreset = (presetId: string) => {
+    setAffiliatePresetId(presetId);
+    const preset = campaignTemplatesQuery.data?.find((item) => item.id === presetId && item.audience === "affiliate");
+    if (!preset) return;
+    setAffiliateDraft({ subject: preset.subject, preheader: preset.preheader, body: preset.body, ctaLabel: preset.ctaLabel, heroImageUrl: preset.heroImageUrl, secondaryImageUrl: preset.secondaryImageUrl });
+  };
+
   const handleGenerateAffiliateDraft = async () => {
     if (!affiliateObjective.trim()) {
       toast.error("Descreva o objetivo da mensagem para os afiliados.");
@@ -84,7 +93,7 @@ export default function AdminEmailGenerator() {
     }
     try {
       const draft = await generateAffiliateDraftMutation.mutateAsync({ objective: affiliateObjective, offer: affiliateOffer || undefined });
-      setAffiliateDraft(draft);
+      setAffiliateDraft((current) => ({ ...current, ...draft }));
       toast.success("Mensagem de afiliados gerada.");
     } catch (error: any) {
       toast.error(error.message || "Não foi possível gerar a mensagem.");
@@ -341,12 +350,12 @@ export default function AdminEmailGenerator() {
                   <div><Label>Objetivo da mensagem</Label><textarea value={affiliateObjective} onChange={(event) => setAffiliateObjective(event.target.value)} rows={3} placeholder="Ex.: anunciar uma nova campanha de Free Fire aos afiliados" className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm" /></div>
                   <div><Label>Oferta ou factos confirmados</Label><textarea value={affiliateOffer} onChange={(event) => setAffiliateOffer(event.target.value)} rows={3} placeholder="Não inclua informações que não estejam confirmadas no site." className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm" /></div>
                 </div>
-                <Button onClick={handleGenerateAffiliateDraft} disabled={generateAffiliateDraftMutation.isPending} className="gap-2">{generateAffiliateDraftMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />} Gerar com IA</Button>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end"><div className="min-w-0 flex-1"><Label>Modelo pronto</Label><Select value={affiliatePresetId} onValueChange={applyAffiliatePreset}><SelectTrigger className="mt-1"><SelectValue placeholder="Escolha um modelo visual" /></SelectTrigger><SelectContent>{(campaignTemplatesQuery.data || []).filter((item) => item.audience === "affiliate").map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent></Select></div><Button onClick={handleGenerateAffiliateDraft} disabled={generateAffiliateDraftMutation.isPending} className="gap-2">{generateAffiliateDraftMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />} Gerar com IA</Button></div>
                 <div className="border border-black/10 bg-[#f8f6f0] p-4">
                   <div className="mb-4 flex items-center justify-between gap-3"><div><p className="font-bold">Destinatários</p><p className="text-xs text-black/55">{affiliateSelectedIds.length} selecionado(s) de {(affiliatesQuery.data || []).length} afiliado(s) com e-mail.</p></div><Button variant="outline" size="sm" onClick={() => setAffiliateSelectedIds((affiliatesQuery.data || []).map((affiliate) => affiliate.id))}>Selecionar todos</Button></div>
                   <div className="grid max-h-56 gap-2 overflow-y-auto sm:grid-cols-2">{(affiliatesQuery.data || []).map((affiliate) => <label key={affiliate.id} className="flex cursor-pointer items-center gap-3 border border-black/10 bg-white px-3 py-2 text-sm"><input type="checkbox" checked={affiliateSelectedIds.includes(affiliate.id)} onChange={(event) => setAffiliateSelectedIds((current) => event.target.checked ? [...new Set([...current, affiliate.id])] : current.filter((id) => id !== affiliate.id))} /><span className="min-w-0"><strong className="block truncate">{affiliate.name}</strong><span className="block truncate text-xs text-black/55">{affiliate.email} · {affiliate.affiliateCode}</span></span></label>)}</div>
                 </div>
-                <div className="grid gap-4 md:grid-cols-2"><div><Label>Assunto</Label><Input value={affiliateDraft.subject} onChange={(event) => setAffiliateDraft((draft) => ({ ...draft, subject: event.target.value }))} /></div><div><Label>Texto do botão</Label><Input value={affiliateDraft.ctaLabel} onChange={(event) => setAffiliateDraft((draft) => ({ ...draft, ctaLabel: event.target.value }))} /></div><div className="md:col-span-2"><Label>Preheader</Label><Input value={affiliateDraft.preheader} onChange={(event) => setAffiliateDraft((draft) => ({ ...draft, preheader: event.target.value }))} /></div><div className="md:col-span-2"><Label>Mensagem</Label><textarea value={affiliateDraft.body} onChange={(event) => setAffiliateDraft((draft) => ({ ...draft, body: event.target.value }))} rows={9} className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm" /></div></div>
+                <div className="grid gap-4 md:grid-cols-2"><div><Label>Assunto</Label><Input value={affiliateDraft.subject} onChange={(event) => setAffiliateDraft((draft) => ({ ...draft, subject: event.target.value }))} /></div><div><Label>Texto do botão</Label><Input value={affiliateDraft.ctaLabel} onChange={(event) => setAffiliateDraft((draft) => ({ ...draft, ctaLabel: event.target.value }))} /></div><div className="md:col-span-2"><Label>Preheader</Label><Input value={affiliateDraft.preheader} onChange={(event) => setAffiliateDraft((draft) => ({ ...draft, preheader: event.target.value }))} /></div><div className="md:col-span-2"><Label>Mensagem</Label><textarea value={affiliateDraft.body} onChange={(event) => setAffiliateDraft((draft) => ({ ...draft, body: event.target.value }))} rows={9} className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm" /></div><div><Label>Imagem principal</Label><Input value={affiliateDraft.heroImageUrl} onChange={(event) => setAffiliateDraft((draft) => ({ ...draft, heroImageUrl: event.target.value }))} placeholder="/games/free-fire.jpg" /></div><div><Label>Imagem secundária</Label><Input value={affiliateDraft.secondaryImageUrl} onChange={(event) => setAffiliateDraft((draft) => ({ ...draft, secondaryImageUrl: event.target.value }))} placeholder="/images/md-cta-games.jpg" /></div></div>
                 <Button onClick={handleSendAffiliateCampaign} disabled={sendAffiliateCampaignMutation.isPending || !affiliateSelectedIds.length} className="gap-2">{sendAffiliateCampaignMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Enviar para afiliados selecionados</Button>
               </CardContent>
             </Card>

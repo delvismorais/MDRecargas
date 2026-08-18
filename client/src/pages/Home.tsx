@@ -17,6 +17,12 @@ import { motion } from "framer-motion";
 const MAX_HOME_FEATURED_PRODUCTS = 10;
 const MAX_HOME_CATEGORIES = 4;
 const ENTER = { hidden: { opacity: 0, y: 26 }, show: { opacity: 1, y: 0 } };
+const HOME_GAME_ART = [
+  { name: "Free Fire", image: "/games/free-fire.jpg", hint: "Diamantes e passes" },
+  { name: "Black Clover", image: "/games/black-clover.jpg", hint: "Recargas digitais" },
+  { name: "Delta Force", image: "/games/delta-force.png", hint: "Prepare a operação" },
+  { name: "PlayStation e Xbox", image: "/uploads/psn.png", hint: "Gift cards e jogos" },
+];
 
 export default function Home() {
   const { data: products, isLoading } = trpc.products.list.useQuery({});
@@ -96,6 +102,8 @@ export default function Home() {
             ))}
           </div>
         </section>
+
+        <section className="md-paper border-b border-black/10 py-10 md:py-14" aria-label="Jogos em destaque"><div className="container"><div className="mb-5 flex items-end justify-between gap-4"><div><p className="md-section-kicker">Universo gamer MD</p><h2 className="font-display mt-2 text-4xl font-black uppercase leading-[.9] tracking-[-.04em] md:text-5xl">Escolha o seu jogo</h2></div><Link href="/produtos" className="hidden text-[10px] font-black uppercase tracking-[.14em] text-[#ee3c2d] sm:block">Ver catálogo completo <ArrowRight className="ml-1 inline h-3.5 w-3.5" /></Link></div><div className="grid grid-cols-2 gap-3 md:grid-cols-4">{HOME_GAME_ART.map((game) => <Link key={game.name} href="/produtos" className="group relative min-h-[170px] overflow-hidden border border-black/10 bg-[#171717] sm:min-h-[220px]"><img src={game.image} alt={game.name} className="absolute inset-0 h-full w-full object-cover opacity-75 transition duration-500 group-hover:scale-105 group-hover:opacity-95" loading="lazy" /><div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" /><div className="absolute inset-x-4 bottom-4"><p className="text-[9px] font-black uppercase tracking-[.13em] text-[#f5b721]">{game.hint}</p><h3 className="font-display mt-1 text-2xl font-black uppercase leading-none text-white">{game.name}</h3></div></Link>)}</div></div></section>
 
         {homeProducts.length > 0 && (
           <section className="md-paper md-card-grid py-14 md:py-20" aria-labelledby="home-products-title">

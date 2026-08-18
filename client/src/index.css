@@ -1356,7 +1356,7 @@ body {
 /* CTAs da home: destaque contínuo para levar ao catálogo e às categorias. */
 .md-home-cta {
   box-shadow: 0 0 0 0 rgba(245, 183, 33, .62);
-  animation: md-home-cta-pulse 2.4s ease-in-out infinite;
+  animation: md-home-cta-pulse 5s ease-in-out infinite;
 }
 
 .md-home-cta:hover,
