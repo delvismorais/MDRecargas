@@ -873,7 +873,7 @@ export const appRouter = router({
           objective: z.string().trim().min(5).max(500),
           facts: z.string().trim().max(1000).optional(),
           tone: z.string().trim().max(80).default("profissional, claro e gamer"),
-          prompt: z.string().trim().max(4000).optional(),
+          prompt: z.string().trim().max(12000).optional(),
           heroImageUrl: z.string().trim().max(500).optional(),
           secondaryImageUrl: z.string().trim().max(500).optional(),
         }))
@@ -896,7 +896,7 @@ export const appRouter = router({
           introTemplate: z.string().trim().min(3).max(1000),
           messageTemplate: z.string().trim().min(3).max(1500),
           ctaLabel: z.string().trim().min(2).max(80),
-          promptTemplate: z.string().max(4000).optional(),
+          promptTemplate: z.string().max(12000).optional(),
           htmlTemplate: z.string().max(36000).optional(),
           isActive: z.number().int().min(0).max(1).default(1),
         }))
