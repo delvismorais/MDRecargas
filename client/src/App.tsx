@@ -57,6 +57,7 @@ import OrderSuccess from "@/pages/OrderSuccess";
 import PublicInvoiceDownload from "@/pages/PublicInvoiceDownload";
 import SiteMotionLayer from "@/components/SiteMotionLayer";
 import PublicExperience from "@/components/PublicExperience";
+import ScrollToTop from "@/components/ScrollToTop";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -128,6 +129,7 @@ function App() {
         <TooltipProvider>
           <ErrorBoundary>
             <PublicExperience>
+              <ScrollToTop />
               <Router />
             </PublicExperience>
             <SiteMotionLayer />
