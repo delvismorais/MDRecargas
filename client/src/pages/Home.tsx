@@ -81,7 +81,7 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#f8f6f0] text-[#171717]">
+    <div className="md-home-page min-h-screen bg-[#f8f6f0] text-[#171717]">
       <Header />
 
       <main>

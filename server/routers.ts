@@ -78,11 +78,79 @@ export const appRouter = router({
     
     // ========== FIM DAS ROTAS OAUTH ==========
     
+    requestPasswordReset: publicProcedure
+      .input(z.object({ email: z.string().email() }))
+      .mutation(async ({ input }) => {
+        const { getUserByEmail, getLatestPasswordResetTokenForUser, invalidatePasswordResetTokensForUser, createPasswordResetToken } = await import("./db");
+        const { PASSWORD_RESET_RESEND_COOLDOWN_MS, PASSWORD_RESET_TTL_MS, deliverPasswordResetCode, generatePasswordResetCode, hashPasswordResetCode } = await import("./_core/passwordReset");
+        const normalizedEmail = input.email.trim().toLowerCase();
+        const user = await getUserByEmail(normalizedEmail) || await getUserByEmail(input.email.trim());
+
+        // Não revelar se o e-mail existe. A mesma resposta é usada para contas inexistentes.
+        if (!user?.email) return { success: true } as const;
+
+        const latest = await getLatestPasswordResetTokenForUser(user.id);
+        if (latest && Date.now() - new Date(latest.createdAt).getTime() < PASSWORD_RESET_RESEND_COOLDOWN_MS) {
+          return { success: true } as const;
+        }
+
+        await invalidatePasswordResetTokensForUser(user.id);
+        const code = generatePasswordResetCode();
+        await createPasswordResetToken({
+          userId: user.id,
+          email: user.email,
+          tokenHash: hashPasswordResetCode(code),
+          expiresAt: new Date(Date.now() + PASSWORD_RESET_TTL_MS),
+        });
+        const delivery = await deliverPasswordResetCode({
+          email: user.email,
+          phone: user.phone,
+          firstName: user.firstName || user.name,
+          code,
+        });
+        if (!delivery.emailSent && !delivery.smsSent) {
+          throw new Error("Não foi possível enviar o código agora. Tente novamente mais tarde.");
+        }
+        return { success: true } as const;
+      }),
+
+    resetPassword: publicProcedure
+      .input(z.object({
+        email: z.string().email(),
+        token: z.string().regex(/^\d{6}$/, "O código deve ter 6 dígitos"),
+        password: z.string().min(8, "A nova senha deve ter pelo menos 8 caracteres"),
+        confirmPassword: z.string().min(8),
+      }))
+      .mutation(async ({ input }) => {
+        if (input.password !== input.confirmPassword) throw new Error("As senhas não correspondem.");
+        const { getPasswordResetTokenByHash, incrementPasswordResetTokenAttempts, consumePasswordResetToken, getUserById, invalidatePasswordResetTokensForUser, updateUser } = await import("./db");
+        const { hashPasswordResetCode, PASSWORD_RESET_MAX_ATTEMPTS } = await import("./_core/passwordReset");
+        const tokenRecord = await getPasswordResetTokenByHash(hashPasswordResetCode(input.token));
+        const normalizedEmail = input.email.trim().toLowerCase();
+        const validRecord = tokenRecord && tokenRecord.email.toLowerCase() === normalizedEmail && !tokenRecord.usedAt && new Date(tokenRecord.expiresAt).getTime() > Date.now() && tokenRecord.attempts < PASSWORD_RESET_MAX_ATTEMPTS;
+        if (!validRecord) {
+          if (tokenRecord && tokenRecord.attempts < PASSWORD_RESET_MAX_ATTEMPTS) await incrementPasswordResetTokenAttempts(tokenRecord.id);
+          throw new Error("Código inválido, expirado ou já utilizado.");
+        }
+
+        const consumed = await consumePasswordResetToken(tokenRecord.id) as any;
+        if (!consumed || consumed.affectedRows !== undefined && consumed.affectedRows < 1) {
+          throw new Error("Este código já foi utilizado. Solicite um novo código.");
+        }
+        const user = await getUserById(tokenRecord.userId);
+        if (!user || user.email?.toLowerCase() !== normalizedEmail) throw new Error("Não foi possível validar a conta.");
+        const bcrypt = await import("bcryptjs");
+        const hashedPassword = await bcrypt.hash(input.password, 12);
+        await updateUser(user.id, { password: hashedPassword });
+        await invalidatePasswordResetTokensForUser(user.id);
+        return { success: true } as const;
+      }),
+
     register: publicProcedure
       .input(z.object({
         email: z.string().email(),
-        password: z.string().min(6),
-        confirmPassword: z.string().min(6),
+        password: z.string().min(8, "A senha deve ter pelo menos 8 caracteres"),
+        confirmPassword: z.string().min(8),
         firstName: z.string(),
         lastName: z.string(),
         phone: z.string(),

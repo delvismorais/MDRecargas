@@ -46,8 +46,8 @@ export default function Register() {
         return;
       }
 
-      if (formData.password.length < 6) {
-        toast.error("A senha deve ter pelo menos 6 caracteres");
+      if (formData.password.length < 8) {
+        toast.error("A senha deve ter pelo menos 8 caracteres");
         setIsLoading(false);
         return;
       }
@@ -127,7 +127,7 @@ export default function Register() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">Senha</Label>
+              <Label htmlFor="password">Senha (mínimo 8 caracteres)</Label>
               <Input
                 id="password"
                 name="password"

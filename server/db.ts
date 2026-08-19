@@ -1,8 +1,8 @@
 import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, passwordResetTokens, users } from "../drizzle/schema";
 import { ENV } from './_core/env';
-import { eq, sql, desc, and, gte } from "drizzle-orm";
+import { eq, sql, desc, and, gte, isNull } from "drizzle-orm";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 export let pool: mysql.Pool | null = null;
@@ -201,6 +201,54 @@ export async function getUserByEmail(email: string) {
   if (!db) return undefined;
   const result = await db.select().from(users).where(eq(users.email, email)).limit(1);
   return result.length > 0 ? result[0] : undefined;
+}
+
+export async function createPasswordResetToken(data: { userId: number; email: string; tokenHash: string; expiresAt: Date }) {
+  const db = await getDb();
+  if (!db) throw new Error("Base de dados indisponível");
+  await db.insert(passwordResetTokens).values({ ...data, attempts: 0 });
+}
+
+export async function getLatestPasswordResetTokenForUser(userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(passwordResetTokens)
+    .where(and(eq(passwordResetTokens.userId, userId), isNull(passwordResetTokens.usedAt)))
+    .orderBy(desc(passwordResetTokens.createdAt))
+    .limit(1);
+  return result[0];
+}
+
+export async function getPasswordResetTokenByHash(tokenHash: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(passwordResetTokens).where(eq(passwordResetTokens.tokenHash, tokenHash)).limit(1);
+  return result[0];
+}
+
+export async function incrementPasswordResetTokenAttempts(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Base de dados indisponível");
+  await db.update(passwordResetTokens)
+    .set({ attempts: sql`${passwordResetTokens.attempts} + 1` })
+    .where(eq(passwordResetTokens.id, id));
+}
+
+export async function consumePasswordResetToken(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Base de dados indisponível");
+  const result = await db.update(passwordResetTokens)
+    .set({ usedAt: new Date() })
+    .where(and(eq(passwordResetTokens.id, id), isNull(passwordResetTokens.usedAt)));
+  return result;
+}
+
+export async function invalidatePasswordResetTokensForUser(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Base de dados indisponível");
+  await db.update(passwordResetTokens)
+    .set({ usedAt: new Date() })
+    .where(and(eq(passwordResetTokens.userId, userId), isNull(passwordResetTokens.usedAt)));
 }
 
 export async function getCategoryBySlug(slug: string) {

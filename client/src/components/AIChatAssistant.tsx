@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Bot, ChevronDown, MessageCircle, Send, ShieldCheck, Sparkles, X, Zap } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { motion, AnimatePresence } from "framer-motion";
+import { useLocation } from "wouter";
 import { Streamdown } from "streamdown";
 
 type ChatMessage = { id: string; type: "user" | "assistant"; content: string; timestamp: number };
@@ -17,6 +18,8 @@ function renderText(content: string) {
 }
 
 export default function AIChatAssistant() {
+  const [location] = useLocation();
+  const isHome = location === "/";
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME]);
   const [inputValue, setInputValue] = useState("");
@@ -74,7 +77,7 @@ export default function AIChatAssistant() {
   const sourceLabel: Record<AssistantSource, string> = { ai: "IA com contexto do site", greeting: "Pronto para ajudar", catalog: "Catálogo atualizado", blog: "Blog atualizado", banners: "Campanhas ativas", payments: "Guia de pagamentos", tracking: "Acompanhamento seguro", delivery: "Guia de entrega", support: "Equipa de suporte", account: "Ajuda da conta", points: "Programa de pontos", affiliate: "Programa de afiliados", policy: "Políticas da loja", guide: "Guia MD", generic: "Suporte MD" };
 
   return <>
-    <motion.button onClick={() => setIsOpen((open) => !open)} className="fixed bottom-4 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#171717] p-1.5 text-white shadow-[5px_5px_0_rgba(238,60,45,.92)] transition-colors hover:bg-[#ee3c2d] sm:bottom-6 sm:right-6 sm:h-auto sm:w-auto sm:gap-3 sm:rounded-none sm:px-4 sm:py-3" aria-label={isOpen ? "Fechar assistente" : "Abrir assistente"} whileHover={{ y: -2 }} whileTap={{ scale: .97 }}>
+    <motion.button onClick={() => setIsOpen((open) => !open)} className="fixed bottom-4 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#171717] p-1.5 text-white shadow-[5px_5px_0_rgba(238,60,45,.92)] transition-colors hover:bg-[#ee3c2d] sm:bottom-6 sm:right-6 sm:h-auto sm:w-auto sm:gap-3 sm:rounded-none sm:px-4 sm:py-3" aria-label={isOpen ? "Fechar assistente" : "Abrir assistente"} whileHover={isHome ? undefined : { y: -2 }} whileTap={{ scale: .97 }}>
       <span className="relative flex h-11 w-11 items-center justify-center rounded-full bg-[#f5b721] text-black sm:h-9 sm:w-9 sm:rounded-none">{isOpen ? <X className="h-5 w-5" /> : <Bot className="h-6 w-6 sm:h-5 sm:w-5" />}{!isOpen && hasNewMessage && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-[#ee3c2d] ring-2 ring-[#171717]" />}</span>
       <span className="hidden text-left sm:block"><span className="block text-[9px] font-black uppercase tracking-[.15em] text-[#f5b721]">{aiAvailable === false ? "Modo factual" : aiAvailable ? "IA ativa" : "Assistente online"}</span><span className="block text-[11px] font-black uppercase tracking-[.12em]">Assistente MD</span></span>
     </motion.button>

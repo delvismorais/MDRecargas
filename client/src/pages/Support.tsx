@@ -18,10 +18,11 @@ const FAQ_ITEMS = [
 ];
 
 function FAQItem({ item, index }: { item: string[]; index: number }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(index === 0);
+  const answerId = `faq-answer-${index}`;
   return <motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: index * .05 }} className="border border-black/15 bg-[#fbfaf6]">
-    <button onClick={() => setOpen(!open)} className="flex w-full items-center justify-between gap-4 p-5 text-left"><span className="font-display text-xl font-black uppercase leading-[.92] tracking-[-.025em]">{item[0]}</span>{open ? <ChevronUp className="h-5 w-5 shrink-0 text-[#ee3c2d]" /> : <ChevronDown className="h-5 w-5 shrink-0" />}</button>
-    <AnimatePresence>{open && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden"><p className="border-t border-black/10 px-5 py-5 text-sm leading-7 text-black/62">{item[1]}</p></motion.div>}</AnimatePresence>
+    <button type="button" aria-expanded={open} aria-controls={answerId} onClick={() => setOpen((current) => !current)} className="flex w-full items-center justify-between gap-4 p-5 text-left"><span className="font-display text-xl font-black uppercase leading-[.92] tracking-[-.025em]">{item[0]}</span>{open ? <ChevronUp className="h-5 w-5 shrink-0 text-[#ee3c2d]" /> : <ChevronDown className="h-5 w-5 shrink-0" />}</button>
+    <AnimatePresence initial={false}>{open && <motion.div id={answerId} role="region" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden"><p className="border-t border-black/10 px-5 py-5 text-sm leading-7 text-black/62">{item[1]}</p></motion.div>}</AnimatePresence>
   </motion.div>;
 }
 

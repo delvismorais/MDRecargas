@@ -433,7 +433,7 @@ export default function Checkout() {
           <div className="mb-7 border-b border-black/15 pb-6">
             <p className="md-section-kicker">Última etapa</p>
             <h1 className="md-section-title mt-2">Finalizar compra</h1>
-            <p className="mt-3 text-sm text-black/55">Confirme seus dados, informe o ID correto e escolha o pagamento.</p>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-black/55">Confirme os seus dados, informe os dados corretos do jogo e escolha o método de pagamento. Nesta etapa ainda não será cobrado nenhum valor: primeiro criamos o pedido e mostramos as instruções.</p>
           </div>
           <form onSubmit={handleSubmit}>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
@@ -442,6 +442,7 @@ export default function Checkout() {
                 <Card className="rounded-none border-black/15 bg-[#fbfaf6] text-[#171717] shadow-none">
                   <CardHeader className="pb-2 sm:pb-4">
                     <CardTitle className="text-base sm:text-lg">Informações do Cliente</CardTitle>
+                    <p className="mt-2 text-xs leading-5 text-black/55">Usaremos estes dados para confirmar o pedido, enviar a referência de pagamento e entrar em contacto se for necessário. O telefone/WhatsApp é obrigatório para atendimento.</p>
                   </CardHeader>
                   <CardContent className="space-y-3 sm:space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
@@ -464,7 +465,7 @@ export default function Checkout() {
                 <Card className="rounded-none border-[#f5b721] bg-[#fff8e6] text-[#171717] shadow-none">
                   <CardHeader className="pb-2 sm:pb-4">
                     <CardTitle className="flex items-center gap-2 text-base sm:text-lg">Convite e benefícios</CardTitle>
-                    <p className="text-sm text-black/60">Use um código de convite se não recebeu um link. Quando entrou por um link, ele já aparece preenchido.</p>
+                    <p className="text-sm leading-6 text-black/60">O código de convite é opcional. Quando entrou por um link de afiliado, ele já aparece preenchido. Pontos e saldo de afiliado são descontados do total antes de criar o pedido.</p>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div>
@@ -547,6 +548,7 @@ export default function Checkout() {
                   <Card className="rounded-none border-[#f5b721] bg-[#fff8e6] text-[#171717] shadow-none">
                     <CardHeader className="pb-2 sm:pb-4">
                       <CardTitle className="text-base sm:text-lg flex items-center gap-2">Verificação de ID - Free Fire</CardTitle>
+                      <p className="mt-2 text-xs leading-5 text-black/60">Para produtos Free Fire, o ID é obrigatório e é verificado antes de concluir o pedido. O nickname é opcional. Não precisamos da sua senha.</p>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       {hasMultipleFFItems && ffSameIdForAll === null && (
@@ -561,7 +563,7 @@ export default function Checkout() {
 
                       {((hasMultipleFFItems && ffSameIdForAll === true) || (!hasMultipleFFItems)) && (
                         <div className="space-y-3">
-                          <Label className="text-sm">ID do Free Fire *</Label>
+                          <Label className="text-sm">ID do Free Fire (obrigatório)</Label>
                           <div className="flex gap-2">
                             <div className="relative flex-1 flex gap-2">
                               <Input 
@@ -794,6 +796,7 @@ export default function Checkout() {
                 <Card className="rounded-none border-black/15 bg-[#fbfaf6] text-[#171717] shadow-none">
                   <CardHeader className="pb-2 sm:pb-4">
                     <CardTitle className="text-base sm:text-lg">Método de Pagamento</CardTitle>
+                    <p className="mt-2 text-xs leading-5 text-black/55">Escolha como pretende pagar. Ao continuar, o pedido será criado e verá a referência e as instruções específicas do método selecionado.</p>
                   </CardHeader>
                   <CardContent>
                     <RadioGroup value={formData.paymentMethod} onValueChange={(value) => setFormData({ ...formData, paymentMethod: value as PaymentMethod })} className="space-y-2">
@@ -802,7 +805,7 @@ export default function Checkout() {
                           <RadioGroupItem value={key} id={key} className="mt-1" />
                           <Label htmlFor={key} className="flex-1 cursor-pointer">
                             <p className="font-medium">{method.name}</p>
-                            <p className="mt-1 text-xs text-muted-foreground">Os dados e a referência de pagamento serão mostrados no próximo passo.</p>
+                            <p className="mt-1 text-xs leading-5 text-muted-foreground">O pedido será criado primeiro; no passo seguinte mostramos os dados, a referência e como enviar o comprovativo.</p>
                           </Label>
                         </div>
                       ))}
@@ -843,9 +846,10 @@ export default function Checkout() {
                             <span className="font-display text-3xl tracking-[-.03em] text-[#f5b721]">{formatPrice(payableTotal)}</span>
                           </div>
                     </div>
+                    {payableTotal === 0 ? <div className="rounded border border-green-400/30 bg-green-950/40 p-3 text-xs leading-5 text-green-100"><strong>Pedido coberto integralmente.</strong> Os pontos e/ou o saldo de afiliado cobrem o total. Não será necessário enviar pagamento ou comprovativo.</div> : <div className="rounded border border-white/15 bg-white/5 p-3 text-xs leading-5 text-white/65">Ao continuar, criamos o pedido e mostramos as instruções de pagamento. O pagamento não é efetuado nesta tela.</div>}
                     <Button type="submit" size="lg" className="md-gold-button h-14 w-full rounded-none text-[10px] font-black uppercase tracking-[.14em]" disabled={isSubmitting}>
                       {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-                      {isSubmitting ? "Criando pedido..." : "Criar pedido e ver pagamento"}
+                      {isSubmitting ? "Criando pedido..." : payableTotal === 0 ? "Criar pedido já pago" : "Criar pedido e ver instruções"}
                     </Button>
                   </CardContent>
                 </Card>

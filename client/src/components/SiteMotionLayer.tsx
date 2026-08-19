@@ -8,9 +8,10 @@ import { useLocation } from "wouter";
 export default function SiteMotionLayer() {
   const [location] = useLocation();
   const isAdmin = location.startsWith("/admin");
+  const isHome = location === "/";
 
   useEffect(() => {
-    if (isAdmin || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    if (isAdmin || isHome || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
 
     let frame = 0;
     const updateCursor = (event: PointerEvent) => {
@@ -35,9 +36,9 @@ export default function SiteMotionLayer() {
       window.removeEventListener("pointerdown", setPressed);
       window.removeEventListener("pointerup", unsetPressed);
     };
-  }, [isAdmin]);
+  }, [isAdmin, isHome]);
 
-  if (isAdmin) return null;
+  if (isAdmin || isHome) return null;
 
   return (
     <>
