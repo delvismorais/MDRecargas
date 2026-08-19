@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { SocialLoginButtons } from "@/components/SocialLoginButtons";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import { getFriendlyErrorMessage } from "@/lib/errorMessages";
 import { Loader2 } from "lucide-react";
 
 export default function Register() {
@@ -56,7 +57,7 @@ export default function Register() {
       toast.success("Conta criada com sucesso! Faça login para continuar.");
       setLocation("/login");
     } catch (error: any) {
-      toast.error(error.message || "Erro ao criar conta");
+      toast.error(getFriendlyErrorMessage(error, "Não foi possível criar a conta agora."));
     } finally {
       setIsLoading(false);
     }

@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Loader2, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import { getFriendlyErrorMessage } from "@/lib/errorMessages";
 
 export default function OAuthCallback() {
   const [, setLocation] = useLocation();
@@ -34,7 +35,7 @@ export default function OAuthCallback() {
 
         // Verifica se houve erro na autenticação
         if (error) {
-          const errorMsg = errorDescription || error || "Erro desconhecido durante autenticação";
+          const errorMsg = getFriendlyErrorMessage(errorDescription || error, "Não foi possível concluir a autenticação.");
           setError(errorMsg);
           toast.error(errorMsg);
           setIsProcessing(false);
@@ -82,7 +83,7 @@ export default function OAuthCallback() {
         }
       } catch (error: any) {
         console.error("[OAuth Callback] Error:", error);
-        const errorMsg = error.message || "Erro ao processar autenticação";
+        const errorMsg = getFriendlyErrorMessage(error, "Não foi possível concluir a autenticação.");
         setError(errorMsg);
         toast.error(errorMsg);
         setIsProcessing(false);

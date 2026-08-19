@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Send, MessageCircle, ChevronDown, ChevronUp, Reply, X, ThumbsUp, Heart, Laugh, AlertCircle, Frown } from "lucide-react";
 import { toast } from "sonner";
+import { getFriendlyErrorMessage } from "@/lib/errorMessages";
 
 interface BlogCommentsProps {
   postId: number;
@@ -75,7 +76,7 @@ export default function BlogComments({ postId }: BlogCommentsProps) {
       commentsQuery.refetch();
     },
     onError: (error) => {
-      toast.error(error.message || "Erro ao enviar comentário");
+      toast.error(getFriendlyErrorMessage(error, "Não foi possível enviar o comentário."));
     },
   });
 
@@ -93,7 +94,7 @@ export default function BlogComments({ postId }: BlogCommentsProps) {
       commentsQuery.refetch();
     },
     onError: (error) => {
-      toast.error(error.message || "Erro ao enviar resposta");
+      toast.error(getFriendlyErrorMessage(error, "Não foi possível enviar a resposta."));
     },
   });
 

@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import { getFriendlyErrorMessage } from "@/lib/errorMessages";
 
 interface SocialLoginButtonsProps {
   onSuccess?: () => void;
@@ -78,7 +79,7 @@ export function SocialLoginButtons({ onSuccess, onError }: SocialLoginButtonsPro
               onSuccess?.();
             }
           } catch (error: any) {
-            const message = error.message || "Erro ao fazer login com Google";
+            const message = getFriendlyErrorMessage(error, "Não foi possível entrar com Google.");
             toast.error(message);
             onError?.(message);
           } finally {
@@ -109,7 +110,7 @@ export function SocialLoginButtons({ onSuccess, onError }: SocialLoginButtonsPro
         button?.click();
       }
     } catch (error: any) {
-      const message = error.message || "Erro ao conectar com Google";
+      const message = getFriendlyErrorMessage(error, "Não foi possível conectar ao Google.");
       toast.error(message);
       onError?.(message);
       setIsLoading(false);

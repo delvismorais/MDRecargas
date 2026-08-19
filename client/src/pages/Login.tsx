@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { SocialLoginButtons } from "@/components/SocialLoginButtons";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import { getFriendlyErrorMessage } from "@/lib/errorMessages";
 
 type LoginMode = "login" | "request" | "reset";
 
@@ -37,7 +38,7 @@ export default function Login() {
       toast.success("Login realizado com sucesso!");
       setLocation("/");
     } catch (error: any) {
-      toast.error(error.message || "E-mail ou senha inválidos.");
+      toast.error(getFriendlyErrorMessage(error, "E-mail ou senha inválidos."));
     } finally {
       setIsLoading(false);
     }
@@ -57,7 +58,7 @@ export default function Login() {
       setMode("reset");
       toast.success("Se o e-mail estiver cadastrado, o código foi enviado por e-mail e SMS.");
     } catch (error: any) {
-      toast.error(error.message || "Não foi possível solicitar o código agora.");
+      toast.error(getFriendlyErrorMessage(error, "Não foi possível solicitar o código agora."));
     } finally {
       setIsLoading(false);
     }
@@ -90,7 +91,7 @@ export default function Login() {
       setRecoveryData({ email: "", token: "", password: "", confirmPassword: "" });
       setMode("login");
     } catch (error: any) {
-      toast.error(error.message || "Código inválido ou expirado.");
+      toast.error(getFriendlyErrorMessage(error, "Código inválido ou expirado."));
     } finally {
       setIsLoading(false);
     }

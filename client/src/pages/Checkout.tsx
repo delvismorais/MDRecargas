@@ -13,6 +13,7 @@ import { formatPrice, PAYMENT_METHODS, getWhatsAppLink } from "@/const";
 import { POINT_VALUE_CENTS } from "@shared/const";
 import { getStoredAffiliateCode, normalizeAffiliateCode } from "@/lib/affiliate";
 import { trpc } from "@/lib/trpc";
+import { getFriendlyErrorMessage } from "@/lib/errorMessages";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
 import { Loader2, CheckCircle2, XCircle, AlertCircle, History, Gamepad2 } from "lucide-react";
@@ -256,7 +257,7 @@ export default function Checkout() {
         }
       }
     } catch (error: any) {
-      toast.error(error.message || "Erro ao verificar ID do Free Fire");
+      toast.error(getFriendlyErrorMessage(error, "Não foi possível verificar este ID do Free Fire."));
       if (cartItemId !== undefined) {
         setFfVerified(prev => ({ ...prev, [cartItemId]: false }));
       } else {
@@ -417,7 +418,7 @@ export default function Checkout() {
       toast.success("Pedido criado com sucesso!");
     } catch (error: any) {
       console.error("Erro ao criar pedido:", error);
-      toast.error(error.message || "Erro ao processar pedido. Tente novamente.");
+      toast.error(getFriendlyErrorMessage(error, "Não foi possível processar o pedido. Verifique os dados e tente novamente."));
     } finally {
       setIsSubmitting(false);
     }

@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatPrice, getWhatsAppLink, PAYMENT_METHODS } from "@/const";
 import { trpc } from "@/lib/trpc";
+import { getFriendlyErrorMessage } from "@/lib/errorMessages";
 import { toast } from "sonner";
 import { ArrowRight, Building2, CheckCircle2, ClipboardCopy, FileText, Home, Loader2, MessageCircle, PackageCheck, Send, Upload } from "lucide-react";
 import { motion } from "framer-motion";
@@ -111,7 +112,7 @@ export default function OrderSuccess() {
       setProofFile(null);
       await orderQuery.refetch();
     } catch (error: any) {
-      toast.error(error.message || "Não foi possível enviar o comprovativo.");
+      toast.error(getFriendlyErrorMessage(error, "Não foi possível enviar o comprovativo. Verifique o ficheiro e tente novamente."));
     }
   };
 

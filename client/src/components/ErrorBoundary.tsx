@@ -31,13 +31,11 @@ class ErrorBoundary extends Component<Props, State> {
               className="text-destructive mb-6 flex-shrink-0"
             />
 
-            <h2 className="text-xl mb-4">An unexpected error occurred.</h2>
+            <h2 className="text-xl mb-3 text-center">Não foi possível carregar esta página</h2>
 
-            <div className="p-4 w-full rounded bg-muted overflow-auto mb-6">
-              <pre className="text-sm text-muted-foreground whitespace-break-spaces">
-                {this.state.error?.stack}
-              </pre>
-            </div>
+            <p className="mb-6 max-w-md text-center text-sm leading-6 text-muted-foreground">
+              Ocorreu um problema temporário. Atualize a página e tente novamente. Se continuar, fale com a nossa equipa de suporte.
+            </p>
 
             <button
               onClick={() => window.location.reload()}
@@ -46,9 +44,9 @@ class ErrorBoundary extends Component<Props, State> {
                 "bg-primary text-primary-foreground",
                 "hover:opacity-90 cursor-pointer"
               )}
-            >
+              >
               <RotateCcw size={16} />
-              Reload Page
+              Atualizar página
             </button>
           </div>
         </div>

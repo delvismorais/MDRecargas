@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
+import { getFriendlyErrorMessage } from "@/lib/errorMessages";
 
 export interface ProductVariant {
   id: number;
@@ -79,7 +80,7 @@ export default function ProductCard({
       await Promise.all([utils.favorites.listIds.invalidate(), utils.favorites.list.invalidate()]);
       toast.success(result.favorite ? "Produto guardado nos favoritos." : "Produto removido dos favoritos.");
     } catch (error: any) {
-      toast.error(error.message || "Não foi possível atualizar os favoritos.");
+      toast.error(getFriendlyErrorMessage(error, "Não foi possível atualizar os favoritos."));
     }
   };
 
