@@ -1,182 +1,95 @@
-import { useParams, Link } from "wouter";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
+import { Link, useParams } from "wouter";
+import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Eye, Heart, Loader2, UserRound } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Loader2, Eye } from "lucide-react";
 import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
+
+function decodeAuthorParam(value?: string) {
+  if (!value) return "";
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
 
 export default function CreatorProfile() {
   const { id } = useParams<{ id: string }>();
-  const creatorName = id;
-  const postsQuery = trpc.blog.list.useQuery();
-
-  if (!creatorName) {
-    return (
-      <div className="min-h-screen flex flex-col">
-        <Header />
-        <main className="flex-1 container py-12">
-          <Card>
-            <CardContent className="py-12 text-center">
-              <p className="text-lg">Criador não encontrado</p>
-            </CardContent>
-          </Card>
-        </main>
-        <Footer />
-      </div>
-    );
-  }
-
-  if (postsQuery.isLoading) {
-    return (
-      <div className="min-h-screen flex flex-col">
-        <Header />
-        <main className="flex-1 container py-12 flex items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin" />
-        </main>
-        <Footer />
-      </div>
-    );
-  }
-
-  const decodedCreatorName = decodeURIComponent(creatorName);
-  const creatorPosts = postsQuery.data?.filter(
-    (post) => post.author.includes(decodedCreatorName) && post.isPublished === 1
-  ) || [];
-
-  const totalViews = creatorPosts.reduce((sum, post) => sum + post.viewCount, 0);
-  const firstPost = creatorPosts[0];
-  const avatarUrl = firstPost?.authorAvatarUrl;
-  const initials = decodedCreatorName
-    .split(" ")
-    .map((word) => word[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
+  const authorParam = decodeAuthorParam(id);
+  const creatorQuery = trpc.blog.byAuthor.useQuery(authorParam, { enabled: Boolean(authorParam) });
+  const posts = creatorQuery.data?.posts || [];
+  const creatorName = creatorQuery.data?.authorName || authorParam;
+  const firstPost = posts[0];
+  const totalViews = posts.reduce((sum, post) => sum + (post.viewCount || 0), 0);
+  const totalLikes = posts.reduce((sum, post) => sum + (post.likeCount || 0), 0);
+  const categories = useMemo(() => Array.from(new Set(posts.map((post) => post.category).filter(Boolean))).slice(0, 4), [posts]);
+  const initials = creatorName.split(/\s+/).filter(Boolean).map((word) => word[0]).join("").toUpperCase().slice(0, 2) || "MD";
 
   useEffect(() => {
+    if (!authorParam) {
+      setSEOTags(DEFAULT_SEO_CONFIG);
+      return;
+    }
     setSEOTags({
-      title: `${decodedCreatorName} | Blog MD Recargas`,
-      description: `Conheça os posts do criador ${decodedCreatorName}. ${creatorPosts.length} posts publicados com ${totalViews} visualizações.`,
-      image: avatarUrl || DEFAULT_SEO_CONFIG.image,
+      title: `${creatorName} | Criador no Blog MD Recargas`,
+      description: `Conheça os conteúdos publicados por ${creatorName} no blog da MD Recargas.`,
+      image: firstPost?.authorAvatarUrl || firstPost?.imageUrl || DEFAULT_SEO_CONFIG.image,
       url: window.location.href,
-      type: 'website',
-      keywords: [...(DEFAULT_SEO_CONFIG.keywords || []), decodedCreatorName, 'criador', 'posts'],
+      type: "website",
+      keywords: [...(DEFAULT_SEO_CONFIG.keywords || []), creatorName, "criador", "autor", "blog"],
     });
-  }, [decodedCreatorName, creatorPosts.length, totalViews, avatarUrl]);
+  }, [authorParam, creatorName, firstPost?.authorAvatarUrl, firstPost?.imageUrl]);
 
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-
-      <main className="flex-1 py-12">
-        <div className="container">
-          {/* Perfil do Criador */}
-          <div className="mb-12">
-            <Card className="bg-gradient-to-r from-purple-50 to-blue-50">
-              <CardContent className="py-12">
-                <div className="flex flex-col items-center text-center">
-                  {/* Avatar */}
-                  {avatarUrl ? (
-                    <img
-                      src={avatarUrl}
-                      alt={decodedCreatorName}
-                      className="w-24 h-24 rounded-full object-cover mb-4 border-4 border-purple-200"
-                    />
-                  ) : (
-                    <div className="w-24 h-24 rounded-full bg-gradient-to-br from-purple-400 to-blue-400 flex items-center justify-center mb-4 border-4 border-purple-200">
-                      <span className="text-white text-2xl font-bold">{initials}</span>
-                    </div>
-                  )}
-
-                  {/* Nome do Criador */}
-                  <h1 className="text-3xl font-bold mb-2">{decodedCreatorName}</h1>
-
-                  {/* Badge de Criador Destaque */}
-                  <Badge className="mb-4 bg-purple-600 hover:bg-purple-700">
-                    ⭐ Criador Destaque
-                  </Badge>
-
-                  {/* Estatísticas */}
-                  <div className="grid grid-cols-2 gap-8 mt-8">
-                    <div>
-                      <p className="text-2xl font-bold text-purple-600">
-                        {creatorPosts.length}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {creatorPosts.length === 1 ? "Post" : "Posts"}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold text-blue-600">
-                        {totalViews.toLocaleString()}
-                      </p>
-                      <p className="text-sm text-muted-foreground">Visualizações</p>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Posts do Criador */}
-          <div>
-            <h2 className="text-2xl font-bold mb-6">Posts do Criador</h2>
-
-            {creatorPosts.length === 0 ? (
-              <Card>
-                <CardContent className="py-12 text-center">
-                  <p className="text-lg text-muted-foreground">
-                    Este criador ainda não tem posts publicados
-                  </p>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {creatorPosts.map((post) => (
-                  <Link key={post.id} href={`/blog/${post.slug}`}>
-                    <Card className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer h-full flex flex-col">
-                      {post.imageUrl && (
-                        <img
-                          src={post.imageUrl}
-                          alt={post.title}
-                          className="w-full h-48 object-cover"
-                        />
-                      )}
-                      <CardHeader>
-                        <CardTitle className="line-clamp-2">{post.title}</CardTitle>
-                      </CardHeader>
-                      <CardContent className="flex flex-col justify-between flex-1">
-                        <p className="text-sm text-muted-foreground line-clamp-2 mb-4">
-                          {post.excerpt || post.content.substring(0, 100)}
-                        </p>
-                        <div className="space-y-3">
-                          <div className="flex items-center justify-between text-sm">
-                            <span className="text-muted-foreground">
-                              {new Date(post.createdAt).toLocaleDateString("pt-BR")}
-                            </span>
-                            <div className="flex items-center gap-1 text-muted-foreground">
-                              <Eye className="h-4 w-4" />
-                              <span>{post.viewCount}</span>
-                            </div>
-                          </div>
-                          <Button className="w-full" variant="outline">
-                            Ler Completo →
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </Link>
-                ))}
-              </div>
-            )}
+      <section className="md-page-hero" style={{ backgroundImage: "url('/images/md-blog-gaming.jpg')", backgroundSize: "cover", backgroundPosition: "center" }}>
+        <div className="container w-full py-12 sm:py-16">
+          <Link href="/blog" className="mb-8 inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[.15em] text-[#f5b721] transition-colors hover:text-white">
+            <ArrowLeft className="h-4 w-4" /> Voltar ao Blog
+          </Link>
+          <div className="grid items-center gap-8 lg:grid-cols-[auto_1fr_auto]">
+            <div className="flex h-28 w-28 items-center justify-center overflow-hidden border-4 border-[#f5b721] bg-[#171717] text-3xl font-black text-[#f5b721] shadow-[8px_8px_0_rgba(238,60,45,.75)] sm:h-36 sm:w-36 sm:text-4xl">
+              {firstPost?.authorAvatarUrl ? <img src={firstPost.authorAvatarUrl} alt={creatorName} className="h-full w-full object-cover" /> : initials}
+            </div>
+            <div>
+              <p className="mb-4 inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[.17em] text-[#f5b721]"><UserRound className="h-4 w-4" /> Perfil do criador</p>
+              <h1 className="md-page-title break-words">{creatorName || "Criador MD"}</h1>
+              <p className="mt-5 max-w-2xl text-sm leading-7 text-white/72 sm:text-base">Conteúdos, dicas e histórias da comunidade publicados no universo gamer da MD Recargas.</p>
+            </div>
+            <div className="grid grid-cols-3 gap-2 border border-white/15 bg-black/25 p-3 text-center text-white backdrop-blur-sm sm:gap-4 sm:p-5">
+              <div><p className="font-display text-2xl font-black text-[#f5b721] sm:text-3xl">{posts.length}</p><p className="text-[9px] font-black uppercase tracking-[.1em] text-white/60">Posts</p></div>
+              <div><p className="font-display text-2xl font-black text-[#f5b721] sm:text-3xl">{totalViews.toLocaleString("pt-AO")}</p><p className="text-[9px] font-black uppercase tracking-[.1em] text-white/60">Views</p></div>
+              <div><p className="font-display text-2xl font-black text-[#f5b721] sm:text-3xl">{totalLikes.toLocaleString("pt-AO")}</p><p className="text-[9px] font-black uppercase tracking-[.1em] text-white/60">Likes</p></div>
+            </div>
           </div>
         </div>
-      </main>
+      </section>
 
+      <main className="md-page-wrap flex-1">
+        <div className="container">
+          <div className="mb-10 flex flex-col gap-4 border-b border-black/15 pb-7 sm:flex-row sm:items-end sm:justify-between">
+            <div><p className="md-section-kicker">Biblioteca do criador</p><h2 className="font-display mt-2 text-4xl font-black uppercase leading-[.86] tracking-[-.04em] sm:text-5xl">Publicações</h2></div>
+            <div className="flex flex-wrap gap-2">{categories.map((category) => <span key={category} className="border border-black/15 bg-white px-3 py-2 text-[9px] font-black uppercase tracking-[.12em] text-black/55">{category}</span>)}</div>
+          </div>
+
+          {creatorQuery.isLoading ? <div className="flex justify-center py-24"><Loader2 className="h-8 w-8 animate-spin text-[#ee3c2d]" /></div> : !posts.length ? (
+            <div className="md-prose-card py-20 text-center"><BookOpen className="mx-auto h-10 w-10 text-[#ee3c2d]" /><h2 className="mt-5 font-display text-3xl font-black uppercase">Nenhuma publicação ainda</h2><p className="mx-auto mt-3 max-w-md text-sm leading-7 text-black/55">Este criador ainda não tem conteúdos publicados ou o perfil foi alterado.</p><Link href="/blog"><Button className="md-dark-button mt-7 h-11 rounded-none text-[10px] font-black uppercase tracking-[.13em]">Explorar o blog <ArrowRight className="ml-2 h-4 w-4" /></Button></Link></div>
+          ) : (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {posts.map((post, index) => (
+                <article key={post.id} className="group flex flex-col overflow-hidden border border-black/15 bg-[#fbfaf6] shadow-[6px_6px_0_rgba(23,23,23,.08)] transition-transform duration-200 hover:-translate-y-1">
+                  <Link href={`/blog/post/${post.slug}`} className="relative block aspect-[16/10] overflow-hidden bg-[#171717]"><img src={post.imageUrl || "/images/md-blog-gaming.jpg"} alt={post.title} className="md-image-card h-full w-full object-cover opacity-80" /><span className="absolute left-4 top-4 bg-[#f5b721] px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[.13em] text-black">{post.category || "Novidades"}</span><span className="absolute bottom-4 right-4 bg-black/75 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[.12em] text-white">#{String(index + 1).padStart(2, "0")}</span></Link>
+                  <div className="flex flex-1 flex-col p-5"><div className="flex items-center justify-between gap-3 text-[10px] font-bold uppercase tracking-[.08em] text-black/50"><span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 text-[#ee3c2d]" />{new Date(post.createdAt).toLocaleDateString("pt-AO", { year: "numeric", month: "short", day: "numeric" })}</span><span className="inline-flex items-center gap-1.5"><Eye className="h-3.5 w-3.5" />{post.viewCount || 0}</span></div><Link href={`/blog/post/${post.slug}`}><h3 className="font-display mt-4 line-clamp-3 text-3xl font-black uppercase leading-[.88] tracking-[-.035em] transition-colors group-hover:text-[#ee3c2d]">{post.title}</h3></Link><p className="mt-4 line-clamp-3 text-sm leading-6 text-black/60">{post.excerpt || `${post.content || ""}`.slice(0, 180)}</p><div className="mt-auto flex items-center justify-between border-t border-black/10 pt-5"><Link href={`/blog/autor/${encodeURIComponent(post.author)}`} className="inline-flex max-w-[65%] items-center gap-2 truncate text-[10px] font-black uppercase tracking-[.11em] text-black/60 hover:text-[#ee3c2d]"><UserRound className="h-3.5 w-3.5 shrink-0" />{post.author}</Link><Link href={`/blog/post/${post.slug}`} className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[.13em]">Ler <ArrowRight className="h-3.5 w-3.5" /></Link></div></div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      </main>
       <Footer />
     </div>
   );

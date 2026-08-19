@@ -189,7 +189,7 @@ export default function BlogSearch() {
                     <Card
                       key={post.id}
                       className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer"
-                      onClick={() => navigate(`/blog/${post.slug}`)}
+                      onClick={() => navigate(`/blog/post/${post.slug}`)}
                     >
                       <div className="flex flex-col md:flex-row">
                         {post.imageUrl && (
@@ -228,7 +228,7 @@ export default function BlogSearch() {
                                 {post.viewCount} visualizações
                               </div>
                               <div className="text-sm">
-                                Por <span className="font-medium">{post.author}</span>
+                                Por <button type="button" onClick={(event) => { event.stopPropagation(); navigate(`/blog/autor/${encodeURIComponent(post.author)}`); }} className="font-medium text-foreground underline-offset-2 hover:text-primary hover:underline">{post.author}</button>
                               </div>
                             </div>
                           </div>

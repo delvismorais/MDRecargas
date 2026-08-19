@@ -108,7 +108,7 @@ export default function Trending() {
                     <Card
                       key={post.id}
                       className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer"
-                      onClick={() => navigate(`/blog/${post.slug}`)}
+                      onClick={() => navigate(`/blog/post/${post.slug}`)}
                     >
                       <div className="flex gap-4 p-6">
                         <div className="flex-shrink-0">
@@ -144,7 +144,7 @@ export default function Trending() {
                               {new Date(post.createdAt).toLocaleDateString("pt-BR")}
                             </div>
                             <div className="text-sm">
-                              Por <span className="font-medium">{post.author}</span>
+                              Por <button type="button" onClick={(event) => { event.stopPropagation(); navigate(`/blog/autor/${encodeURIComponent(post.author)}`); }} className="font-medium text-foreground underline-offset-2 hover:text-primary hover:underline">{post.author}</button>
                             </div>
                           </div>
                         </div>
@@ -177,7 +177,7 @@ export default function Trending() {
                         <div
                           key={creator.author}
                           className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted transition-colors cursor-pointer"
-                          onClick={() => navigate(`/creator/${encodeURIComponent(creator.author)}`)}
+                          onClick={() => navigate(`/blog/autor/${encodeURIComponent(creator.author)}`)}
                         >
                           <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground text-sm font-bold">
                             {index + 1}

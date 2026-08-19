@@ -2403,6 +2403,18 @@ export const appRouter = router({
       return db.select().from(blogPosts).orderBy(desc(blogPosts.createdAt));
     }),
 
+    byAuthor: publicProcedure
+      .input(z.string().trim().min(1).max(180))
+      .query(async ({ input }) => {
+        const { getDb } = await import("./db");
+        const { blogPosts } = await import("../drizzle/schema");
+        const { and, desc, eq, like } = await import("drizzle-orm");
+        const db = await getDb();
+        if (!db) return { authorName: input, posts: [] };
+        const posts = await db.select().from(blogPosts).where(and(eq(blogPosts.isPublished, 1), like(blogPosts.author, `${input}%`))).orderBy(desc(blogPosts.createdAt));
+        return { authorName: posts[0]?.author || input, posts };
+      }),
+
     create: protectedProcedure
       .input(z.object({
         title: z.string(),

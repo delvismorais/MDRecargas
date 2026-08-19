@@ -11,7 +11,8 @@ import PostLikes from "@/components/PostLikes";
 import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 
 export default function CategoryBlog() {
-  const { category } = useParams<{ category: string }>();
+  const { slug: categorySlug } = useParams<{ slug: string }>();
+  const category = (() => { try { return decodeURIComponent(categorySlug || ""); } catch { return categorySlug || ""; } })();
   const { data: allPosts, isLoading } = trpc.blog.list.useQuery();
 
   const posts = allPosts?.filter(post => 
@@ -135,7 +136,7 @@ export default function CategoryBlog() {
                             {post.author.charAt(0).toUpperCase()}
                           </div>
                         )}
-                        <Link href={`/creator/${encodeURIComponent(post.author.split('(')[0].trim())}`}>
+                        <Link href={`/blog/autor/${encodeURIComponent(post.author)}`}>
                           <span className="text-purple-600 font-medium hover:underline cursor-pointer text-sm">
                             {post.author}
                           </span>
@@ -147,7 +148,7 @@ export default function CategoryBlog() {
                       </p>
 
                       <div className="flex items-center justify-between">
-                        <Link href={`/blog/${post.slug}`}>
+                        <Link href={`/blog/post/${post.slug}`}>
                           <Button className="gap-2">Ver Mais <span>→</span></Button>
                         </Link>
                         <PostLikes postId={post.id} initialLikes={post.likeCount} />

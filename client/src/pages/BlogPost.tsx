@@ -137,7 +137,7 @@ export default function BlogPost() {
                       {post.author.charAt(0).toUpperCase()}
                     </div>
                   )}
-                  <span className="text-[#171717] font-black uppercase tracking-wider">{post.author}</span>
+                  <Link href={`/blog/autor/${encodeURIComponent(post.author)}`} className="text-[#171717] font-black uppercase tracking-wider transition-colors hover:text-[#ee3c2d] hover:underline">{post.author}</Link>
                 </div>
               </div>
               <div className="flex items-center gap-4">
