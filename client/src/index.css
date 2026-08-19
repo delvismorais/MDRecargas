@@ -1290,7 +1290,7 @@ body {
   isolation: isolate;
   overflow: hidden;
   will-change: transform;
-  animation: md-cta-float 2.8s ease-in-out infinite;
+  animation: md-cta-float 7s ease-in-out infinite;
 }
 
 .md-hero-cta-secondary { animation-delay: .42s; }
@@ -1307,7 +1307,7 @@ body {
   height: 250%;
   transform: rotate(20deg);
   background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
-  animation: md-cta-sweep 2.9s cubic-bezier(.23,1,.32,1) infinite;
+  animation: md-cta-sweep 7s cubic-bezier(.23,1,.32,1) infinite;
 }
 
 .md-hero-cta-secondary::before {
@@ -1323,7 +1323,7 @@ body {
   inset: -5px;
   border: 1px solid rgba(245,183,33,.85);
   box-shadow: 0 0 0 0 rgba(245,183,33,.55);
-  animation: md-cta-orbit 2.8s linear infinite;
+  animation: md-cta-orbit 7s linear infinite;
 }
 
 @keyframes md-cta-float {
@@ -1344,6 +1344,10 @@ body {
   100% { transform: rotate(360deg); box-shadow: 0 0 0 0 rgba(245,183,33,0); }
 }
 
+@keyframes md-cta-line-orbit {
+  to { transform: rotate(360deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .md-hero-cta-primary,
   .md-hero-cta-secondary,
@@ -1360,7 +1364,7 @@ body {
   overflow: hidden;
   box-shadow: 0 0 0 0 rgba(245, 183, 33, .62);
   will-change: transform, box-shadow, filter;
-  animation: md-home-cta-pulse 5s ease-in-out infinite;
+  animation: md-home-cta-pulse 7s ease-in-out infinite;
 }
 
 /* Brilho contínuo: o CTA chama atenção mesmo sem hover ou toque. */
@@ -1375,28 +1379,35 @@ body {
   height: 250%;
   transform: rotate(20deg);
   background: linear-gradient(90deg, transparent, rgba(255,255,255,.58), transparent);
-  animation: md-home-cta-sweep 4.2s cubic-bezier(.23,1,.32,1) infinite;
+  animation: md-home-cta-sweep 7s cubic-bezier(.23,1,.32,1) infinite;
 }
 
 .md-home-cta > * { position: relative; z-index: 1; }
 
+/* Linha de destaque que percorre o contorno do CTA, visível desde o carregamento. */
+.md-home-cta::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border: 2px solid transparent;
+  border-radius: inherit;
+  background: conic-gradient(from 0deg, transparent 0 69%, rgba(245,183,33,.15) 72%, rgba(255,255,255,.98) 77%, rgba(238,60,45,.9) 82%, transparent 87% 100%) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: md-cta-line-orbit 7s linear infinite;
+}
+
 /* CTA principal de conversão: pulso mais marcante para Comprar agora. */
 .md-buy-now-cta {
-  animation: md-buy-now-pulse 2.15s ease-in-out infinite;
+  animation: md-buy-now-pulse 7s ease-in-out infinite;
 }
 
 .md-buy-now-cta::before {
-  animation: md-buy-now-sweep 2.55s cubic-bezier(.23,1,.32,1) infinite;
+  animation: md-buy-now-sweep 7s cubic-bezier(.23,1,.32,1) infinite;
   background: linear-gradient(90deg, transparent, rgba(255,255,255,.86), rgba(245,183,33,.38), transparent);
-}
-
-.md-buy-now-cta:hover, .md-buy-now-cta:focus-visible {
-  animation-play-state: paused;
-}
-
-.md-home-cta:hover,
-.md-home-cta:focus-visible {
-  animation-play-state: paused;
 }
 
 @keyframes md-home-cta-pulse {
@@ -1447,6 +1458,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .md-home-cta,
   .md-home-cta::before,
+  .md-home-cta::after,
   .md-buy-now-cta,
   .md-buy-now-cta::before {
     animation: none !important;
