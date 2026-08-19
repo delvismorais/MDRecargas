@@ -15,7 +15,7 @@ import { getStoredAffiliateCode, normalizeAffiliateCode } from "@/lib/affiliate"
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
-import { Loader2, CheckCircle2, XCircle, AlertCircle, History } from "lucide-react";
+import { Loader2, CheckCircle2, XCircle, AlertCircle, History, Gamepad2 } from "lucide-react";
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
@@ -435,6 +435,56 @@ export default function Checkout() {
             <h1 className="md-section-title mt-2">Finalizar compra</h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-black/55">Confirme os seus dados, informe os dados corretos do jogo e escolha o método de pagamento. Nesta etapa ainda não será cobrado nenhum valor: primeiro criamos o pedido e mostramos as instruções.</p>
           </div>
+
+          <section aria-labelledby="checkout-order-overview" className="mb-6 grid gap-4 xl:grid-cols-[minmax(0,1fr)_260px]">
+            <Card className="overflow-hidden rounded-none border-black/15 bg-[#fbfaf6] text-[#171717] shadow-[8px_8px_0_rgba(23,23,23,.07)]">
+              <CardHeader className="border-b border-black/10 pb-4">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <p className="md-section-kicker">Resumo imediato</p>
+                    <CardTitle id="checkout-order-overview" className="mt-2 text-xl sm:text-2xl">Os seus produtos</CardTitle>
+                  </div>
+                  <span className="border border-black/15 bg-white px-3 py-2 text-[10px] font-black uppercase tracking-[.12em] text-black/55">{items.length} {items.length === 1 ? "item" : "itens"}</span>
+                </div>
+              </CardHeader>
+              <CardContent className="p-4 sm:p-5">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {items.map((item) => (
+                    <div key={`top-${item.cartItemId}`} className="flex min-w-0 gap-3 border border-black/10 bg-white p-3 transition-shadow hover:shadow-[4px_4px_0_rgba(245,183,33,.35)]">
+                      <div className="relative h-20 w-20 shrink-0 overflow-hidden border border-black/10 bg-[#171717]">
+                        {item.productImage ? <img src={item.productImage} alt={item.productName} className="h-full w-full object-cover" loading="eager" /> : <div className="flex h-full w-full items-center justify-center text-[#f5b721]"><Gamepad2 className="h-7 w-7" /></div>}
+                        <span className="absolute bottom-1 right-1 bg-[#171717]/85 px-1.5 py-0.5 text-[10px] font-black text-white">x{item.quantity}</span>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[11px] font-black uppercase leading-4">{item.productName}</p>
+                        <p className="mt-1 truncate text-[10px] uppercase tracking-[.08em] text-black/45">{item.gameName}</p>
+                        <div className="mt-3 flex items-end justify-between gap-2">
+                          <span className="text-[10px] font-semibold text-black/50">{formatPrice(item.productPrice)} cada</span>
+                          <span className="shrink-0 text-sm font-black text-[#ee3c2d]">{formatPrice(item.productPrice * item.quantity)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="rounded-none border-[#171717] bg-[#171717] text-white shadow-[8px_8px_0_rgba(238,60,45,.16)]">
+              <CardContent className="flex h-full flex-col justify-between gap-5 p-5 sm:p-6">
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#f5b721]">Total atualizado</p>
+                  <p className="mt-3 font-display text-4xl font-black tracking-[-.04em] text-white sm:text-5xl">{formatPrice(payableTotal)}</p>
+                  <p className="mt-2 text-xs leading-5 text-white/55">Inclui quantidades, descontos, pontos e saldo afiliado já aplicados.</p>
+                </div>
+                <div className="space-y-2 border-t border-white/15 pt-4 text-xs">
+                  <div className="flex justify-between gap-3"><span className="text-white/55">Subtotal</span><span>{formatPrice(orderSubtotal)}</span></div>
+                  {totalDiscount > 0 && <div className="flex justify-between gap-3 text-[#f5b721]"><span>Benefícios</span><span>-{formatPrice(totalDiscount)}</span></div>}
+                  <div className="flex items-center gap-2 pt-1 text-[10px] font-black uppercase tracking-[.1em] text-white/55"><span className="h-2 w-2 bg-[#f5b721]" />Revise antes de continuar</div>
+                </div>
+              </CardContent>
+            </Card>
+          </section>
+
           <form onSubmit={handleSubmit}>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
               <div className="lg:col-span-2 space-y-4 sm:space-y-6">
@@ -818,6 +868,12 @@ export default function Checkout() {
                 <Card className="lg:sticky lg:top-28 rounded-none border-[#171717] bg-[#171717] text-white shadow-none">
                   <CardHeader className="pb-2 sm:pb-4">
                     <CardTitle className="text-base sm:text-lg">Resumo do Pedido</CardTitle>
+                    <div className="mt-3 flex items-center gap-2" aria-label="Imagens dos produtos selecionados">
+                      <div className="flex -space-x-2">
+                        {items.slice(0, 4).map((item) => item.productImage ? <img key={`side-${item.cartItemId}`} src={item.productImage} alt="" className="h-9 w-9 rounded-full border-2 border-[#171717] object-cover" loading="lazy" /> : <span key={`side-placeholder-${item.cartItemId}`} className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#171717] bg-[#f5b721] text-black"><Gamepad2 className="h-4 w-4" /></span>)}
+                      </div>
+                      <span className="text-[10px] font-semibold uppercase tracking-[.1em] text-white/50">Produtos selecionados</span>
+                    </div>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="space-y-2 max-h-48 overflow-y-auto">
