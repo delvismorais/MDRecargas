@@ -86,6 +86,8 @@ export default function Profile() {
         lastName: profileQuery.data.lastName,
         phone: profileQuery.data.phone,
         deliveryAddress: profileQuery.data.deliveryAddress,
+        creatorName: profileQuery.data.creatorName?.trim() || undefined,
+        creatorAvatarUrl: profileQuery.data.creatorAvatarUrl?.trim() || undefined,
       };
       await updateProfileMutation.mutateAsync(formData);
       toast.success("Perfil atualizado com sucesso!");
@@ -146,9 +148,10 @@ export default function Profile() {
 
   // Filtrar posts do usuário atual
   const userPosts = blogPostsQuery.data?.filter((post: any) => {
+    if (post.authorUserId && profileQuery.data?.id) return post.authorUserId === profileQuery.data.id;
     const authorName = post.author?.split('(')[0].trim();
     const userName = `${profileQuery.data?.firstName} ${profileQuery.data?.lastName}`.trim();
-    return authorName === userName;
+    return authorName === userName || authorName === profileQuery.data?.creatorName;
   }) || [];
 
   if (!isAuthenticated) {
@@ -491,6 +494,35 @@ export default function Profile() {
             <TabsContent value="criador" className="space-y-6">
               <Card>
                 <CardHeader>
+                  <CardTitle className="flex items-center gap-2"><BookOpen className="h-5 w-5" /> Identidade pública</CardTitle>
+                  <CardDescription>Personalize como aparece no blog. Sem avatar próprio, o avatar geral do seu perfil será sincronizado.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center gap-4">
+                    <Avatar className="h-16 w-16">
+                      <AvatarImage src={profileQuery.data?.creatorAvatarUrl || profileQuery.data?.avatarUrl || ""} alt="Avatar público" />
+                      <AvatarFallback>{(profileQuery.data?.creatorName || profileQuery.data?.firstName || "C").slice(0, 1).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    <p className="text-sm text-muted-foreground">A alteração da foto geral no separador Perfil atualiza automaticamente o criador quando não houver uma foto pública personalizada.</p>
+                  </div>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div>
+                      <Label htmlFor="creatorName">Nome público do criador</Label>
+                      <Input id="creatorName" value={profileQuery.data?.creatorName || ""} placeholder={`${profileQuery.data?.firstName || "Seu"} ${profileQuery.data?.lastName || "nome"}`} onChange={(e) => profileQuery.data && (profileQuery.data.creatorName = e.target.value)} />
+                    </div>
+                    <div>
+                      <Label htmlFor="creatorAvatarUrl">URL da foto pública (opcional)</Label>
+                      <Input id="creatorAvatarUrl" type="url" value={profileQuery.data?.creatorAvatarUrl || ""} placeholder="https://..." onChange={(e) => profileQuery.data && (profileQuery.data.creatorAvatarUrl = e.target.value)} />
+                    </div>
+                  </div>
+                  <Button onClick={handleProfileUpdate} disabled={updateProfileMutation.isPending}>
+                    {updateProfileMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Guardar identidade do criador
+                  </Button>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <BookOpen className="h-5 w-5" />
                     Meus Posts de Blog
@@ -534,7 +566,7 @@ export default function Profile() {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => setLocation(`/blog/${post.slug}`)}
+                                onClick={() => setLocation(`/blog/post/${post.slug}`)}
                               >
                                 Ver
                               </Button>

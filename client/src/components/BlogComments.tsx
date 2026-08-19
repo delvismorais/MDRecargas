@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,6 +36,7 @@ const REACTIONS = [
 ];
 
 export default function BlogComments({ postId }: BlogCommentsProps) {
+  const { user, isAuthenticated } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [content, setContent] = useState("");
@@ -51,6 +52,14 @@ export default function BlogComments({ postId }: BlogCommentsProps) {
   const [commentReactions, setCommentReactions] = useState<{ [key: number]: ReactionCounts }>({});
   const [replyReactions, setReplyReactions] = useState<{ [key: number]: ReactionCounts }>({});
 
+  useEffect(() => {
+    if (!user) return;
+    const displayName = user.creatorName || user.name || [user.firstName, user.lastName].filter(Boolean).join(" ");
+    setName((current) => current || displayName || "");
+    setEmail((current) => current || user.email || "");
+    setReplyForm((current) => ({ ...current, name: current.name || displayName || "", email: current.email || user.email || "" }));
+  }, [user]);
+
   // Query para listar comentários aprovados
   const commentsQuery = trpc.blog.listComments.useQuery(postId);
 
@@ -58,8 +67,8 @@ export default function BlogComments({ postId }: BlogCommentsProps) {
   const createCommentMutation = trpc.blog.createComment.useMutation({
     onSuccess: () => {
       toast.success("Comentário publicado com sucesso!");
-      setName("");
-      setEmail("");
+      setName(isAuthenticated ? (user?.creatorName || user?.name || "") : "");
+      setEmail(isAuthenticated ? (user?.email || "") : "");
       setContent("");
       // Recarregar comentários
       commentsQuery.refetch();
@@ -75,8 +84,8 @@ export default function BlogComments({ postId }: BlogCommentsProps) {
       toast.success("Resposta enviada para aprovação!");
       setReplyForm({
         commentId: null,
-        name: "",
-        email: "",
+        name: isAuthenticated ? (user?.creatorName || user?.name || "") : "",
+        email: isAuthenticated ? (user?.email || "") : "",
         content: "",
       });
       // Recarregar comentários
@@ -162,16 +171,16 @@ export default function BlogComments({ postId }: BlogCommentsProps) {
       // Fechar formulário
       setReplyForm({
         commentId: null,
-        name: "",
-        email: "",
+        name: isAuthenticated ? (user?.creatorName || user?.name || "") : "",
+        email: isAuthenticated ? (user?.email || "") : "",
         content: "",
       });
     } else {
       // Abrir formulário
       setReplyForm({
         commentId,
-        name: "",
-        email: "",
+        name: isAuthenticated ? (user?.creatorName || user?.name || "") : "",
+        email: isAuthenticated ? (user?.email || "") : "",
         content: "",
       });
     }
@@ -243,7 +252,7 @@ export default function BlogComments({ postId }: BlogCommentsProps) {
                     placeholder="Seu nome"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || isAuthenticated}
                   />
                 </div>
                 <div>
@@ -255,7 +264,7 @@ export default function BlogComments({ postId }: BlogCommentsProps) {
                     placeholder="seu@email.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || isAuthenticated}
                   />
                 </div>
               </div>
@@ -310,9 +319,6 @@ export default function BlogComments({ postId }: BlogCommentsProps) {
                     <div className="flex items-start justify-between mb-3">
                       <div>
                         <p className="font-semibold">{comment.authorName}</p>
-                        <p className="text-sm text-gray-600">
-                          {comment.authorEmail}
-                        </p>
                       </div>
                       <Badge variant="outline" className="bg-green-50">
                         Aprovado
@@ -373,7 +379,7 @@ export default function BlogComments({ postId }: BlogCommentsProps) {
                                 onChange={(e) =>
                                   setReplyForm({ ...replyForm, name: e.target.value })
                                 }
-                                disabled={isSubmittingReply}
+                                disabled={isSubmittingReply || isAuthenticated}
                                 className="text-sm"
                               />
                             </div>
@@ -388,7 +394,7 @@ export default function BlogComments({ postId }: BlogCommentsProps) {
                                 onChange={(e) =>
                                   setReplyForm({ ...replyForm, email: e.target.value })
                                 }
-                                disabled={isSubmittingReply}
+                                disabled={isSubmittingReply || isAuthenticated}
                                 className="text-sm"
                               />
                             </div>

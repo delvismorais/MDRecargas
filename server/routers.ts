@@ -155,6 +155,8 @@ export const appRouter = router({
         lastName: z.string().optional(),
         phone: z.string().optional(),
         deliveryAddress: z.string().optional(),
+        creatorName: z.string().trim().max(120).optional(),
+        creatorAvatarUrl: z.string().url().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         const { updateUser } = await import("./db");
@@ -2407,12 +2409,19 @@ export const appRouter = router({
       .input(z.string().trim().min(1).max(180))
       .query(async ({ input }) => {
         const { getDb } = await import("./db");
-        const { blogPosts } = await import("../drizzle/schema");
-        const { and, desc, eq, like } = await import("drizzle-orm");
+        const { blogPosts, users } = await import("../drizzle/schema");
+        const { and, desc, eq, like, or } = await import("drizzle-orm");
         const db = await getDb();
-        if (!db) return { authorName: input, posts: [] };
-        const posts = await db.select().from(blogPosts).where(and(eq(blogPosts.isPublished, 1), like(blogPosts.author, `${input}%`))).orderBy(desc(blogPosts.createdAt));
-        return { authorName: posts[0]?.author || input, posts };
+        if (!db) return { authorName: input, avatarUrl: null, posts: [] };
+        let posts = await db.select().from(blogPosts).where(and(eq(blogPosts.isPublished, 1), like(blogPosts.author, `${input}%`))).orderBy(desc(blogPosts.createdAt));
+        const matchedUser = await db.select().from(users).where(or(eq(users.creatorName, input), eq(users.name, input))).limit(1);
+        if (matchedUser[0]) {
+          const linkedPosts = await db.select().from(blogPosts).where(and(eq(blogPosts.isPublished, 1), eq(blogPosts.authorUserId, matchedUser[0].id))).orderBy(desc(blogPosts.createdAt));
+          if (linkedPosts.length) posts = linkedPosts;
+        }
+        const linkedUser = posts[0]?.authorUserId ? (await db.select().from(users).where(eq(users.id, posts[0].authorUserId)).limit(1))[0] : matchedUser[0];
+        const avatarUrl = linkedUser?.creatorAvatarUrl || linkedUser?.avatarUrl || posts[0]?.authorAvatarUrl || null;
+        return { authorName: linkedUser?.creatorName || posts[0]?.author || input, avatarUrl, posts: posts.map((post) => ({ ...post, authorAvatarUrl: avatarUrl || post.authorAvatarUrl })) };
       }),
 
     create: protectedProcedure
@@ -2459,12 +2468,14 @@ export const appRouter = router({
         category: z.string().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
+        if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
         const { getDb } = await import("./db");
         const { blogPosts } = await import("../drizzle/schema");
         const { eq } = await import("drizzle-orm");
         const db = await getDb();
         if (!db) throw new Error("Database not available");
-        
+        const previous = await db.select().from(blogPosts).where(eq(blogPosts.id, input.id)).limit(1);
+        if (!previous[0]) throw new Error("Post não encontrado");
         const slug = input.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
         await db.update(blogPosts).set({
           title: input.title,
@@ -2476,6 +2487,7 @@ export const appRouter = router({
           category: input.category,
           updatedAt: new Date(),
         }).where(eq(blogPosts.id, input.id));
+        void import("./_core/blogNotifications").then(({ notifyBlogUpdate }) => notifyBlogUpdate({ title: input.title, author: previous[0].author, authorEmail: previous[0].authorEmail, slug }).catch((error) => console.error("[Blog] Falha ao notificar atualização:", error)));
         return { success: true };
       }),
 
@@ -2492,43 +2504,50 @@ export const appRouter = router({
         return result.length > 0 ? result[0] : null;
       }),
 
-    submitPost: protectedProcedure
+    submitPost: publicProcedure
       .input(z.object({
-        title: z.string(),
-        excerpt: z.string().optional(),
-        content: z.string(),
+        title: z.string().trim().min(3).max(300),
+        excerpt: z.string().max(1000).optional(),
+        content: z.string().trim().min(20),
         imageUrl: z.string().optional(),
-        authorAvatarUrl: z.string().optional(),
+        authorAvatarUrl: z.string().url().optional(),
         category: z.string().optional(),
         gameNickname: z.string().optional(),
         gameId: z.string().optional(),
-        authorName: z.string().optional(),
-        authorNick: z.string().optional(),
-        videoUrl: z.string().optional(),
+        authorName: z.string().trim().max(120).optional(),
+        authorEmail: z.string().email().optional(),
+        authorNick: z.string().trim().max(100).optional(),
+        videoUrl: z.string().url().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         const { getDb } = await import("./db");
         const { blogPosts } = await import("../drizzle/schema");
         const db = await getDb();
         if (!db) throw new Error("Database not available");
-        
-        const slug = input.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-        const authorDisplay = input.authorNick ? `${input.authorName || ctx.user?.name} (${input.authorNick})` : input.authorName || ctx.user?.name || "Usuário";
-        const result = await db.insert(blogPosts).values({
+        const creatorName = ctx.user?.creatorName || ctx.user?.name || input.authorName;
+        const creatorEmail = ctx.user?.email || input.authorEmail;
+        if (!creatorName || !creatorEmail) throw new Error("Nome e e-mail do criador são obrigatórios para visitantes.");
+        const creatorAvatar = ctx.user ? (ctx.user.creatorAvatarUrl || ctx.user.avatarUrl || null) : (input.authorAvatarUrl || null);
+        const slug = input.title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        const authorDisplay = input.authorNick ? `${creatorName} (${input.authorNick})` : creatorName;
+        await db.insert(blogPosts).values({
           title: input.title,
           slug,
           content: input.content,
           excerpt: input.excerpt,
           imageUrl: input.imageUrl,
           videoUrl: input.videoUrl,
-          authorAvatarUrl: input.authorAvatarUrl,
+          authorAvatarUrl: creatorAvatar,
+          authorUserId: ctx.user?.id,
+          authorEmail: creatorEmail,
           category: input.category,
           author: authorDisplay,
-          isPublished: 0, // Requer aprovação
+          isPublished: 0,
           viewCount: 0,
           createdAt: new Date(),
           updatedAt: new Date(),
         });
+        void import("./_core/blogNotifications").then(({ notifyBlogSubmission }) => notifyBlogSubmission({ title: input.title, author: authorDisplay, authorEmail: creatorEmail, slug }).catch((error) => console.error("[Blog] Falha ao notificar novo post:", error)));
         return { success: true, message: "Post enviado para revisão!" };
       }),
 
@@ -2545,12 +2564,45 @@ export const appRouter = router({
         return { success: true };
       }),
 
+    approvePost: protectedProcedure
+      .input(z.number())
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
+        const { getDb } = await import("./db");
+        const { blogPosts } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
+        const db = await getDb();
+        if (!db) throw new Error("Database not available");
+        const post = await db.select().from(blogPosts).where(eq(blogPosts.id, input)).limit(1);
+        if (!post[0]) throw new Error("Post não encontrado");
+        await db.update(blogPosts).set({ isPublished: 1, updatedAt: new Date() }).where(eq(blogPosts.id, input));
+        void import("./_core/blogNotifications").then(({ notifyBlogApproval }) => notifyBlogApproval({ title: post[0].title, author: post[0].author, authorEmail: post[0].authorEmail, slug: post[0].slug, approved: true }).catch((error) => console.error("[Blog] Falha ao notificar aprovação:", error)));
+        return { success: true };
+      }),
+
+    rejectPost: protectedProcedure
+      .input(z.object({ id: z.number(), reason: z.string().max(500).optional() }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
+        const { getDb } = await import("./db");
+        const { blogPosts } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
+        const db = await getDb();
+        if (!db) throw new Error("Database not available");
+        const post = await db.select().from(blogPosts).where(eq(blogPosts.id, input.id)).limit(1);
+        if (!post[0]) throw new Error("Post não encontrado");
+        await db.update(blogPosts).set({ isPublished: 0, updatedAt: new Date() }).where(eq(blogPosts.id, input.id));
+        void import("./_core/blogNotifications").then(({ notifyBlogApproval }) => notifyBlogApproval({ title: post[0].title, author: post[0].author, authorEmail: post[0].authorEmail, slug: post[0].slug, approved: false, reason: input.reason }).catch((error) => console.error("[Blog] Falha ao notificar rejeição:", error)));
+        return { success: true };
+      }),
+
     toggleVisibility: protectedProcedure
       .input(z.object({
         id: z.number(),
         isPublished: z.number(),
       }))
       .mutation(async ({ input, ctx }) => {
+        if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
         const { getDb } = await import("./db");
         const { blogPosts } = await import("../drizzle/schema");
         const { eq } = await import("drizzle-orm");
@@ -2711,19 +2763,23 @@ export const appRouter = router({
       }))
       .mutation(async ({ input }) => {
         const { getDb } = await import("./db");
-        const { blogComments } = await import("../drizzle/schema");
+        const { blogComments, blogPosts } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
         const db = await getDb();
         if (!db) throw new Error("Database not available");
+        const post = await db.select().from(blogPosts).where(eq(blogPosts.id, input.postId)).limit(1);
+        if (!post[0]) throw new Error("Post não encontrado");
 
         await db.insert(blogComments).values({
           postId: input.postId,
           authorName: input.authorName,
           authorEmail: input.authorEmail,
           content: input.content,
-          isApproved: 1, // Publicado diretamente conforme solicitado
+          isApproved: 1,
           createdAt: new Date(),
           updatedAt: new Date(),
         });
+        void import("./_core/blogNotifications").then(({ notifyBlogComment }) => notifyBlogComment({ title: post[0].title, author: post[0].author, authorEmail: post[0].authorEmail, commenterName: input.authorName, comment: input.content, postId: input.postId, slug: post[0].slug }).catch((error) => console.error("[Blog] Falha ao notificar comentário:", error)));
 
         return { success: true };
       }),
@@ -2754,6 +2810,75 @@ export const appRouter = router({
         );
         return commentsWithReplies;
       }),
+
+    getCommentsByStatus: protectedProcedure
+      .input(z.object({ postId: z.number().optional(), status: z.enum(["pending", "approved", "all"]).default("pending") }))
+      .query(async ({ input, ctx }) => {
+        if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
+        const { getDb } = await import("./db");
+        const { blogComments } = await import("../drizzle/schema");
+        const { and, desc, eq } = await import("drizzle-orm");
+        const db = await getDb();
+        if (!db) return [];
+        const conditions = [];
+        if (input.postId !== undefined) conditions.push(eq(blogComments.postId, input.postId));
+        if (input.status === "pending") conditions.push(eq(blogComments.isApproved, 0));
+        if (input.status === "approved") conditions.push(eq(blogComments.isApproved, 1));
+        return db.select().from(blogComments).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(blogComments.createdAt));
+      }),
+
+    approveComment: protectedProcedure
+      .input(z.number())
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
+        const { getDb } = await import("./db");
+        const { blogComments } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
+        const db = await getDb();
+        if (!db) throw new Error("Database not available");
+        await db.update(blogComments).set({ isApproved: 1, updatedAt: new Date() }).where(eq(blogComments.id, input));
+        return { success: true };
+      }),
+
+    deleteComment: protectedProcedure
+      .input(z.number())
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
+        const { getDb } = await import("./db");
+        const { blogComments } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
+        const db = await getDb();
+        if (!db) throw new Error("Database not available");
+        await db.delete(blogComments).where(eq(blogComments.id, input));
+        return { success: true };
+      }),
+
+    approveCommentsBatch: protectedProcedure
+      .input(z.object({ ids: z.array(z.number()).min(1).max(200) }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
+        const { getDb } = await import("./db");
+        const { blogComments } = await import("../drizzle/schema");
+        const { inArray } = await import("drizzle-orm");
+        const db = await getDb();
+        if (!db) throw new Error("Database not available");
+        await db.update(blogComments).set({ isApproved: 1, updatedAt: new Date() }).where(inArray(blogComments.id, input.ids));
+        return { success: true, count: input.ids.length };
+      }),
+
+    deleteCommentsBatch: protectedProcedure
+      .input(z.object({ ids: z.array(z.number()).min(1).max(200) }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
+        const { getDb } = await import("./db");
+        const { blogComments } = await import("../drizzle/schema");
+        const { inArray } = await import("drizzle-orm");
+        const db = await getDb();
+        if (!db) throw new Error("Database not available");
+        await db.delete(blogComments).where(inArray(blogComments.id, input.ids));
+        return { success: true, count: input.ids.length };
+      }),
+
     createReply: publicProcedure
       .input(z.object({
         commentId: z.number(),
@@ -2763,9 +2888,14 @@ export const appRouter = router({
       }))
       .mutation(async ({ input }) => {
         const { getDb } = await import("./db");
-        const { blogCommentReplies } = await import("../drizzle/schema");
+        const { blogComments, blogCommentReplies, blogPosts } = await import("../drizzle/schema");
+        const { eq } = await import("drizzle-orm");
         const db = await getDb();
         if (!db) throw new Error("Database not available");
+        const comment = await db.select().from(blogComments).where(eq(blogComments.id, input.commentId)).limit(1);
+        if (!comment[0]) throw new Error("Comentário não encontrado");
+        const post = await db.select().from(blogPosts).where(eq(blogPosts.id, comment[0].postId)).limit(1);
+        if (!post[0]) throw new Error("Post não encontrado");
         await db.insert(blogCommentReplies).values({
           commentId: input.commentId,
           authorName: input.authorName,
@@ -2775,6 +2905,7 @@ export const appRouter = router({
           createdAt: new Date(),
           updatedAt: new Date(),
         });
+        void import("./_core/blogNotifications").then(({ notifyBlogComment }) => notifyBlogComment({ title: post[0].title, author: post[0].author, authorEmail: post[0].authorEmail, commenterName: input.authorName, comment: `Resposta: ${input.content}`, postId: post[0].id, slug: post[0].slug }).catch((error) => console.error("[Blog] Falha ao notificar resposta:", error)));
         return { success: true };
       }),
   }),

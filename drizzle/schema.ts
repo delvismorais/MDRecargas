@@ -30,6 +30,9 @@ export const users = mysqlTable("users", {
   // Colunas existentes no banco de dados
   deliveryAddress: text("deliveryAddress"),
   avatarUrl: text("avatarUrl"),
+  /** Identidade pública opcional usada nos posts do blog. */
+  creatorName: varchar("creatorName", { length: 120 }),
+  creatorAvatarUrl: text("creatorAvatarUrl"),
 
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
@@ -374,6 +377,8 @@ export const blogPosts = mysqlTable("blogPosts", {
   category: varchar("category", { length: 100 }),
   author: varchar("author", { length: 100 }).default("Morásio Digital").notNull(),
   authorAvatarUrl: text("authorAvatarUrl"),
+  authorUserId: int("authorUserId"),
+  authorEmail: varchar("authorEmail", { length: 320 }),
   isPublished: int("isPublished", { unsigned: true }).default(1).notNull(),
   viewCount: int("viewCount").default(0).notNull(),
   likeCount: int("likeCount").default(0).notNull(),

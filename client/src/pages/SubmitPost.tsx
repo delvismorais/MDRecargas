@@ -9,7 +9,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Loader2, Upload } from "lucide-react";
 import { useLocation } from "wouter";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import DragDropUpload from "@/components/DragDropUpload";
 
 export default function SubmitPost() {
@@ -18,17 +18,14 @@ export default function SubmitPost() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string>("");
-  const [avatarFile, setAvatarFile] = useState<File | null>(null);
-  const [avatarPreview, setAvatarPreview] = useState<string>("");
-  const [videoUrl, setVideoUrl] = useState("");
-  
   const [formData, setFormData] = useState({
     title: "",
     excerpt: "",
     content: "",
     gameNickname: "",
     gameId: "",
-    authorName: user?.name || "",
+    authorName: "",
+    authorEmail: "",
     authorNick: "",
     category: "dicas", // dicas, histórias, vídeos, batalhas, etc
     videoUrl: "",
@@ -36,36 +33,19 @@ export default function SubmitPost() {
 
   const submitMutation = trpc.blog.submitPost.useMutation();
   const uploadImageMutation = trpc.upload.uploadImage.useMutation();
-  const uploadAvatarMutation = trpc.upload.uploadImage.useMutation();
-  const uploadVideoMutation = trpc.upload.uploadImage.useMutation();
-
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen flex flex-col">
-        <Header />
-        <main className="flex-1 container py-12">
-          <Card className="max-w-2xl mx-auto">
-            <CardContent className="py-12 text-center">
-              <p className="text-lg mb-4">Você precisa estar logado para enviar um post.</p>
-              <Button onClick={() => setLocation("/login")}>Fazer Login</Button>
-            </CardContent>
-          </Card>
-        </main>
-        <Footer />
-      </div>
-    );
-  }
+  useEffect(() => {
+    if (user) {
+      setFormData((current) => ({
+        ...current,
+        authorName: current.authorName || user.creatorName || user.name || "",
+      }));
+    }
+  }, [user]);
 
   const handleImageSelect = (file: File, preview: string) => {
     setImageFile(file);
     setImagePreview(preview);
   };
-
-  const handleAvatarSelect = (file: File, preview: string) => {
-    setAvatarFile(file);
-    setAvatarPreview(preview);
-  };
-
 
   const uploadFile = async (file: File) => {
     return new Promise<{url: string, fileKey: string}>((resolve, reject) => {
@@ -101,6 +81,10 @@ export default function SubmitPost() {
     try {
       let imageUrl = "";
       let avatarUrl = "";
+      if (!isAuthenticated && (!formData.authorName || !formData.authorEmail)) {
+        toast.error("Visitantes devem informar nome e e-mail do criador.");
+        return;
+      }
       
       // Upload de imagem se fornecida
       if (imageFile) {
@@ -113,29 +97,19 @@ export default function SubmitPost() {
         }
       }
 
-      // Upload de avatar se fornecido
-      if (avatarFile) {
-        try {
-          const result = await uploadFile(avatarFile);
-          avatarUrl = result.url;
-        } catch (error) {
-          console.error("Erro ao fazer upload do avatar:", error);
-          throw new Error("Erro ao fazer upload do avatar");
-        }
-      }
-
       await submitMutation.mutateAsync({
         title: formData.title,
         excerpt: formData.excerpt,
         content: formData.content,
         imageUrl,
-        authorAvatarUrl: avatarUrl,
+        authorAvatarUrl: avatarUrl || undefined,
         category: formData.category,
         gameNickname: formData.gameNickname,
         gameId: formData.gameId,
-        authorName: formData.authorName,
+        authorName: isAuthenticated ? (formData.authorName || user?.creatorName || user?.name || "") : formData.authorName,
+        authorEmail: isAuthenticated ? user?.email : formData.authorEmail,
         authorNick: formData.authorNick,
-        videoUrl: formData.videoUrl,
+        videoUrl: formData.videoUrl || undefined,
       });
 
       toast.success("Post enviado para revisão! Obrigado por compartilhar!");
@@ -145,16 +119,14 @@ export default function SubmitPost() {
         content: "",
         gameNickname: "",
         gameId: "",
-        authorName: user?.name || "",
+        authorName: user?.creatorName || user?.name || "",
+        authorEmail: "",
         authorNick: "",
         category: "dicas",
         videoUrl: "",
       });
       setImageFile(null);
       setImagePreview("");
-      setAvatarFile(null);
-      setAvatarPreview("");
-      
       setTimeout(() => setLocation("/blog"), 2000);
     } catch (error) {
       toast.error("Erro ao enviar post. Tente novamente.");
@@ -203,20 +175,44 @@ export default function SubmitPost() {
                   </select>
                 </div>
 
-                {/* Informações do Autor */}
+                {/* Identidade pública do criador */}
                 <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
-                  <h3 className="font-semibold text-purple-900 mb-4">Informações do Criador</h3>
-                  <div className="grid grid-cols-2 gap-4">
+                  <h3 className="font-semibold text-purple-900 mb-2">Informações do Criador</h3>
+                  {isAuthenticated ? (
+                    <div className="flex items-center gap-3 mb-4 text-sm text-purple-900">
+                      {user?.creatorAvatarUrl || user?.avatarUrl ? (
+                        <img src={user.creatorAvatarUrl || user.avatarUrl || ""} alt="Perfil do criador" className="h-10 w-10 rounded-full object-cover" />
+                      ) : <div className="h-10 w-10 rounded-full bg-purple-200" />}
+                      <span>O avatar do seu perfil será usado automaticamente no blog.</span>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-purple-800 mb-4">Como visitante, informe os dados que serão usados para identificar o autor e receber notificações editoriais.</p>
+                  )}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium mb-2">Seu Nome</label>
+                      <label className="block text-sm font-medium mb-2">{isAuthenticated ? "Nome público do criador" : "Seu nome *"}</label>
                       <Input
                         value={formData.authorName}
                         onChange={(e) => setFormData({ ...formData, authorName: e.target.value })}
-                        placeholder="Seu nome completo"
+                        placeholder={isAuthenticated ? (user?.name || "Nome do perfil") : "Seu nome completo"}
+                        required={!isAuthenticated}
                       />
+                      {isAuthenticated && <p className="text-xs text-purple-700 mt-1">Pode personalizar sem alterar o seu nome de login.</p>}
                     </div>
+                    {!isAuthenticated && (
+                      <div>
+                        <label className="block text-sm font-medium mb-2">E-mail para notificações *</label>
+                        <Input
+                          type="email"
+                          value={formData.authorEmail}
+                          onChange={(e) => setFormData({ ...formData, authorEmail: e.target.value })}
+                          placeholder="voce@exemplo.com"
+                          required
+                        />
+                      </div>
+                    )}
                     <div>
-                      <label className="block text-sm font-medium mb-2">Nick do Jogo</label>
+                      <label className="block text-sm font-medium mb-2">Nick do Criador (opcional)</label>
                       <Input
                         value={formData.authorNick}
                         onChange={(e) => setFormData({ ...formData, authorNick: e.target.value })}
@@ -268,39 +264,32 @@ export default function SubmitPost() {
                   />
                 </div>
 
-                {/* Avatar do Criador */}
-                <div>
-                  <label className="block text-sm font-medium mb-2">Foto de Perfil (Opcional)</label>
-                  <DragDropUpload
-                    onFileSelect={handleAvatarSelect}
-                    accept="image/*"
-                    maxSize={2 * 1024 * 1024}
-                    label="Arraste sua foto de perfil ou clique para selecionar"
-                    previewUrl={avatarPreview}
-                    onRemove={() => {
-                      setAvatarFile(null);
-                      setAvatarPreview("");
-                    }}
-                    compress={true}
-                  />
-                </div>
+                {!isAuthenticated && (
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-900">
+                    Para associar uma foto de perfil ao criador, entre na sua conta e configure-a no seu perfil. O envio como visitante continua disponível sem avatar.
+                  </div>
+                )}
 
                 {/* Imagem */}
-                <div>
-                  <label className="block text-sm font-medium mb-2">Imagem do Post (Opcional)</label>
-                  <DragDropUpload
-                    onFileSelect={handleImageSelect}
-                    accept="image/*"
-                    maxSize={5 * 1024 * 1024}
-                    label="Arraste a imagem ou clique para selecionar"
-                    previewUrl={imagePreview}
-                    onRemove={() => {
-                      setImageFile(null);
-                      setImagePreview("");
-                    }}
-                    compress={true}
-                  />
-                </div>
+                {isAuthenticated ? (
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Imagem do Post (Opcional)</label>
+                    <DragDropUpload
+                      onFileSelect={handleImageSelect}
+                      accept="image/*"
+                      maxSize={5 * 1024 * 1024}
+                      label="Arraste a imagem ou clique para selecionar"
+                      previewUrl={imagePreview}
+                      onRemove={() => {
+                        setImageFile(null);
+                        setImagePreview("");
+                      }}
+                      compress={true}
+                    />
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground">Visitantes podem adicionar um link de imagem no conteúdo; o upload direto fica disponível após o login.</p>
+                )}
 
                 {/* Link de Vídeo */}
                 <div>

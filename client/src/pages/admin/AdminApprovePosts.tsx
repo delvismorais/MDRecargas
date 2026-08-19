@@ -12,23 +12,28 @@ export default function AdminApprovePosts() {
   const [selectedPost, setSelectedPost] = useState<number | null>(null);
 
   const pendingPosts = postsQuery.data?.filter((post) => post.isPublished === 0) || [];
+  const utils = trpc.useUtils();
+  const approveMutation = trpc.blog.approvePost.useMutation({
+    onSuccess: async () => {
+      toast.success("Post aprovado com sucesso e criador notificado.");
+      await utils.blog.list.invalidate();
+    },
+    onError: (error) => toast.error(error.message || "Erro ao aprovar post"),
+  });
+  const rejectMutation = trpc.blog.rejectPost.useMutation({
+    onSuccess: async () => {
+      toast.success("Post devolvido para revisão e criador notificado.");
+      await utils.blog.list.invalidate();
+    },
+    onError: (error) => toast.error(error.message || "Erro ao rejeitar post"),
+  });
 
   const handleApprove = async (postId: number) => {
-    try {
-      // Aqui você chamaria a mutation para aprovar o post
-      toast.success("Post aprovado com sucesso!");
-    } catch (error) {
-      toast.error("Erro ao aprovar post");
-    }
+    await approveMutation.mutateAsync(postId);
   };
 
   const handleReject = async (postId: number) => {
-    try {
-      // Aqui você chamaria a mutation para rejeitar o post
-      toast.success("Post rejeitado com sucesso!");
-    } catch (error) {
-      toast.error("Erro ao rejeitar post");
-    }
+    await rejectMutation.mutateAsync({ id: postId, reason: "O conteúdo precisa de revisão editorial antes da publicação." });
   };
 
   if (postsQuery.isLoading) {
@@ -96,6 +101,7 @@ export default function AdminApprovePosts() {
                 <div className="pt-4 border-t flex gap-2">
                   <Button
                     onClick={() => handleApprove(post.id)}
+                    disabled={approveMutation.isPending || rejectMutation.isPending}
                     className="gap-2 bg-green-600 hover:bg-green-700"
                   >
                     <Check className="h-4 w-4" />
@@ -103,6 +109,7 @@ export default function AdminApprovePosts() {
                   </Button>
                   <Button
                     onClick={() => handleReject(post.id)}
+                    disabled={approveMutation.isPending || rejectMutation.isPending}
                     variant="destructive"
                     className="gap-2"
                   >

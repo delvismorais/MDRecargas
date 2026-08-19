@@ -36,12 +36,12 @@ export default function CreatorProfile() {
     setSEOTags({
       title: `${creatorName} | Criador no Blog MD Recargas`,
       description: `Conheça os conteúdos publicados por ${creatorName} no blog da MD Recargas.`,
-      image: firstPost?.authorAvatarUrl || firstPost?.imageUrl || DEFAULT_SEO_CONFIG.image,
+      image: creatorQuery.data?.avatarUrl || firstPost?.authorAvatarUrl || firstPost?.imageUrl || DEFAULT_SEO_CONFIG.image,
       url: window.location.href,
       type: "website",
       keywords: [...(DEFAULT_SEO_CONFIG.keywords || []), creatorName, "criador", "autor", "blog"],
     });
-  }, [authorParam, creatorName, firstPost?.authorAvatarUrl, firstPost?.imageUrl]);
+  }, [authorParam, creatorName, creatorQuery.data?.avatarUrl, firstPost?.authorAvatarUrl, firstPost?.imageUrl]);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -53,7 +53,7 @@ export default function CreatorProfile() {
           </Link>
           <div className="grid items-center gap-8 lg:grid-cols-[auto_1fr_auto]">
             <div className="flex h-28 w-28 items-center justify-center overflow-hidden border-4 border-[#f5b721] bg-[#171717] text-3xl font-black text-[#f5b721] shadow-[8px_8px_0_rgba(238,60,45,.75)] sm:h-36 sm:w-36 sm:text-4xl">
-              {firstPost?.authorAvatarUrl ? <img src={firstPost.authorAvatarUrl} alt={creatorName} className="h-full w-full object-cover" /> : initials}
+              {creatorQuery.data?.avatarUrl || firstPost?.authorAvatarUrl ? <img src={creatorQuery.data?.avatarUrl || firstPost?.authorAvatarUrl || ""} alt={creatorName} className="h-full w-full object-cover" /> : initials}
             </div>
             <div>
               <p className="mb-4 inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[.17em] text-[#f5b721]"><UserRound className="h-4 w-4" /> Perfil do criador</p>
