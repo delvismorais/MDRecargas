@@ -3,40 +3,41 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, ChevronRight, Sparkles } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
+import { HOME_VISUAL_ASSETS } from "@/lib/homeVisualAssets";
 
 type HeroProduct = { name: string; slug: string } | undefined;
 
 const HERO_SLIDES = [
   {
-    image: "/images/md-hero-recharge.jpg",
+    image: HOME_VISUAL_ASSETS.hero,
     eyebrow: "MD Recargas",
     title: ["Carregue.", "Jogue.", "Domine."],
     description: "Encontre a recarga certa para o seu jogo favorito, com pagamento seguro, atendimento rápido e entrega sem complicação.",
     accent: "Domine.",
   },
   {
-    image: "/images/md-cta-games.jpg",
+    image: HOME_VISUAL_ASSETS.console,
     eyebrow: "Escolha. Pague. Receba.",
     title: ["A próxima", "partida começa", "agora."],
     description: "Recargas digitais pensadas para você voltar ao jogo sem perder tempo entre uma compra e outra.",
     accent: "agora.",
   },
   {
-    image: "/images/md-cta-delivery.jpg",
+    image: HOME_VISUAL_ASSETS.battle,
     eyebrow: "Entrega digital rápida",
     title: ["O seu jogo", "não precisa", "esperar."],
     description: "Crie o pedido, faça o pagamento pelo método que preferir e acompanhe cada atualização em tempo real.",
     accent: "esperar.",
   },
   {
-    image: "/images/md-banner-fast-delivery.jpg",
+    image: HOME_VISUAL_ASSETS.voxel,
     eyebrow: "Suporte que acompanha",
     title: ["Recarga clara.", "Compra segura.", "Jogo sem pausa."],
     description: "Dados de pagamento organizados, comprovativo simples e uma equipa pronta para ajudar quando precisar.",
     accent: "Jogo sem pausa.",
   },
   {
-    image: "/images/md-banner-secure-payment.jpg",
+    image: HOME_VISUAL_ASSETS.fantasy,
     eyebrow: "Pagamento com confiança",
     title: ["Você escolhe", "a recarga.", "Nós cuidamos."],
     description: "Use Express, PayPay AO, Unitel Money ou transferência bancária e mantenha o pedido sempre ao seu alcance.",
