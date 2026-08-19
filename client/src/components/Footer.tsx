@@ -42,7 +42,7 @@ export default function Footer() {
             </Link>
           </div>
           <Link href="/produtos" className="inline-flex items-center gap-2 text-xs font-bold text-white/80 transition-colors hover:text-[#f5b721]">
-            Ver recargas <ArrowUpRight className="h-4 w-4" />
+            Ver produtos <ArrowUpRight className="h-4 w-4" />
           </Link>
         </div>
       </div>
@@ -114,10 +114,13 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col gap-5 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[11px] text-white/35">© {new Date().getFullYear()} {APP_TITLE}. Todos os direitos reservados.</p>
+        <div className="mt-12 flex flex-col items-center gap-5 border-t border-white/10 pt-6 text-center">
+          <div>
+            <p className="text-[11px] text-white/55">© {new Date().getFullYear()} MD Recargas | Morásio Digital</p>
+            <p className="mt-1 text-[10px] text-white/35">Todos os direitos reservados.</p>
+          </div>
           {socialLinksData.length > 0 && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-center gap-2">
               {socialLinksData.map((link: any) => (
                 <a
                   key={link.id}

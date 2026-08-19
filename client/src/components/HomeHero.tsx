@@ -5,7 +5,8 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { HOME_VISUAL_ASSETS } from "@/lib/homeVisualAssets";
 
-type HeroProduct = { name: string; slug: string } | undefined;
+type HeroProduct = { name: string; slug: string };
+
 
 const HERO_SLIDES = [
   {
@@ -45,16 +46,34 @@ const HERO_SLIDES = [
   },
 ] as const;
 
-export default function HomeHero({ heroProduct }: { heroProduct: HeroProduct }) {
+export default function HomeHero({ heroProducts }: { heroProducts: HeroProduct[] }) {
   const [activeSlide, setActiveSlide] = useState(0);
+  const [activeProductIndex, setActiveProductIndex] = useState(0);
   const shouldReduceMotion = useReducedMotion();
   const active = HERO_SLIDES[activeSlide];
+  const activeHeroProduct = heroProducts.length > 0 ? heroProducts[activeProductIndex % heroProducts.length] : undefined;
 
   useEffect(() => {
     if (shouldReduceMotion) return;
     const timer = window.setInterval(() => setActiveSlide((current) => (current + 1) % HERO_SLIDES.length), 4200);
     return () => window.clearInterval(timer);
   }, [shouldReduceMotion]);
+
+  useEffect(() => {
+    if (heroProducts.length === 0) {
+      setActiveProductIndex(0);
+      return;
+    }
+    setActiveProductIndex((current) => current % heroProducts.length);
+  }, [heroProducts.length]);
+
+  useEffect(() => {
+    if (heroProducts.length <= 1) return;
+    const timer = window.setInterval(() => {
+      setActiveProductIndex((current) => (current + 1) % heroProducts.length);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [heroProducts.length]);
 
   return (
     <section className="md-hero-shell relative isolate min-h-[600px] overflow-hidden text-white sm:min-h-[650px] lg:min-h-[720px]" aria-label="Recargas digitais em destaque">
@@ -79,10 +98,10 @@ export default function HomeHero({ heroProduct }: { heroProduct: HeroProduct }) 
             </h1>
             <p className="mt-8 max-w-xl text-sm font-medium leading-7 text-white/78 sm:text-base sm:leading-8">{active.description}</p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <Link href="/produtos"><Button className="md-gold-button md-hero-cta-primary h-14 w-full rounded-none px-7 text-[11px] font-black uppercase tracking-[0.14em] sm:w-auto">Ver recargas <ArrowRight className="ml-2 h-4 w-4" /></Button></Link>
+              <Link href="/produtos"><Button className="md-gold-button md-hero-cta-primary h-14 w-full rounded-none px-7 text-[11px] font-black uppercase tracking-[0.14em] sm:w-auto">Ver produtos <ArrowRight className="ml-2 h-4 w-4" /></Button></Link>
               <Link href="/acompanhar-pedido"><Button variant="outline" className="md-outline-button md-hero-cta-secondary h-14 w-full rounded-none px-7 text-[11px] font-black uppercase tracking-[0.14em] sm:w-auto">Acompanhar pedido</Button></Link>
             </div>
-            {heroProduct && <Link href={`/produto/${heroProduct.slug}`} className="mt-11 inline-flex items-center gap-3 border-t border-white/20 pt-4 text-xs font-bold text-white/74 transition-colors hover:text-[#f5b721]"><span className="h-px w-10 bg-[#f5b721]" /> Em destaque: {heroProduct.name} <ChevronRight className="h-4 w-4" /></Link>}
+            {activeHeroProduct && <AnimatePresence mode="wait" initial={false}><motion.div key={activeHeroProduct.slug} initial={{ opacity: 0, y: 7 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -7 }} transition={{ duration: .28 }}><Link href={`/produto/${activeHeroProduct.slug}`} className="mt-11 inline-flex items-center gap-3 border-t border-white/20 pt-4 text-xs font-bold text-white/74 transition-colors hover:text-[#f5b721]" aria-live="polite"><span className="h-px w-10 bg-[#f5b721]" /> Em destaque: {activeHeroProduct.name} <ChevronRight className="h-4 w-4" /></Link></motion.div></AnimatePresence>}
           </motion.div>
         </AnimatePresence>
       </div>

@@ -45,7 +45,6 @@ export default function Home() {
   }, [products]);
 
   const homeProducts = sortedProducts.slice(0, MAX_HOME_FEATURED_PRODUCTS);
-  const heroProduct = homeProducts[0];
   const categoryCounts = useMemo(() => {
     const counts = new Map<number, number>();
     (products || []).forEach((product) => {
@@ -86,7 +85,7 @@ export default function Home() {
       <Header />
 
       <main>
-        <HomeHero heroProduct={heroProduct} />
+          <HomeHero heroProducts={sortedProducts} />
 
         <section className="md-stats-strip overflow-hidden text-white">
           <div className="container grid divide-y divide-white/10 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
@@ -119,7 +118,7 @@ export default function Home() {
                   <Button className="md-gold-button md-hero-cta-primary md-home-cta h-13 w-full rounded-none px-6 text-[10px] font-black uppercase tracking-[.14em] sm:w-auto">Ver todos os produtos <ArrowRight className="ml-2 h-4 w-4" /></Button>
                 </Link>
               </motion.div>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 {homeProducts.map((product, index) => (
                   <motion.div key={product.id} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: .5, delay: Math.min(index, 5) * .06 }} className="min-w-0">
                     <ProductCard
