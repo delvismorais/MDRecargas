@@ -105,3 +105,7 @@ temp/
 *.db
 *.sqlite
 *.sqlite3
+
+# Session-only audit reports
+NOTAS_AUDITORIA_CLIENTE.md
+RELATORIO_AUDITORIA_CLIENTE_MD_RECARGAS.md
