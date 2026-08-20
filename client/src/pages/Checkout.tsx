@@ -14,6 +14,8 @@ import { POINT_VALUE_CENTS } from "@shared/const";
 import { getStoredAffiliateCode, normalizeAffiliateCode } from "@/lib/affiliate";
 import { trpc } from "@/lib/trpc";
 import { getFriendlyErrorMessage } from "@/lib/errorMessages";
+import RecarguinhaHint from "@/components/RecarguinhaHint";
+import { RECARGUINHA_PHRASES } from "@/lib/mascot";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { toast } from "sonner";
 import { Loader2, CheckCircle2, XCircle, AlertCircle, History, Gamepad2 } from "lucide-react";
@@ -435,6 +437,7 @@ export default function Checkout() {
             <p className="md-section-kicker">Última etapa</p>
             <h1 className="md-section-title mt-2">Finalizar compra</h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-black/55">Confirme os seus dados, informe os dados corretos do jogo e escolha o método de pagamento. Nesta etapa ainda não será cobrado nenhum valor: primeiro criamos o pedido e mostramos as instruções.</p>
+            <RecarguinhaHint compact message={RECARGUINHA_PHRASES.checkout} className="mt-4" />
           </div>
 
           <section aria-labelledby="checkout-order-overview" className="mb-6 grid gap-4 xl:grid-cols-[minmax(0,1fr)_260px]">

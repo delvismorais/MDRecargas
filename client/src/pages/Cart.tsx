@@ -7,6 +7,8 @@ import { useCart } from "@/contexts/CartContext";
 import { formatPrice } from "@/const";
 import { Minus, Plus, Trash2, ShoppingBag, ArrowRight, Tag, ArrowLeft } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import RecarguinhaHint from "@/components/RecarguinhaHint";
+import { RECARGUINHA_PHRASES } from "@/lib/mascot";
 
 export default function Cart() {
   const [, setLocation] = useLocation();
@@ -18,7 +20,7 @@ export default function Cart() {
 
   if (!items.length) {
     return (
-      <div className="min-h-screen bg-[#f8f6f0]"><Header /><main className="container flex min-h-[60vh] items-center justify-center py-12"><motion.div initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} className="max-w-lg border border-black/15 bg-white p-8 text-center sm:p-12"><span className="mx-auto flex h-16 w-16 items-center justify-center bg-[#171717] text-[#f5b721]"><ShoppingBag className="h-7 w-7" /></span><p className="md-section-kicker mt-6">Seu carrinho</p><h1 className="font-display mt-3 text-6xl font-black uppercase leading-[.78] tracking-[-.05em]">Ainda está<br />vazio.</h1><p className="mx-auto mt-6 max-w-sm text-sm leading-7 text-black/55">Escolha uma recarga no catálogo para começar a sua próxima compra.</p><Button onClick={() => setLocation("/produtos")} className="md-gold-button mt-8 h-13 rounded-none text-[10px] font-black uppercase tracking-[.14em]">Explorar recargas <ArrowRight className="ml-2 h-4 w-4" /></Button></motion.div></main><Footer /></div>
+      <div className="min-h-screen bg-[#f8f6f0]"><Header /><main className="container flex min-h-[60vh] items-center justify-center py-12"><motion.div initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} className="max-w-lg border border-black/15 bg-white p-8 text-center sm:p-12"><span className="mx-auto flex h-16 w-16 items-center justify-center bg-[#171717] text-[#f5b721]"><ShoppingBag className="h-7 w-7" /></span><p className="md-section-kicker mt-6">Seu carrinho</p><h1 className="font-display mt-3 text-6xl font-black uppercase leading-[.78] tracking-[-.05em]">Ainda está<br />vazio.</h1><p className="mx-auto mt-6 max-w-sm text-sm leading-7 text-black/55">Escolha uma recarga no catálogo para começar a sua próxima compra.</p><RecarguinhaHint compact message={RECARGUINHA_PHRASES.emptyCart} className="mx-auto mt-6 text-left" /><Button onClick={() => setLocation("/produtos")} className="md-gold-button mt-8 h-13 rounded-none text-[10px] font-black uppercase tracking-[.14em]">Explorar recargas <ArrowRight className="ml-2 h-4 w-4" /></Button></motion.div></main><Footer /></div>
     );
   }
 

@@ -9,6 +9,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import AnnouncementPopup from "@/components/AnnouncementPopup";
 import BannerCarousel from "@/components/BannerCarousel";
 import HomeHero from "@/components/HomeHero";
+import RecarguinhaHint from "@/components/RecarguinhaHint";
+import { RECARGUINHA_PHRASES } from "@/lib/mascot";
 import ProductCard from "@/components/ProductCard";
 import { useEffect, useMemo } from "react";
 import { setSEOTags, addStructuredData, createOrganizationSchema, DEFAULT_SEO_CONFIG } from "@/lib/seo";
@@ -86,6 +88,7 @@ export default function Home() {
 
       <main>
           <HomeHero heroProducts={sortedProducts} />
+          <div className="container flex justify-end py-4 sm:py-5"><RecarguinhaHint compact message={RECARGUINHA_PHRASES.home} /></div>
 
         <section className="md-stats-strip overflow-hidden text-white">
           <div className="container grid divide-y divide-white/10 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">

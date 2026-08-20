@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { formatPrice, getWhatsAppLink, PAYMENT_METHODS } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { getFriendlyErrorMessage } from "@/lib/errorMessages";
+import RecarguinhaHint from "@/components/RecarguinhaHint";
+import { RECARGUINHA_PHRASES } from "@/lib/mascot";
 import { toast } from "sonner";
 import { ArrowRight, Building2, CheckCircle2, ClipboardCopy, FileText, Home, Loader2, MessageCircle, PackageCheck, Send, Upload } from "lucide-react";
 import { motion } from "framer-motion";
@@ -128,6 +130,7 @@ export default function OrderSuccess() {
             <p className="md-section-kicker mt-6 sm:mt-8">Pedido criado com sucesso</p>
             <h1 className="font-display mt-3 text-5xl font-black uppercase leading-[.8] tracking-[-.055em] sm:text-7xl">{isAutoPaid ? <>Pagamento<br /><span className="text-[#24824d]">já confirmado.</span></> : <>Agora é só<br /><span className="text-[#ee3c2d]">efetuar o pagamento.</span></>}</h1>
             <p className="mx-auto mt-6 max-w-2xl text-sm leading-7 text-black/60">{isAutoPaid ? `${customerName ? `${customerName.split(" ")[0]}, ` : ""}este pedido foi totalmente pago com pontos e/ou saldo de afiliado. Não é necessário efetuar pagamento adicional nem enviar comprovativo.` : `${customerName ? `${customerName.split(" ")[0]}, ` : ""}use os dados abaixo, inclua a referência na descrição do pagamento e envie o comprovativo nesta mesma página.`}</p>
+            <RecarguinhaHint compact message={isAutoPaid ? RECARGUINHA_PHRASES.paid : RECARGUINHA_PHRASES.payment} className="mx-auto mt-5 text-left" />
           </motion.div>
 
           {!isAutoPaid && <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .12 }} className="mt-8 sm:mt-10 grid gap-4 lg:grid-cols-[.82fr_1.18fr]">
