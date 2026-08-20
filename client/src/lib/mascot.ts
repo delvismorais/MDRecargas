@@ -1,15 +1,19 @@
 export const RECARGUINHA_NAME = "Recarguinha";
 
-export const RECARGUINHA_AVATAR_URL = "https://files.manuscdn.com/user_upload_by_module/session_file/310519663858626123/ZOGdvPhpjVoEHbeO.png";
-export const RECARGUINHA_FULL_URL = "https://files.manuscdn.com/user_upload_by_module/session_file/310519663858626123/qXdBdnTQBAaFDdOE.png";
+// Avatar compacto para o launcher e as mensagens do chat.
+export const RECARGUINHA_AVATAR_URL = "https://files.manuscdn.com/user_upload_by_module/session_file/310519663858626123/cmLWzWkeNLRboeZa.png";
 
+// Pose de corpo inteiro principal para contextos que não têm uma pose específica.
+export const RECARGUINHA_FULL_URL = "https://files.manuscdn.com/user_upload_by_module/session_file/310519663858626123/IWhhyfdiWfPwqMZR.png";
+
+// Poses contextuais da mascote 3D com a logo MD Recargas aplicada na T-shirt.
 export const RECARGUINHA_POSES = {
-  welcome: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663858626123/qBaVQiMtsrGsswmO.png",
-  emptyCart: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663858626123/AgUceFXzfmjXrNLZ.png",
-  payment: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663858626123/uGpeIFiCjuSjuacv.png",
-  orderSuccess: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663858626123/nmgSUszFtYtKSnYi.png",
-  support: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663858626123/OnCrPPJdGeZIApvw.png",
-  homeHero: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663858626123/LeJdrzzgNAtdfrEK.png",
+  welcome: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663858626123/RUJuGoJmbbsnAJmb.png",
+  emptyCart: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663858626123/qRuAhaJIwDwOwgzw.png",
+  payment: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663858626123/OtsCLGeofrpXfKEJ.png",
+  orderSuccess: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663858626123/PkFvtpXRUuUiNDJx.png",
+  support: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663858626123/oWPDogfPeMhgEEJO.png",
+  homeHero: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663858626123/IWhhyfdiWfPwqMZR.png",
 } as const;
 
 export const RECARGUINHA_PHRASES = {
