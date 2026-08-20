@@ -651,8 +651,8 @@ export const appRouter = router({
             // A marca pointsAwarded evita duplicidade no fluxo administrativo.
           });
 
-// Aguardar as notificações para evitar que um ambiente autoscaling encerre o processo antes do SMTP concluir.
-			          await (async () => {
+// As notificações são secundárias: não podem bloquear a resposta de criação do pedido.
+			          void (async () => {
 		            try {
 		              const order = await getOrderByNumber(orderNumber);
 		              if (!order) return;

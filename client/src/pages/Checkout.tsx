@@ -412,6 +412,7 @@ export default function Checkout() {
       sessionStorage.removeItem('checkoutGameData');
       sessionStorage.setItem(`md-payment-phone-${result.orderNumber}`, formData.customerPhone);
       clearCart();
+      setIsSubmitting(false);
 
       // A etapa seguinte mostra as instruções do método escolhido e recebe o comprovativo.
       // O WhatsApp continua opcional e é iniciado pelo próprio cliente.
