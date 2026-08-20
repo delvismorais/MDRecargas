@@ -433,12 +433,11 @@ export default function Checkout() {
       <Header />
       <main className="md-paper md-card-grid flex-1 py-8 sm:py-12">
         <div className="container">
-          <div className="mb-7 border-b border-black/15 pb-6">
+          <div className="mb-7 border-b border-black/15 pb-6"><div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_260px]"><div>
             <p className="md-section-kicker">Última etapa</p>
             <h1 className="md-section-title mt-2">Finalizar compra</h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-black/55">Confirme os seus dados, informe os dados corretos do jogo e escolha o método de pagamento. Nesta etapa ainda não será cobrado nenhum valor: primeiro criamos o pedido e mostramos as instruções.</p>
-            <RecarguinhaHint compact pose="payment" message={RECARGUINHA_PHRASES.checkout} className="mx-auto mt-8" />
-          </div>
+            </div><RecarguinhaHint compact pose="payment" message={RECARGUINHA_PHRASES.checkout} className="mx-auto lg:justify-self-end" /></div></div>
 
           <section aria-labelledby="checkout-order-overview" className="mb-6 grid gap-4 xl:grid-cols-[minmax(0,1fr)_260px]">
             <Card className="overflow-hidden rounded-none border-black/15 bg-[#fbfaf6] text-[#171717] shadow-[8px_8px_0_rgba(23,23,23,.07)]">

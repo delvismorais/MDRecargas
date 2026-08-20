@@ -125,11 +125,13 @@ export default function OrderSuccess() {
       <Header />
       <main className="md-paper md-card-grid py-9 sm:py-12 md:py-18">
         <div className="container max-w-4xl">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center">
-            <RecarguinhaHint compact pose={isAutoPaid ? "orderSuccess" : "payment"} message={isAutoPaid ? RECARGUINHA_PHRASES.paid : RECARGUINHA_PHRASES.payment} className="mx-auto" />
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="grid items-center gap-6 text-center lg:grid-cols-[minmax(0,1fr)_260px] lg:text-left">
+            <RecarguinhaHint compact pose={isAutoPaid ? "orderSuccess" : "payment"} message={isAutoPaid ? RECARGUINHA_PHRASES.paid : RECARGUINHA_PHRASES.payment} className="mx-auto lg:order-2 lg:justify-self-end" />
+            <div>
             <p className="md-section-kicker mt-6 sm:mt-8">Pedido criado com sucesso</p>
             <h1 className="font-display mt-3 text-5xl font-black uppercase leading-[.8] tracking-[-.055em] sm:text-7xl">{isAutoPaid ? <>Pagamento<br /><span className="text-[#24824d]">já confirmado.</span></> : <>Agora é só<br /><span className="text-[#ee3c2d]">efetuar o pagamento.</span></>}</h1>
             <p className="mx-auto mt-6 max-w-2xl text-sm leading-7 text-black/60">{isAutoPaid ? `${customerName ? `${customerName.split(" ")[0]}, ` : ""}este pedido foi totalmente pago com pontos e/ou saldo de afiliado. Não é necessário efetuar pagamento adicional nem enviar comprovativo.` : `${customerName ? `${customerName.split(" ")[0]}, ` : ""}use os dados abaixo, inclua a referência na descrição do pagamento e envie o comprovativo nesta mesma página.`}</p>
+            </div>
           </motion.div>
 
           {!isAutoPaid && <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .12 }} className="mt-8 sm:mt-10 grid gap-4 lg:grid-cols-[.82fr_1.18fr]">

@@ -4,6 +4,7 @@ import { ArrowRight, ChevronRight, Sparkles } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { HOME_VISUAL_ASSETS } from "@/lib/homeVisualAssets";
+import { RECARGUINHA_POSES } from "@/lib/mascot";
 
 type HeroProduct = { name: string; slug: string };
 
@@ -88,9 +89,11 @@ export default function HomeHero({ heroProducts }: { heroProducts: HeroProduct[]
       <div className="pointer-events-none absolute right-[4%] top-[12%] hidden select-none font-display text-[14rem] font-black leading-none tracking-[-.1em] text-white/[.035] xl:block">MD</div>
       <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#f8f6f0] to-transparent" />
 
-      <div className="container relative z-10 flex min-h-[600px] items-center py-20 sm:min-h-[650px] lg:min-h-[720px] lg:py-24">
+      <div className="container relative z-10 flex min-h-[600px] items-center py-20 pb-56 sm:min-h-[650px] sm:pb-56 lg:min-h-[720px] lg:py-24 lg:pb-24">
+        <div className="pointer-events-none absolute right-0 top-1/2 z-10 hidden -translate-y-1/2 lg:block xl:right-8"><img src={RECARGUINHA_POSES.homeHero} alt="Recarguinha no hero da MD Recargas" className="h-[430px] w-[250px] object-contain drop-shadow-[0_22px_24px_rgba(0,0,0,.32)] xl:h-[520px] xl:w-[310px]" loading="eager" /></div>
+        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center lg:hidden"><img src={RECARGUINHA_POSES.homeHero} alt="Recarguinha" className="h-52 w-36 object-contain opacity-95 drop-shadow-[0_16px_18px_rgba(0,0,0,.3)]" loading="lazy" /></div>
         <AnimatePresence mode="wait">
-          <motion.div key={active.image} initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -14 }} transition={{ duration: 0.58, ease: [0.16, 1, 0.3, 1] }} className="max-w-[650px]">
+          <motion.div key={active.image} initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -14 }} transition={{ duration: 0.58, ease: [0.16, 1, 0.3, 1] }} className="max-w-[650px] lg:w-[58%]">
             <motion.div initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: .08, duration: .45 }} className="mb-6 inline-flex items-center gap-2 bg-[#f5b721] px-4 py-2.5 text-[10px] font-black uppercase tracking-[0.16em] text-black shadow-[7px_7px_0_rgba(238,60,45,.9)]"><Sparkles className="h-3.5 w-3.5" /> Recargas digitais em Angola</motion.div>
             <p className="font-display text-xl font-bold uppercase tracking-[.12em] text-[#f5b721] md:text-2xl">{active.eyebrow}</p>
             <h1 className="md-hero-title font-display mt-3 text-5xl font-black uppercase tracking-[-.055em] text-white sm:text-7xl md:text-8xl lg:text-[7.4rem]">
