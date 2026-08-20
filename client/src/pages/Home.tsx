@@ -88,7 +88,7 @@ export default function Home() {
 
       <main>
           <HomeHero heroProducts={sortedProducts} />
-          <div className="container flex justify-end py-4 sm:py-5"><RecarguinhaHint compact message={RECARGUINHA_PHRASES.home} /></div>
+          <div className="container flex justify-end py-4 sm:py-5"><RecarguinhaHint compact pose="welcome" message={RECARGUINHA_PHRASES.home} /></div>
 
         <section className="md-stats-strip overflow-hidden text-white">
           <div className="container grid divide-y divide-white/10 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">

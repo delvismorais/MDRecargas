@@ -218,7 +218,7 @@ export default function ProductDetail() {
 
               <div className="mt-6 flex items-center justify-between border-t border-black/12 pt-5"><span className="text-[10px] font-black uppercase tracking-[.12em] text-black/55">Quantidade</span><div className="flex items-center border border-black/20"><button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="p-2.5 hover:bg-black/5" aria-label="Diminuir quantidade"><Minus className="h-4 w-4" /></button><span className="w-9 text-center text-sm font-black">{quantity}</span><button onClick={() => setQuantity(quantity + 1)} className="p-2.5 hover:bg-black/5" aria-label="Aumentar quantidade"><Plus className="h-4 w-4" /></button></div></div>
 
-              <RecarguinhaHint compact message={RECARGUINHA_PHRASES.product} className="mt-5" />
+              <RecarguinhaHint compact pose="welcome" message={RECARGUINHA_PHRASES.product} className="mt-5" />
 
               <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                 <Button onClick={handleBuyNow} disabled={!priceIsPublished} className="md-gold-button h-14 rounded-none text-[10px] font-black uppercase tracking-[.13em]">Comprar agora <ArrowRight className="ml-2 h-4 w-4" /></Button>
