@@ -14,6 +14,9 @@ export const RECARGUINHA_POSES = {
   orderSuccess: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663858626123/PkFvtpXRUuUiNDJx.png",
   support: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663858626123/oWPDogfPeMhgEEJO.png",
   homeHero: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663858626123/IWhhyfdiWfPwqMZR.png",
+  error404: "/mascots/recarguinha-3d-error-404.png",
+  blogHero: "/mascots/recarguinha-3d-blog.png",
+  productsCta: "/mascots/recarguinha-3d-products-cta.png",
 } as const;
 
 export const RECARGUINHA_PHRASES = {

@@ -9,6 +9,7 @@ import { Link } from "wouter";
 import PostLikes from "@/components/PostLikes";
 import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 import { motion } from "framer-motion";
+import { RECARGUINHA_POSES } from "@/lib/mascot";
 
 const dateFilters = [
   { value: "week", label: "Última semana" },
@@ -55,7 +56,7 @@ export default function Blog() {
       <Header />
       <main className="flex-1">
         <section className="md-page-hero" style={{ backgroundImage: "url('/images/md-banner-fast-delivery.jpg')", backgroundSize: "cover", backgroundPosition: "center" }}>
-          <div className="container w-full py-12 sm:py-16"><motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .55 }} className="max-w-3xl"><p className="mb-4 inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[.17em] text-[#f5b721]"><BookOpen className="h-4 w-4" /> Conteúdo para jogadores</p><h1 className="md-page-title">Dicas que<br /><span className="text-[#f5b721]">movem a partida.</span></h1><p className="mt-6 max-w-xl text-sm leading-7 text-white/74 sm:text-base">Guias, novidades e histórias da comunidade para ajudar você a escolher, carregar e jogar melhor.</p></motion.div></div>
+          <div className="container grid w-full items-center gap-8 py-12 sm:py-16 lg:grid-cols-[minmax(0,1fr)_280px]"><motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .55 }} className="max-w-3xl"><p className="mb-4 inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[.17em] text-[#f5b721]"><BookOpen className="h-4 w-4" /> Conteúdo para jogadores</p><h1 className="md-page-title">Dicas que<br /><span className="text-[#f5b721]">movem a partida.</span></h1><p className="mt-6 max-w-xl text-sm leading-7 text-white/74 sm:text-base">Guias, novidades e histórias da comunidade para ajudar você a escolher, carregar e jogar melhor.</p></motion.div><div className="flex justify-end"><div className="md-float"><img src={RECARGUINHA_POSES.blogHero} alt="Recarguinha a explorar novidades do blog" className="md-mascot-interactive h-[280px] w-[230px] object-contain object-right opacity-95 drop-shadow-[0_18px_20px_rgba(0,0,0,.3)] sm:h-[340px] sm:w-[280px]" loading="eager" /></div></div></div>
         </section>
 
         <section className="md-page-wrap"><div className="container">

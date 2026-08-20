@@ -16,7 +16,7 @@ export default function RecarguinhaHint({ message, compact = false, className = 
   if (pose) {
     return (
       <section className={`flex w-full flex-col items-center text-center ${compact ? "max-w-sm" : "max-w-md"} ${className}`} aria-label={`Orientação da ${RECARGUINHA_NAME}`}>
-        <img src={imageUrl} alt={`${RECARGUINHA_NAME} em pose ${pose}`} className="h-44 w-32 object-contain drop-shadow-[0_14px_18px_rgba(23,23,23,.12)] sm:h-52 sm:w-40" loading="lazy" />
+        <div className="md-float h-44 w-32 sm:h-52 sm:w-40"><img src={imageUrl} alt={`${RECARGUINHA_NAME} em pose ${pose}`} className="md-mascot-interactive h-full w-full object-contain drop-shadow-[0_14px_18px_rgba(23,23,23,.12)]" loading="lazy" /></div>
         <p className="mt-3 text-[10px] font-black uppercase tracking-[.16em] text-[#ee3c2d]">{RECARGUINHA_NAME}</p>
         <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-black/60">{message}</p>
         <button type="button" onClick={openAssistant} className="mt-4 inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[.13em] text-[#171717] transition-colors hover:text-[#ee3c2d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5b721]" aria-label={actionLabel}>

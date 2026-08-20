@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
 import ProductSearch from "@/components/ProductSearch";
 import { motion } from "framer-motion";
+import { RECARGUINHA_POSES } from "@/lib/mascot";
 
 export default function Products() {
   const [selectedCategory, setSelectedCategory] = useState<number | undefined>();
@@ -129,9 +130,7 @@ export default function Products() {
               <h1 className="font-display mt-3 text-6xl font-black uppercase leading-[.78] tracking-[-.055em] text-white md:text-8xl">Encontre a<br /><span className="text-[#f5b721]">recarga certa.</span></h1>
               <p className="mt-6 max-w-xl text-sm leading-7 text-white/65">Mantenha a partida viva. Filtre por jogo, plataforma e opção para comprar com rapidez.</p>
             </div>
-            <div className="w-full border border-white/20 bg-white/10 p-1 backdrop-blur-sm">
-              <ProductSearch placeholder="Procure Free Fire, Delta Force, PlayStation..." />
-            </div>
+            <div className="relative flex min-h-[280px] w-full items-end justify-end lg:min-h-[320px]"><div className="absolute inset-x-0 top-0 z-0 flex justify-end"><div className="md-float"><img src={RECARGUINHA_POSES.productsCta} alt="Recarguinha a apresentar os produtos" className="md-mascot-interactive h-[300px] w-[225px] object-contain object-right opacity-95 drop-shadow-[0_18px_20px_rgba(0,0,0,.3)] lg:h-[360px] lg:w-[280px]" loading="eager" /></div></div><div className="relative z-10 w-full border border-white/20 bg-[#171717]/70 p-1 backdrop-blur-sm"><ProductSearch placeholder="Procure Free Fire, Delta Force, PlayStation..." /></div></div>
           </div>
         </section>
 
