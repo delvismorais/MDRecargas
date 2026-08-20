@@ -8,6 +8,7 @@ import { sql } from "drizzle-orm";
 import { sendEmail } from "./_core/email";
 import { generateEmailSubject, generateEmailHTML } from "./_core/emailTemplates";
 import { formatPrice } from "../client/src/const";
+import { runInBackground } from "./_core/background";
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -652,7 +653,7 @@ export const appRouter = router({
           });
 
 // As notificações são secundárias: não podem bloquear a resposta de criação do pedido.
-			          void (async () => {
+			          runInBackground(async () => {
 		            try {
 		              const order = await getOrderByNumber(orderNumber);
 		              if (!order) return;
@@ -750,10 +751,10 @@ export const appRouter = router({
 		              }
 
 		              await Promise.all(notifications);
-		            } catch (asyncError) {
-		              console.error("Erro no processamento assíncrono do pedido:", asyncError);
-		            }
-		          })();
+			            } catch (asyncError) {
+			              console.error("Erro no processamento assíncrono do pedido:", asyncError);
+			            }
+			          }, "order notifications");
           return { success: true, orderNumber, paymentReference: isFullyCoveredByBenefits ? null : paymentReference, autoPaid: isFullyCoveredByBenefits, status: isFullyCoveredByBenefits ? "paid" : "pending" };
         } catch (error: any) {
           throw new Error(error.message || "Erro no pedido em lote.");
