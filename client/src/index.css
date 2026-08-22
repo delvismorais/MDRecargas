@@ -857,11 +857,27 @@ body {
 
 .md-float { animation: md-float 5s ease-in-out infinite; }
 .md-marquee { animation: md-marquee 20s linear infinite; }
+
+@keyframes md-banner-marquee {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+.md-banner-track {
+  animation: md-banner-marquee 48s linear infinite;
+  will-change: transform;
+}
+.md-banner-track:hover,
+.md-banner-track:focus-within {
+  animation-play-state: paused;
+}
+
 .md-mascot-interactive { transition: transform .45s cubic-bezier(.16, 1, .3, 1), filter .45s ease; transform-origin: center bottom; }
 .md-mascot-interactive:hover { transform: translateY(-4px) scale(1.025) rotate(-1deg); filter: drop-shadow(0 20px 20px rgba(0,0,0,.2)); }
 
 @media (prefers-reduced-motion: reduce) {
-  .md-float, .md-marquee { animation: none; }
+  .md-float, .md-marquee, .md-banner-track { animation: none; }
+  .md-banner-viewport { overflow-x: auto; }
   .md-mascot-interactive { transition: none; }
 }
 
