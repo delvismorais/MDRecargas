@@ -863,6 +863,11 @@ body {
   to { transform: translate3d(-50%, 0, 0); }
 }
 
+.md-banner-frame {
+  height: clamp(190px, 28vw, 420px);
+  background: #171717;
+}
+
 .md-banner-track {
   animation: md-banner-marquee 36s linear infinite;
   will-change: transform;
@@ -883,6 +888,7 @@ body {
 
 @media (max-width: 639px) {
   .md-section-title { font-size: clamp(2.45rem, 14vw, 3.7rem); }
+  .md-banner-frame { height: clamp(170px, 58vw, 250px); }
   .md-banner-track { animation-duration: 18s; }
 }
 
