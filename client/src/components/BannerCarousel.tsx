@@ -19,13 +19,13 @@ function BannerImage({ banner, eager, decorative = false }: { banner: Banner; ea
       aria-hidden={decorative}
       fetchPriority={eager ? "high" : "auto"}
       loading={eager ? "eager" : "lazy"}
-      className="h-full w-full select-none object-contain"
+      className="block h-full w-auto max-w-none select-none object-contain"
       draggable={false}
     />
   );
 
   if (!banner.linkUrl) {
-    return <div className="md-banner-frame w-screen shrink-0">{image}</div>;
+    return <div className="md-banner-frame shrink-0">{image}</div>;
   }
 
   return (
@@ -33,7 +33,7 @@ function BannerImage({ banner, eager, decorative = false }: { banner: Banner; ea
       href={banner.linkUrl}
       aria-label={decorative ? undefined : `Abrir banner: ${banner.title || "MD Recargas"}`}
       tabIndex={decorative ? -1 : undefined}
-      className="md-banner-frame block w-screen shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-[#f5b721] focus-visible:ring-inset"
+      className="md-banner-frame block shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-[#f5b721] focus-visible:ring-inset"
     >
       {image}
     </a>
