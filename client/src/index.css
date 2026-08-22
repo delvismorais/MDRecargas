@@ -939,7 +939,7 @@ body {
 }
 
 .md-hero-title {
-  max-width: 7.5ch;
+  max-width: 12ch;
   line-height: .84;
   text-wrap: balance;
 }
@@ -1029,7 +1029,7 @@ body {
 }
 
 @media (max-width: 767px) {
-  .md-hero-title { max-width: 8.7ch; line-height: .88; }
+  .md-hero-title { max-width: 10ch; line-height: .88; }
   .md-hero-image { animation-duration: 19s; }
   .md-home-page .md-hero-image { animation: none; transform: scale(1.04); }
   .md-home-page .md-ambient-orb { animation: none; opacity: .28; }

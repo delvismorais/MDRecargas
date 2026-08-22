@@ -77,7 +77,7 @@ export default function HomeHero({ heroProducts }: { heroProducts: HeroProduct[]
   }, [heroProducts.length]);
 
   return (
-    <section className="md-hero-shell relative isolate min-h-[600px] overflow-hidden text-white sm:min-h-[650px] lg:min-h-[720px]" aria-label="Recargas digitais em destaque">
+    <section className="md-hero-shell relative isolate h-[960px] min-h-0 overflow-hidden text-white sm:h-[960px] lg:h-[900px]" aria-label="Recargas digitais em destaque">
       {HERO_SLIDES.map((slide, index) => (
         <motion.div key={slide.image} className="absolute inset-0" initial={false} animate={{ opacity: index === activeSlide ? 1 : 0, scale: index === activeSlide ? 1 : 1.035 }} transition={{ opacity: { duration: 1.1 }, scale: { duration: 5.3, ease: "linear" } }} aria-hidden={index !== activeSlide}>
           <div className="md-hero-image absolute inset-0 bg-cover bg-[65%_center] sm:bg-center" style={{ backgroundImage: `url('${slide.image}')` }} />
@@ -89,14 +89,15 @@ export default function HomeHero({ heroProducts }: { heroProducts: HeroProduct[]
       <div className="pointer-events-none absolute right-[4%] top-[12%] hidden select-none font-display text-[14rem] font-black leading-none tracking-[-.1em] text-white/[.035] xl:block">MD</div>
       <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#f8f6f0] to-transparent" />
 
-      <div className="container relative z-10 flex min-h-[600px] items-center py-20 pb-56 sm:min-h-[650px] sm:pb-56 lg:min-h-[720px] lg:py-24 lg:pb-24">
+      <div className="container relative z-10 box-border flex h-full min-h-0 items-center py-20 pb-56 lg:py-24 lg:pb-24">
         <div className="md-float absolute right-0 top-1/2 z-10 hidden -translate-y-1/2 lg:block xl:right-8"><img src={RECARGUINHA_POSES.homeHero} alt="Recarguinha no hero da MD Recargas" className="md-mascot-interactive h-[430px] w-[250px] object-contain drop-shadow-[0_22px_24px_rgba(0,0,0,.32)] xl:h-[520px] xl:w-[310px]" loading="eager" /></div>
         <div className="md-float absolute inset-x-0 bottom-4 z-10 flex justify-center lg:hidden"><img src={RECARGUINHA_POSES.homeHero} alt="Recarguinha" className="md-mascot-interactive h-52 w-36 object-contain opacity-95 drop-shadow-[0_16px_18px_rgba(0,0,0,.3)]" loading="lazy" /></div>
-        <AnimatePresence mode="wait">
-          <motion.div key={active.image} initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -14 }} transition={{ duration: 0.58, ease: [0.16, 1, 0.3, 1] }} className="max-w-[650px] lg:w-[58%]">
+        <div className="md-hero-copy-frame relative h-[680px] w-full max-w-[650px] sm:h-[720px] lg:h-[800px] lg:w-[58%]">
+          <AnimatePresence mode="wait">
+            <motion.div key={active.image} initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -14 }} transition={{ duration: 0.58, ease: [0.16, 1, 0.3, 1] }} className="absolute inset-0">
             <motion.div initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: .08, duration: .45 }} className="mb-6 inline-flex items-center gap-2 bg-[#f5b721] px-4 py-2.5 text-[10px] font-black uppercase tracking-[0.16em] text-black shadow-[7px_7px_0_rgba(238,60,45,.9)]"><Sparkles className="h-3.5 w-3.5" /> Recargas digitais em Angola</motion.div>
             <p className="font-display text-xl font-bold uppercase tracking-[.12em] text-[#f5b721] md:text-2xl">{active.eyebrow}</p>
-            <h1 className="md-hero-title font-display mt-3 text-5xl font-black uppercase tracking-[-.055em] text-white sm:text-7xl md:text-8xl lg:text-[7.4rem]">
+            <h1 className="md-hero-title font-display mt-3 text-5xl font-black uppercase tracking-[-.055em] text-white sm:text-7xl md:text-[5rem] lg:text-[5.25rem] xl:text-[6rem]">
               {active.title.map((line) => <span key={line} className={`block ${line === active.accent ? "text-[#f5b721]" : ""}`}>{line}</span>)}
             </h1>
             <p className="mt-8 max-w-xl text-sm font-medium leading-7 text-white/78 sm:text-base sm:leading-8">{active.description}</p>
@@ -105,8 +106,9 @@ export default function HomeHero({ heroProducts }: { heroProducts: HeroProduct[]
               <Link href="/acompanhar-pedido"><Button variant="outline" className="md-outline-button md-hero-cta-secondary h-14 w-full rounded-none px-7 text-[11px] font-black uppercase tracking-[0.14em] sm:w-auto">Acompanhar pedido</Button></Link>
             </div>
             {activeHeroProduct && <AnimatePresence mode="wait" initial={false}><motion.div key={activeHeroProduct.slug} initial={{ opacity: 0, y: 7 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -7 }} transition={{ duration: .28 }}><Link href={`/produto/${activeHeroProduct.slug}`} className="mt-11 inline-flex items-center gap-3 border-t border-white/20 pt-4 text-xs font-bold text-white/74 transition-colors hover:text-[#f5b721]" aria-live="polite"><span className="h-px w-10 bg-[#f5b721]" /> Em destaque: {activeHeroProduct.name} <ChevronRight className="h-4 w-4" /></Link></motion.div></AnimatePresence>}
-          </motion.div>
-        </AnimatePresence>
+            </motion.div>
+          </AnimatePresence>
+        </div>
       </div>
 
       <div className="absolute bottom-7 right-5 z-20 flex gap-2 sm:bottom-9 sm:right-9" role="tablist" aria-label="Escolher cena do destaque">
