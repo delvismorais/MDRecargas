@@ -129,7 +129,15 @@ export function generateEmailText(data: EmailTemplateData): string {
   const items = data.items || [];
   const itemsText = items.length
     ? items
-        .map((item) => `- ${item.quantity}x ${itemName(item)} — ${formatPrice(itemPrice(item))}`)
+        .map((item) => {
+          const game = item.gameName && item.gameName !== itemName(item) ? ` | ${item.gameName}` : "";
+          const accountDetails = [
+            item.playerId ? `ID: ${item.playerId}` : "",
+            item.playerNickname ? `Nickname: ${item.playerNickname}` : "",
+          ].filter(Boolean).join(" | ");
+          const account = accountDetails ? ` | ${accountDetails}` : "";
+          return `- ${item.quantity}x ${itemName(item)}${game}${account} — ${formatPrice(itemPrice(item))}`;
+        })
         .join("\n")
     : "- Consulte os detalhes no site.";
 
@@ -172,8 +180,12 @@ export function generateEmailHTML(data: EmailTemplateData): string {
           const name = escapeHtml(itemName(item));
           const game = item.gameName && item.gameName !== itemName(item) ? escapeHtml(item.gameName) : "";
           const imageUrl = escapeHtml(safeImageUrl(item.productImage || item.imageUrl));
-          const player = item.playerNickname || item.playerId
-            ? `<div style="margin-top:4px;font-family:Arial,sans-serif;font-size:11px;line-height:16px;color:#8f8f98;">Conta: ${escapeHtml(item.playerNickname || item.playerId)}</div>`
+          const accountDetails = [
+            item.playerId ? `ID: ${item.playerId}` : "",
+            item.playerNickname ? `Nickname: ${item.playerNickname}` : "",
+          ].filter(Boolean).join(" | ");
+          const player = accountDetails
+            ? `<div style="margin-top:4px;font-family:Arial,sans-serif;font-size:11px;line-height:16px;color:#8f8f98;">Conta: ${escapeHtml(accountDetails)}</div>`
             : "";
 
           return `
@@ -372,6 +384,13 @@ export function generateInvoiceEmailHTML(data: InvoiceTemplateData): string {
         const subtitle = item.gameName && item.gameName !== itemName(item)
           ? escapeHtml(item.gameName)
           : "Produto MD Recargas";
+        const accountDetails = [
+          item.playerId ? `ID: ${item.playerId}` : "",
+          item.playerNickname ? `Nickname: ${item.playerNickname}` : "",
+        ].filter(Boolean).join(" | ");
+        const account = accountDetails
+          ? `<div style="margin-top:3px;font-size:10px;line-height:15px;color:#6c675f;">${escapeHtml(accountDetails)}</div>`
+          : "";
         const quantity = Math.max(1, Number(item.quantity || 1));
         const total = formatPrice(itemPrice(item) * quantity);
         return `
@@ -380,7 +399,7 @@ export function generateInvoiceEmailHTML(data: InvoiceTemplateData): string {
               <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                 <tr>
                   <td width="60" style="padding-right:12px;vertical-align:middle;"><img src="${imageUrl}" alt="${name}" width="52" height="52" style="display:block;width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid #ddd7ca;background:#f4f1e8;" /></td>
-                  <td style="vertical-align:middle;font-family:Arial,sans-serif;"><div style="font-size:13px;line-height:18px;font-weight:700;color:#202022;">${name}</div><div style="margin-top:2px;font-size:10px;line-height:15px;letter-spacing:.5px;color:#7c786f;text-transform:uppercase;">${subtitle}</div></td>
+                  <td style="vertical-align:middle;font-family:Arial,sans-serif;"><div style="font-size:13px;line-height:18px;font-weight:700;color:#202022;">${name}</div><div style="margin-top:2px;font-size:10px;line-height:15px;letter-spacing:.5px;color:#7c786f;text-transform:uppercase;">${subtitle}</div>${account}</td>
                 </tr>
               </table>
             </td>

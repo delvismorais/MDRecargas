@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateEmailHTML, renderGeneratedMarketingCampaignHTML } from "./emailTemplates";
+import { generateEmailHTML, generateEmailText, generateInvoiceEmailHTML, renderGeneratedMarketingCampaignHTML } from "./emailTemplates";
 
 describe("template de e-mail MD Recargas", () => {
   it("renderiza a imagem real do produto quando productImage está disponível", () => {
@@ -22,6 +22,39 @@ describe("template de e-mail MD Recargas", () => {
 
     expect(html).toContain(`src="${productImage}"`);
     expect(html).toContain("100 Diamantes Free Fire");
+  });
+
+  it("preserva IDs distintos por unidade no texto e na fatura HTML", () => {
+    const items = [
+      { productName: "100 Diamantes Free Fire", gameName: "Free Fire", productPrice: 134000, quantity: 1, playerId: "FF-111", playerNickname: "ContaUm" },
+      { productName: "100 Diamantes Free Fire", gameName: "Free Fire", productPrice: 134000, quantity: 1, playerId: "FF-222", playerNickname: "ContaDois" },
+    ];
+
+    const text = generateEmailText({
+      customerName: "Cliente de teste",
+      orderNumber: "MDTEST102",
+      status: "paid",
+      totalAmount: 268000,
+      paymentMethod: "express",
+      items,
+    });
+    const invoiceHtml = generateInvoiceEmailHTML({
+      customerName: "Cliente de teste",
+      orderNumber: "MDTEST102",
+      status: "paid",
+      totalAmount: 268000,
+      paymentMethod: "express",
+      items,
+    });
+
+    expect(text).toContain("ID: FF-111");
+    expect(text).toContain("Nickname: ContaUm");
+    expect(text).toContain("ID: FF-222");
+    expect(text).toContain("Nickname: ContaDois");
+    expect(invoiceHtml).toContain("ID: FF-111");
+    expect(invoiceHtml).toContain("ContaUm");
+    expect(invoiceHtml).toContain("ID: FF-222");
+    expect(invoiceHtml).toContain("ContaDois");
   });
 
   it("renderiza o HTML gerado pela IA com tokens controlados e remove scripts", () => {

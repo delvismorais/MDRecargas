@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { trpc } from "@/lib/trpc";
 import { formatPrice } from "@/const";
+import { getItemIdLabel, getItemIdValue } from "@/lib/invoiceHelpers";
 import { POINT_VALUE_CENTS } from "@shared/const";
 import { toast } from "sonner";
 import { Eye, Loader2, Trash2, AlertTriangle, ExternalLink, FileCheck, FileText, Search, SlidersHorizontal } from "lucide-react";
@@ -40,6 +41,10 @@ export default function AdminOrders() {
   const [benefitFilter, setBenefitFilter] = useState("all");
 
   const { data: orders, isLoading, refetch } = trpc.admin.orders.list.useQuery();
+  const selectedOrderDetailsQuery = trpc.orders.getByNumber.useQuery(selectedOrder?.orderNumber || "", {
+    enabled: Boolean(selectedOrder?.orderNumber),
+    retry: false,
+  });
   const filteredOrders = useMemo(() => {
     const normalizedSearch = searchQuery.trim().toLowerCase();
     return (orders || []).filter((order) => {
@@ -264,6 +269,38 @@ export default function AdminOrders() {
                               {order.paymentReference && <p className="mt-1 text-xs text-muted-foreground">Referência: {order.paymentReference}</p>}
                             </div>
                           </div>
+
+                          {selectedOrderDetailsQuery.isLoading && selectedOrder && (
+                            <div className="rounded-lg border border-dashed border-black/20 bg-black/[.025] p-4 text-sm text-muted-foreground">
+                              A carregar os itens e contas do pedido…
+                            </div>
+                          )}
+
+                          {selectedOrderDetailsQuery.data?.items?.length ? (
+                            <div className="rounded-lg border border-[#f5b721]/50 bg-[#fff8e6] p-4">
+                              <Label>Itens e contas de entrega</Label>
+                              <div className="mt-3 space-y-2">
+                                {selectedOrderDetailsQuery.data.items.map((item: any, index: number) => (
+                                  <div key={item.id || index} className="border border-black/10 bg-white p-3">
+                                    <div className="flex flex-wrap items-start justify-between gap-2">
+                                      <div className="min-w-0">
+                                        <p className="font-semibold">{item.productName}</p>
+                                        <p className="text-xs uppercase tracking-[.08em] text-black/45">{item.gameName}</p>
+                                      </div>
+                                      <p className="shrink-0 text-xs font-bold text-black/55">Qtd: {item.quantity}</p>
+                                    </div>
+                                    {item.playerId ? (
+                                      <p className="mt-2 text-xs text-black/65">
+                                        <span className="font-semibold">{getItemIdLabel(item.productSubtype, item.categoryType)}:</span> {getItemIdValue(item)}
+                                      </p>
+                                    ) : (
+                                      <p className="mt-2 text-xs text-black/40">Sem ID de jogador informado.</p>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          ) : null}
 
                           {(order.pointsUsed > 0 || order.affiliateBalanceUsed > 0 || order.pointsAwarded > 0) && (
                             <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
