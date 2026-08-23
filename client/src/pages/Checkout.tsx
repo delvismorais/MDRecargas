@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { useCart } from "@/contexts/CartContext";
+import { useCart, type CartItem } from "@/contexts/CartContext";
 import { formatPrice, PAYMENT_METHODS, getWhatsAppLink } from "@/const";
 import { POINT_VALUE_CENTS } from "@shared/const";
 import { getStoredAffiliateCode, normalizeAffiliateCode } from "@/lib/affiliate";
@@ -33,6 +33,18 @@ type PaymentMethod = keyof typeof PAYMENT_METHODS;
 function isFreeFire(gameName: string): boolean {
   const ffNames = ["free fire", "freefire", "ff", "garena free fire"];
   return ffNames.some(n => gameName.toLowerCase().includes(n));
+}
+
+type CheckoutGameData = { playerId: string; playerNickname: string };
+type FreeFireUnit = {
+  unitKey: string;
+  cartItemId: string;
+  unitIndex: number;
+  item: CartItem;
+};
+
+function getFreeFireUnitKey(cartItemId: string, unitIndex: number): string {
+  return `${cartItemId}::unit-${unitIndex}`;
 }
 
 export default function Checkout() {
@@ -73,7 +85,7 @@ export default function Checkout() {
     { enabled: formData.affiliateCode.trim().length >= 3, retry: false, staleTime: 30000 },
   );
 
-  const [gameDataByCartItem, setGameDataByCartItem] = useState<Record<string, { playerId: string; playerNickname: string }>>(() => {
+  const [gameDataByCartItem, setGameDataByCartItem] = useState<Record<string, CheckoutGameData>>(() => {
     // Inicializa o estado a partir do sessionStorage para evitar perda de dados em reloads.
     try {
       const saved = sessionStorage.getItem('checkoutGameData');
@@ -103,8 +115,20 @@ export default function Checkout() {
   const [showRedirectModal, setShowRedirectModal] = useState(false);
 
   // ========== FREE FIRE ID VERIFICATION STATE ==========
-  const ffDigitalItems = items.filter(item => item.productSubtype === 'digital_game' && isFreeFire(item.gameName));
-  const hasMultipleFFItems = ffDigitalItems.length > 1;
+  const ffDigitalItems = useMemo(
+    () => items.filter(item => item.productSubtype === 'digital_game' && isFreeFire(item.gameName)),
+    [items],
+  );
+  const ffUnits = useMemo<FreeFireUnit[]>(
+    () => ffDigitalItems.flatMap((item) => Array.from({ length: item.quantity }, (_, unitIndex) => ({
+      unitKey: getFreeFireUnitKey(item.cartItemId, unitIndex),
+      cartItemId: item.cartItemId,
+      unitIndex,
+      item,
+    }))),
+    [ffDigitalItems],
+  );
+  const hasMultipleFFItems = ffUnits.length > 1;
   
   const [ffSameIdForAll, setFfSameIdForAll] = useState<boolean | null>(null); // null = not asked yet
   const [ffSharedId, setFfSharedId] = useState("");
@@ -163,19 +187,19 @@ export default function Checkout() {
     }
   }, [user]);
 
-  // When ffSameIdForAll changes and shared ID is verified, propagate to all FF items
+  // Quando o mesmo ID é escolhido, aplica-o a cada unidade do Free Fire.
   useEffect(() => {
     if (ffSameIdForAll && ffSharedVerified && ffSharedId) {
       const updated = { ...gameDataByCartItem };
-      ffDigitalItems.forEach(item => {
-        updated[item.cartItemId] = { playerId: ffSharedId, playerNickname: ffSharedNickname };
+      ffUnits.forEach((unit) => {
+        updated[unit.unitKey] = { playerId: ffSharedId, playerNickname: ffSharedNickname };
       });
       setGameDataByCartItem(updated);
       const verifiedMap = { ...ffVerified };
-      ffDigitalItems.forEach(item => { verifiedMap[item.cartItemId] = true; });
+      ffUnits.forEach((unit) => { verifiedMap[unit.unitKey] = true; });
       setFfVerified(verifiedMap);
     }
-  }, [ffSameIdForAll, ffSharedVerified, ffSharedId, ffSharedNickname]);
+  }, [ffSameIdForAll, ffSharedVerified, ffSharedId, ffSharedNickname, ffUnits]);
 
   if (items.length === 0) {
     setLocation("/carrinho");
@@ -204,12 +228,12 @@ export default function Checkout() {
         setFfSharedNickname(savedId.playerNickname);
         setFfSharedVerified(true);
         const updated = { ...gameDataByCartItem };
-        ffDigitalItems.forEach(item => {
-          updated[item.cartItemId] = { playerId: uid.trim(), playerNickname: savedId.playerNickname };
+        ffUnits.forEach((unit) => {
+          updated[unit.unitKey] = { playerId: uid.trim(), playerNickname: savedId.playerNickname };
         });
         setGameDataByCartItem(updated);
         const verifiedMap = { ...ffVerified };
-        ffDigitalItems.forEach(item => { verifiedMap[item.cartItemId] = true; });
+        ffUnits.forEach((unit) => { verifiedMap[unit.unitKey] = true; });
         setFfVerified(verifiedMap);
       }
       return;
@@ -249,12 +273,12 @@ export default function Checkout() {
           setFfSharedNickname(result.nickname);
           setFfSharedVerified(true);
           const updated = { ...gameDataByCartItem };
-          ffDigitalItems.forEach(item => {
-            updated[item.cartItemId] = { playerId: uid.trim(), playerNickname: result.nickname };
+          ffUnits.forEach((unit) => {
+            updated[unit.unitKey] = { playerId: uid.trim(), playerNickname: result.nickname };
           });
           setGameDataByCartItem(updated);
           const verifiedMap = { ...ffVerified };
-          ffDigitalItems.forEach(item => { verifiedMap[item.cartItemId] = true; });
+          ffUnits.forEach((unit) => { verifiedMap[unit.unitKey] = true; });
           setFfVerified(verifiedMap);
         }
       }
@@ -279,19 +303,26 @@ export default function Checkout() {
     setIsSubmitting(true);
 
     try {
-      // Validate game data for digital_game items
+      // Produtos Free Fire são validados por unidade; os demais preservam o campo atual.
       for (const item of items) {
         if (item.productSubtype !== 'digital_game') continue;
-        const gameData = gameDataByCartItem[item.cartItemId];
-        
-        const playerIdRequired = isFreeFire(item.gameName) || item.requiresPlayerId === 1;
-        if (playerIdRequired && !gameData?.playerId) {
-          toast.error(`Por favor, informe o ID para ${item.productName}`);
-          setIsSubmitting(false);
-          return;
+        if (isFreeFire(item.gameName)) {
+          const itemUnits = ffUnits.filter((unit) => unit.cartItemId === item.cartItemId);
+          const missingUnit = itemUnits.find((unit) => {
+            const unitData = gameDataByCartItem[unit.unitKey];
+            return !ffVerified[unit.unitKey] || !unitData?.playerId;
+          });
+          if (missingUnit) {
+            toast.error(`Por favor, verifique o ID do Free Fire para ${item.productName} — unidade ${missingUnit.unitIndex + 1}`);
+            setIsSubmitting(false);
+            return;
+          }
+          continue;
         }
-        if (isFreeFire(item.gameName) && (!ffVerified[item.cartItemId] || !gameData?.playerId)) {
-          toast.error(`Por favor, verifique o ID do Free Fire para ${item.productName}`);
+
+        const gameData = gameDataByCartItem[item.cartItemId];
+        if (item.requiresPlayerId === 1 && !gameData?.playerId) {
+          toast.error(`Por favor, informe o ID para ${item.productName}`);
           setIsSubmitting(false);
           return;
         }
@@ -299,18 +330,45 @@ export default function Checkout() {
 
       const orderItems = items
         .filter(item => item && item.productId && item.quantity > 0)
-        .map(item => {
-          const gameData = gameDataByCartItem[item.cartItemId];
-          return {
+        .flatMap(item => {
+          const baseItem = {
             productId: item.productId,
             variantId: item.variantId,
             productName: item.productName,
             productPrice: item.productPrice,
-            quantity: item.quantity,
             gameName: item.gameName,
-            playerId: gameData?.playerId || "",
-            playerNickname: gameData?.playerNickname || undefined,
           };
+
+          if (!isFreeFire(item.gameName)) {
+            const gameData = gameDataByCartItem[item.cartItemId];
+            return [{
+              ...baseItem,
+              quantity: item.quantity,
+              playerId: gameData?.playerId || "",
+              playerNickname: gameData?.playerNickname || undefined,
+            }];
+          }
+
+          const units = ffUnits.filter((unit) => unit.cartItemId === item.cartItemId);
+          if (ffSameIdForAll !== false || units.length <= 1) {
+            const sharedData = units[0] ? gameDataByCartItem[units[0].unitKey] : undefined;
+            return [{
+              ...baseItem,
+              quantity: item.quantity,
+              playerId: sharedData?.playerId || "",
+              playerNickname: sharedData?.playerNickname || undefined,
+            }];
+          }
+
+          return units.map((unit) => {
+            const gameData = gameDataByCartItem[unit.unitKey];
+            return {
+              ...baseItem,
+              quantity: 1,
+              playerId: gameData?.playerId || "",
+              playerNickname: gameData?.playerNickname || undefined,
+            };
+          });
         });
 
       if (orderItems.length === 0) {
@@ -607,7 +665,7 @@ export default function Checkout() {
                     <CardContent className="space-y-4">
                       {hasMultipleFFItems && ffSameIdForAll === null && (
                         <div className="p-4 bg-white rounded-lg border space-y-3">
-                          <p className="text-sm font-medium">Os produtos são para a mesma conta?</p>
+                          <p className="text-sm font-medium">As unidades deste pedido são para a mesma conta?</p>
                           <div className="flex flex-col sm:flex-row gap-2">
                             <Button type="button" variant="outline" className="flex-1 border-green-500 text-green-700" onClick={() => setFfSameIdForAll(true)}>Sim, mesmo ID</Button>
                             <Button type="button" variant="outline" className="flex-1 border-blue-500 text-blue-700" onClick={() => setFfSameIdForAll(false)}>Não, IDs diferentes</Button>
@@ -647,12 +705,12 @@ export default function Checkout() {
                                               setFfSharedNickname(profile.gameNickname || "");
                                               setFfSharedVerified(true);
                                               const updated = { ...gameDataByCartItem };
-                                              ffDigitalItems.forEach(item => {
-                                                updated[item.cartItemId] = { playerId: profile.gameId, playerNickname: profile.gameNickname || "" };
+                                              ffUnits.forEach((unit) => {
+                                                updated[unit.unitKey] = { playerId: profile.gameId, playerNickname: profile.gameNickname || "" };
                                               });
                                               setGameDataByCartItem(updated);
                                               const verifiedMap = { ...ffVerified };
-                                              ffDigitalItems.forEach(item => { verifiedMap[item.cartItemId] = true; });
+                                              ffUnits.forEach((unit) => { verifiedMap[unit.unitKey] = true; });
                                               setFfVerified(verifiedMap);
                                             }}
                                           >
@@ -678,12 +736,12 @@ export default function Checkout() {
                                           setFfSharedNickname(saved.playerNickname);
                                           setFfSharedVerified(true);
                                           const updated = { ...gameDataByCartItem };
-                                          ffDigitalItems.forEach(item => {
-                                            updated[item.cartItemId] = { playerId: saved.playerId, playerNickname: saved.playerNickname };
+                                          ffUnits.forEach((unit) => {
+                                            updated[unit.unitKey] = { playerId: saved.playerId, playerNickname: saved.playerNickname };
                                           });
                                           setGameDataByCartItem(updated);
                                           const verifiedMap = { ...ffVerified };
-                                          ffDigitalItems.forEach(item => { verifiedMap[item.cartItemId] = true; });
+                                          ffUnits.forEach((unit) => { verifiedMap[unit.unitKey] = true; });
                                           setFfVerified(verifiedMap);
                                         }}
                                       >
@@ -718,39 +776,45 @@ export default function Checkout() {
                             </div>
                           )}
                           {hasMultipleFFItems && ffSharedVerified && (
-                            <Button type="button" variant="ghost" size="sm" className="text-xs w-full" onClick={() => { setFfSameIdForAll(null); setFfSharedId(""); setFfSharedNickname(""); setFfSharedVerified(false); }}>Usar IDs diferentes para cada produto</Button>
+                            <Button type="button" variant="ghost" size="sm" className="text-xs w-full" onClick={() => { setFfSameIdForAll(null); setFfSharedId(""); setFfSharedNickname(""); setFfSharedVerified(false); }}>Usar IDs diferentes para cada unidade</Button>
                           )}
                         </div>
                       )}
 
-                      {hasMultipleFFItems && ffSameIdForAll === false && ffDigitalItems.map(item => (
-                        <div key={item.cartItemId} className="p-3 border rounded bg-white space-y-2">
-                          <p className="text-sm font-medium">{item.productName}</p>
-                          <div className="flex gap-2">
-                            <Input 
-                              value={gameDataByCartItem[item.cartItemId]?.playerId || ""} 
-                              onChange={(e) => {
-                                setGameDataByCartItem({ ...gameDataByCartItem, [item.cartItemId]: { playerId: e.target.value, playerNickname: "" } });
-                                setFfVerified({ ...ffVerified, [item.cartItemId]: false });
-                              }}
-                              placeholder="ID"
-                              disabled={ffVerified[item.cartItemId]}
-                            />
-                            <Button type="button" disabled={ffVerifying[item.cartItemId] || ffVerified[item.cartItemId]} onClick={() => handleVerifyFF(gameDataByCartItem[item.cartItemId]?.playerId || "", item.cartItemId)}>{ffVerifying[item.cartItemId] ? <Loader2 className="h-4 w-4 animate-spin" /> : ffVerified[item.cartItemId] ? "OK" : "Verificar"}</Button>
-                          </div>
-                          {ffVerified[item.cartItemId] && gameDataByCartItem[item.cartItemId]?.playerNickname && (
-                            <div className="p-2 bg-green-50 border border-green-300 rounded text-sm flex items-center gap-2">
-                              <CheckCircle2 className="h-4 w-4 text-green-600 flex-shrink-0" />
-                              <span className="text-green-700">Nick: <strong>{gameDataByCartItem[item.cartItemId].playerNickname}</strong></span>
+                      {hasMultipleFFItems && ffSameIdForAll === false && ffUnits.map((unit) => {
+                        const item = unit.item;
+                        const unitData = gameDataByCartItem[unit.unitKey];
+                        const isUnitVerified = Boolean(ffVerified[unit.unitKey]);
+                        return (
+                          <div key={unit.unitKey} className="space-y-2 rounded border bg-white p-3">
+                            <p className="text-sm font-medium">{item.productName}{item.quantity > 1 ? ` — unidade ${unit.unitIndex + 1} de ${item.quantity}` : ""}</p>
+                            <div className="flex gap-2">
+                              <Input
+                                value={unitData?.playerId || ""}
+                                onChange={(e) => {
+                                  setGameDataByCartItem((previous) => ({ ...previous, [unit.unitKey]: { playerId: e.target.value, playerNickname: "" } }));
+                                  setFfVerified((previous) => ({ ...previous, [unit.unitKey]: false }));
+                                }}
+                                placeholder="ID desta unidade"
+                                disabled={isUnitVerified}
+                                aria-label={`ID do Free Fire — ${item.productName}, unidade ${unit.unitIndex + 1}`}
+                              />
+                              <Button type="button" disabled={ffVerifying[unit.unitKey] || isUnitVerified} onClick={() => handleVerifyFF(unitData?.playerId || "", unit.unitKey)}>{ffVerifying[unit.unitKey] ? <Loader2 className="h-4 w-4 animate-spin" /> : isUnitVerified ? "OK" : "Verificar"}</Button>
                             </div>
-                          )}
-                          {ffVerified[item.cartItemId] && (
-                            <Button type="button" variant="ghost" size="sm" className="text-xs text-muted-foreground w-full" onClick={() => { setFfVerified({ ...ffVerified, [item.cartItemId]: false }); setGameDataByCartItem({ ...gameDataByCartItem, [item.cartItemId]: { playerId: "", playerNickname: "" } }); }}>Alterar ID</Button>
-                          )}
-                        </div>
-                      ))}
+                            {isUnitVerified && unitData?.playerNickname && (
+                              <div className="flex items-center gap-2 rounded border border-green-300 bg-green-50 p-2 text-sm">
+                                <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-green-600" />
+                                <span className="text-green-700">Nick: <strong>{unitData.playerNickname}</strong></span>
+                              </div>
+                            )}
+                            {isUnitVerified && (
+                              <Button type="button" variant="ghost" size="sm" className="w-full text-xs text-muted-foreground" onClick={() => { setFfVerified((previous) => ({ ...previous, [unit.unitKey]: false })); setGameDataByCartItem((previous) => ({ ...previous, [unit.unitKey]: { playerId: "", playerNickname: "" } })); }}>Alterar ID desta unidade</Button>
+                            )}
+                          </div>
+                        );
+                      })}
                       {hasMultipleFFItems && ffSameIdForAll === false && (
-                        <Button type="button" variant="ghost" size="sm" className="text-xs w-full" onClick={() => { setFfSameIdForAll(true); setFfSharedId(""); setFfSharedNickname(""); setFfSharedVerified(false); }}>Usar o mesmo ID para todos os produtos</Button>
+                        <Button type="button" variant="ghost" size="sm" className="text-xs w-full" onClick={() => { setFfSameIdForAll(true); setFfSharedId(""); setFfSharedNickname(""); setFfSharedVerified(false); }}>Usar o mesmo ID para todas as unidades</Button>
                       )}
                     </CardContent>
                   </Card>
