@@ -2,10 +2,22 @@ import { APP_LOGO, APP_TITLE, CONTACT_EMAIL, CONTACT_PHONE, CONTACT_WHATSAPP } f
 import { Mail, Phone, MessageCircle, Facebook, Instagram, Twitter, Youtube, ArrowUpRight, CreditCard } from "lucide-react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
+import { useState, type FormEvent } from "react";
 
 export default function Footer() {
+  const [newsletterEmail, setNewsletterEmail] = useState("");
   const socialLinksQuery = trpc.socialLinks.getAll.useQuery();
   const socialLinksData = socialLinksQuery.data || [];
+  const newsletterMutation = trpc.newsletter.subscribe.useMutation({
+    onSuccess: () => setNewsletterEmail(""),
+  });
+
+  const handleNewsletterSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const email = newsletterEmail.trim();
+    if (!email || newsletterMutation.isPending) return;
+    newsletterMutation.mutate({ email });
+  };
 
   const socialIcons: Record<string, React.ReactNode> = {
     facebook: <Facebook className="h-4 w-4" />,
@@ -30,16 +42,44 @@ export default function Footer() {
             <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#f5b721]">Receba as novidades</p>
             <p className="mt-1 text-sm text-white/65">Promoções e recargas em destaque, diretamente no seu e-mail.</p>
           </div>
-          <div className="flex overflow-hidden border border-white/20 bg-white/5">
-            <input
-              type="email"
-              placeholder="Seu melhor e-mail"
-              className="min-w-0 flex-1 bg-transparent px-4 py-3 text-sm text-white outline-none placeholder:text-white/35"
-              aria-label="Seu melhor e-mail"
-            />
-            <Link href="/produtos" className="shrink-0 bg-[#f5b721] px-4 py-3 text-[10px] font-black uppercase tracking-[0.12em] text-black transition-colors hover:bg-white">
-              Quero receber
-            </Link>
+          <div>
+            <form onSubmit={handleNewsletterSubmit} className="flex overflow-hidden border border-white/20 bg-white/5" aria-label="Inscrição na newsletter">
+              <input
+                id="newsletter-email"
+                name="email"
+                type="email"
+                value={newsletterEmail}
+                onChange={(event) => setNewsletterEmail(event.target.value)}
+                placeholder="Seu melhor e-mail"
+                autoComplete="email"
+                maxLength={320}
+                required
+                disabled={newsletterMutation.isPending}
+                className="min-w-0 flex-1 bg-transparent px-4 py-3 text-sm text-white outline-none placeholder:text-white/35 disabled:opacity-60"
+                aria-label="Seu melhor e-mail"
+              />
+              <button
+                type="submit"
+                disabled={newsletterMutation.isPending}
+                className="shrink-0 bg-[#f5b721] px-4 py-3 text-[10px] font-black uppercase tracking-[0.12em] text-black transition-colors hover:bg-white disabled:cursor-wait disabled:opacity-60"
+              >
+                {newsletterMutation.isPending ? "A enviar..." : "Quero receber"}
+              </button>
+            </form>
+            {newsletterMutation.isSuccess && (
+              <p role="status" aria-live="polite" className="mt-2 text-xs text-[#f5b721]">
+                {newsletterMutation.data.alreadyActive
+                  ? "Este e-mail já está inscrito."
+                  : newsletterMutation.data.welcomeEmailSent
+                    ? "Inscrição confirmada. Verifique o seu e-mail."
+                    : "Inscrição registada. Poderá receber as novidades em breve."}
+              </p>
+            )}
+            {newsletterMutation.isError && (
+              <p role="alert" className="mt-2 text-xs text-[#ffb4aa]">
+                Não foi possível concluir a inscrição. Tente novamente.
+              </p>
+            )}
           </div>
           <Link href="/produtos" className="inline-flex items-center gap-2 text-xs font-bold text-white/80 transition-colors hover:text-[#f5b721]">
             Ver produtos <ArrowUpRight className="h-4 w-4" />

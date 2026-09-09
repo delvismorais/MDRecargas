@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateEmailHTML, generateEmailText, generateInvoiceEmailHTML, renderGeneratedMarketingCampaignHTML } from "./emailTemplates";
+import { generateEmailHTML, generateEmailText, generateInvoiceEmailHTML, generateNewsletterWelcomeHTML, generateNewsletterWelcomeText, renderGeneratedMarketingCampaignHTML } from "./emailTemplates";
 
 describe("template de e-mail MD Recargas", () => {
   it("renderiza a imagem real do produto quando productImage está disponível", () => {
@@ -55,6 +55,17 @@ describe("template de e-mail MD Recargas", () => {
     expect(invoiceHtml).toContain("ContaUm");
     expect(invoiceHtml).toContain("ID: FF-222");
     expect(invoiceHtml).toContain("ContaDois");
+  });
+
+  it("gera o e-mail automático de boas-vindas da newsletter", () => {
+    const text = generateNewsletterWelcomeText("Jogador MD");
+    const html = generateNewsletterWelcomeHTML("Jogador MD");
+
+    expect(text).toContain("Olá, Jogador MD!");
+    expect(text).toContain("INSCRIÇÃO CONFIRMADA");
+    expect(html).toContain("Bem-vindo à MD Recargas, Jogador MD.");
+    expect(html).toContain("https://recargas.morasio.shop/produtos");
+    expect(html).not.toContain("<script");
   });
 
   it("renderiza o HTML gerado pela IA com tokens controlados e remove scripts", () => {

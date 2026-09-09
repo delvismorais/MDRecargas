@@ -2370,6 +2370,41 @@ export const appRouter = router({
       }),
    }),
 
+  newsletter: router({
+    subscribe: publicProcedure
+      .input(z.object({
+        email: z.string().trim().email().max(320),
+        name: z.string().trim().max(100).optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { subscribeToNewsletter } = await import("./db");
+        const result = await subscribeToNewsletter(input.email, input.name);
+        let welcomeEmailSent = false;
+
+        if (result.created || result.reactivated) {
+          const { sendEmailDetailed } = await import("./_core/email");
+          const { generateNewsletterWelcomeHTML, generateNewsletterWelcomeText } = await import("./_core/emailTemplates");
+          const mailResult = await sendEmailDetailed({
+            to: result.email,
+            subject: "Inscrição confirmada na MD Recargas",
+            text: generateNewsletterWelcomeText(input.name),
+            html: generateNewsletterWelcomeHTML(input.name),
+            fromType: "noreply",
+          });
+          welcomeEmailSent = mailResult.success;
+          if (!mailResult.success) {
+            console.warn(`[Newsletter] Subscrição gravada, mas o e-mail de boas-vindas não foi enviado para ${result.email}: ${mailResult.error || "erro desconhecido"}`);
+          }
+        }
+
+        return {
+          success: true,
+          ...result,
+          welcomeEmailSent,
+        };
+      }),
+  }),
+
   // Social Links management
   socialLinks: router({
     getAll: publicProcedure.query(async () => {

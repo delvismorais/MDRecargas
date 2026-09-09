@@ -875,6 +875,47 @@ export async function getAllNewsletterSubscribers() {
   return db.select().from(newsletterSubscribers).orderBy(desc(newsletterSubscribers.createdAt));
 }
 
+export async function subscribeToNewsletter(email: string, name?: string | null) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const { newsletterSubscribers } = await import("../drizzle/schema");
+  const normalizedEmail = email.trim().toLowerCase();
+  const normalizedName = name?.trim().slice(0, 100) || null;
+  const existing = await db.select({
+    id: newsletterSubscribers.id,
+    isActive: newsletterSubscribers.isActive,
+  }).from(newsletterSubscribers).where(eq(newsletterSubscribers.email, normalizedEmail)).limit(1);
+
+  if (existing.length > 0) {
+    const wasActive = existing[0].isActive === 1;
+    await db.update(newsletterSubscribers).set({
+      isActive: 1,
+      ...(normalizedName ? { name: normalizedName } : {}),
+      updatedAt: new Date(),
+    }).where(eq(newsletterSubscribers.id, existing[0].id));
+    return {
+      created: false,
+      reactivated: !wasActive,
+      alreadyActive: wasActive,
+      id: existing[0].id,
+      email: normalizedEmail,
+    };
+  }
+
+  const inserted = await db.insert(newsletterSubscribers).values({
+    email: normalizedEmail,
+    name: normalizedName,
+    isActive: 1,
+  });
+  return {
+    created: true,
+    reactivated: false,
+    alreadyActive: false,
+    id: Number((inserted as any).insertId || 0),
+    email: normalizedEmail,
+  };
+}
+
 export async function getAllManualLeads() {
   const db = await getDb();
   if (!db) return [];

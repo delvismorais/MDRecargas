@@ -124,6 +124,56 @@ export function generateEmailSubject(status: string, orderNumber: string, custom
   return `${label} — Pedido #${orderNumber} | MD Recargas`;
 }
 
+export function generateNewsletterWelcomeText(name?: string | null): string {
+  const recipient = name?.trim() || "jogador";
+  return [
+    "MD RECARGAS",
+    "INSCRIÇÃO CONFIRMADA",
+    "",
+    `Olá, ${recipient}!`,
+    "A sua inscrição na newsletter da MD Recargas foi confirmada.",
+    "Vai receber novidades, promoções e recargas em destaque diretamente no seu e-mail.",
+    "",
+    `Visite a loja: ${SITE_URL}/produtos`,
+    "",
+    "Obrigado por fazer parte da comunidade MD Recargas.",
+    "Suporte: recargas@morasio.shop | WhatsApp: +244 973 929 712",
+  ].join("\n");
+}
+
+export function generateNewsletterWelcomeHTML(name?: string | null): string {
+  const recipient = escapeHtml(name?.trim() || "jogador");
+  const logo = escapeHtml(BRAND_LOGO_URL);
+  const productsUrl = `${SITE_URL}/produtos`;
+  return `<!doctype html>
+<html lang="pt-AO">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Inscrição confirmada | MD Recargas</title>
+</head>
+<body style="margin:0;padding:0;background:#ebe8e0;font-family:Arial,sans-serif;color:#202022;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:#ebe8e0;">
+    <tr><td align="center" style="padding:28px 12px 40px;">
+      <table role="presentation" width="620" cellpadding="0" cellspacing="0" border="0" style="width:620px;max-width:100%;background:#171717;border:1px solid #2d2d2d;border-radius:14px;overflow:hidden;">
+        <tr><td style="padding:28px 30px 18px;text-align:center;background:#111116;">
+          <img src="${logo}" alt="MD Recargas" width="190" style="display:inline-block;max-width:70%;height:auto;" />
+        </td></tr>
+        <tr><td style="padding:34px 30px 38px;">
+          <p style="margin:0 0 10px;font-size:11px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase;color:#f5b721;">Inscrição confirmada</p>
+          <h1 style="margin:0 0 16px;font-size:28px;line-height:34px;color:#fbfaf6;">Bem-vindo à MD Recargas, ${recipient}.</h1>
+          <p style="margin:0 0 14px;font-size:15px;line-height:24px;color:#d9d7df;">A sua inscrição foi confirmada com sucesso.</p>
+          <p style="margin:0 0 26px;font-size:14px;line-height:22px;color:#aaa9b1;">A partir de agora, poderá receber novidades, promoções e recargas em destaque diretamente no seu e-mail.</p>
+          <a href="${productsUrl}" style="display:inline-block;padding:14px 20px;background:#f5b721;color:#171717;text-decoration:none;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;">Ver produtos</a>
+        </td></tr>
+        <tr><td style="padding:18px 30px;border-top:1px solid #303038;text-align:center;font-size:11px;line-height:18px;color:#8f8f98;">MD Recargas · recargas@morasio.shop · WhatsApp +244 973 929 712</td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
 export function generateEmailText(data: EmailTemplateData): string {
   const state = STATUS[data.status] || STATUS.pending;
   const items = data.items || [];
