@@ -4,7 +4,7 @@ export { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 export const APP_TITLE = "MD Recargas";
 
 export const APP_LOGO = "https://i.postimg.cc/k4qzP9Dy/MD-Recargas-branca.png";
-export const APP_LOGO_DARK = "https://i.postimg.cc/br7rzzVH/MD-Recargas.png";
+export const APP_LOGO_DARK = "https://i.postimg.cc/XNtYZKXs/MD-Recargas-22.png";
 
 // Generate login URL at runtime so redirect URI reflects the current origin.
 // A configuração OAuth pode não existir em ambientes locais ou após um deploy
