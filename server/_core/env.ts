@@ -4,8 +4,15 @@ const emailPort = Number.parseInt(process.env.EMAIL_PORT ?? "587", 10);
 
 export const ENV = {
   appId: process.env.VITE_APP_ID ?? "",
-  cookieSecret: process.env.JWT_SECRET ?? "",
+  cookieSecret: process.env.APP_SECRET_KEY || process.env.JWT_SECRET || "",
   databaseUrl: process.env.DATABASE_URL ?? "",
+  appName: process.env.APP_NAME?.trim() || "MD Recargas",
+  appEnv: process.env.APP_ENV?.trim() || process.env.NODE_ENV || "development",
+  healthCheckEnabled: !/^(0|false|no)$/i.test(process.env.HEALTH_CHECK_ENABLED || "true"),
+  healthCheckPath: process.env.HEALTH_CHECK_PATH?.trim() || "/api/health",
+  resendFromEmail: process.env.RESEND_FROM_EMAIL?.trim() || process.env.EMAIL_FROM?.trim() || "recargas@morasio.shop",
+  resendFromName: process.env.RESEND_FROM_NAME?.trim() || "MD Recargas",
+  resendReplyTo: process.env.RESEND_REPLY_TO?.trim() || process.env.EMAIL_REPLY_TO?.trim() || "",
   oAuthServerUrl: process.env.OAUTH_SERVER_URL ?? "",
   ownerOpenId: process.env.OWNER_OPEN_ID ?? "",
   isProduction: process.env.NODE_ENV === "production",
@@ -40,7 +47,7 @@ export const ENV = {
     : emailPort !== 465,
   // Sem ADMIN_EMAIL explícito, use a mesma caixa SMTP validada para não perder alertas automáticos.
   adminEmail: process.env.ADMIN_EMAIL?.trim() || process.env.EMAIL_USER?.trim() || "mdrecargas@morasio.shop",
-  resendApiKey: process.env.RESEND_API_KEY || process.env.EMAIL_PASS || "",
+  resendApiKey: process.env.RESEND_API_KEY || "",
   emailNoreply: process.env.EMAIL_NOREPLY || "MD Recargas <noreply@morasio.shop>",
   aiEmailsEnabled: /^(1|true|yes|sim)$/i.test(process.env.AI_EMAILS_ENABLED || ""),
   emailRecoveryEnabled: !/^(0|false|no|nao)$/i.test(process.env.EMAIL_RECOVERY_ENABLED || "true"),

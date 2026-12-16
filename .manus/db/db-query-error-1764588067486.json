@@ -1,8 +1,0 @@
-{
-  "query": "INSERT INTO orders (orderNumber, productName, gameName, playerId, customerName, customerPhone, customerEmail, totalAmount, paymentMethod, status, createdAt, updatedAt) VALUES ('MD1734535890123', 'Free Fire - 100 Diamantes', 'Free Fire', '123456789', 'João Silva', '+244973929712', 'joao@example.com', 500, 'bank_transfer', 'paid', NOW(), NOW());",
-  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2BZgavtBvC5PoDn.root --database BdySU8iE93wApjDP2oMeJw --execute INSERT INTO orders (orderNumber, productName, gameName, playerId, customerName, customerPhone, customerEmail, totalAmount, paymentMethod, status, createdAt, updatedAt) VALUES ('MD1734535890123', 'Free Fire - 100 Diamantes', 'Free Fire', '123456789', 'João Silva', '+244973929712', 'joao@example.com', 500, 'bank_transfer', 'paid', NOW(), NOW());",
-  "returncode": 1,
-  "logs": [
-    "ERROR 1265 (01000) at line 1: Data truncated for column 'paymentMethod' at row 1"
-  ]
-}

@@ -109,3 +109,6 @@ temp/
 # Session-only audit reports
 NOTAS_AUDITORIA_CLIENTE.md
 RELATORIO_AUDITORIA_CLIENTE_MD_RECARGAS.md
+
+# Local Manus query results and operational scratch data
+.manus/

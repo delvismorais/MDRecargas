@@ -1,4 +1,6 @@
 
+import { ENV } from "./env";
+
 export interface EmailOptions {
   to: string | string[];
   subject: string;
@@ -46,13 +48,15 @@ function htmlToText(html?: string): string | undefined {
 }
 
 function getFromEmail(fromType: EmailOptions['fromType']): string {
-  if (fromType === 'noreply') return 'MD Recargas <noreply@morasio.shop>';
-  if (fromType === 'support') return 'Suporte MD <recargas@morasio.shop>';
-  return 'MD Recargas <recargas@morasio.shop>';
+  const address = ENV.resendFromEmail || 'recargas@morasio.shop';
+  const name = ENV.resendFromName || 'MD Recargas';
+  if (fromType === 'noreply') return `${name} <${address}>`;
+  if (fromType === 'support') return `${name} <${address}>`;
+  return `${name} <${address}>`;
 }
 
 function getApiKey(): string | undefined {
-  return process.env.RESEND_API_KEY || process.env.EMAIL_PASS;
+  return process.env.RESEND_API_KEY || ENV.resendApiKey || undefined;
 }
 
 async function readResponseJson(response: any): Promise<Record<string, any>> {
@@ -72,7 +76,7 @@ function buildEmailBody(options: EmailOptions) {
     subject: options.subject,
     html: options.html || text || '',
     text: text || undefined,
-    reply_to: 'recargas@morasio.shop',
+    reply_to: ENV.resendReplyTo || undefined,
   };
 }
 

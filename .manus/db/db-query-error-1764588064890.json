@@ -1,8 +1,0 @@
-{
-  "query": "INSERT INTO orders (orderNumber, productName, gameName, playerId, customerName, customerPhone, customerEmail, totalAmount, paymentMethod, status, createdAt, updatedAt) VALUES ('MD1734535890123', 'Free Fire - 100 Diamantes', 'Free Fire', '123456789', 'João Silva', '+244973929712', 'joao@example.com', 500, 'bank_transfer', 'paid', datetime('now'), datetime('now'));",
-  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2BZgavtBvC5PoDn.root --database BdySU8iE93wApjDP2oMeJw --execute INSERT INTO orders (orderNumber, productName, gameName, playerId, customerName, customerPhone, customerEmail, totalAmount, paymentMethod, status, createdAt, updatedAt) VALUES ('MD1734535890123', 'Free Fire - 100 Diamantes', 'Free Fire', '123456789', 'João Silva', '+244973929712', 'joao@example.com', 500, 'bank_transfer', 'paid', datetime('now'), datetime('now'));",
-  "returncode": 1,
-  "logs": [
-    "ERROR 1064 (42000) at line 1: You have an error in your SQL syntax; check the manual that corresponds to your TiDB version for the right syntax to use line 1 column 341 near \"('now'), datetime('now'))\""
-  ]
-}

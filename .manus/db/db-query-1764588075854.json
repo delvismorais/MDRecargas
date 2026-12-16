@@ -1,9 +1,0 @@
-{
-  "query": "INSERT INTO orders (orderNumber, productName, gameName, playerId, customerName, customerPhone, customerEmail, productId, productPrice, totalAmount, paymentMethod, status, createdAt, updatedAt) VALUES ('MD1734535890123', 'Free Fire - 100 Diamantes', 'Free Fire', '123456789', 'João Silva', '+244973929712', 'joao@example.com', 1, 500, 500, 'express', 'paid', NOW(), NOW());",
-  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2BZgavtBvC5PoDn.root --database BdySU8iE93wApjDP2oMeJw --execute INSERT INTO orders (orderNumber, productName, gameName, playerId, customerName, customerPhone, customerEmail, productId, productPrice, totalAmount, paymentMethod, status, createdAt, updatedAt) VALUES ('MD1734535890123', 'Free Fire - 100 Diamantes', 'Free Fire', '123456789', 'João Silva', '+244973929712', 'joao@example.com', 1, 500, 500, 'express', 'paid', NOW(), NOW());",
-  "rows": [],
-  "messages": [],
-  "stdout": "",
-  "stderr": "",
-  "execution_time_ms": 416
-}

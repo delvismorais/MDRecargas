@@ -60,3 +60,6 @@ Se desejar apoiar a evolução da plataforma, utilize apenas os dados oficiais a
 ---
 
 **MD Recargas** — recargas digitais, compras claras e suporte próximo em Angola.
+## Infraestrutura e configurações
+
+A integração com o padrão Morásio Cloud Core, o endpoint de saúde, a configuração de ambiente e as limitações atuais estão descritos em [docs/MORASIO_CLOUD_CORE.md](docs/MORASIO_CLOUD_CORE.md).

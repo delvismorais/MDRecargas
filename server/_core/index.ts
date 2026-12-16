@@ -34,6 +34,20 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 
 async function startServer() {
   const app = express();
+  if (ENV.healthCheckEnabled) {
+    const healthPath = ENV.healthCheckPath.startsWith("/") ? ENV.healthCheckPath : `/${ENV.healthCheckPath}`;
+    app.get(healthPath, async (_req, res) => {
+      try {
+        const { getDb, pool } = await import("../db");
+        const db = await getDb();
+        if (!db || !pool) return res.status(503).json({ status: "degraded", checks: { database: "unavailable" } });
+        await pool.query("SELECT 1");
+        return res.status(200).json({ status: "ok", checks: { application: "ok", database: "ok" } });
+      } catch {
+        return res.status(503).json({ status: "degraded", checks: { application: "ok", database: "unavailable" } });
+      }
+    });
+  }
   app.use(express.static("public"));
   const server = createServer(app);
   // Configure body parser with larger size limit for file uploads
