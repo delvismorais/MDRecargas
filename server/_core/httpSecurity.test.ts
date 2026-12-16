@@ -1,0 +1,64 @@
+import { describe, expect, it, vi } from "vitest";
+import { createCorsMiddleware, createRateLimitMiddleware, parseCorsAllowedOrigins } from "./httpSecurity";
+
+function makeResponse() {
+  const res: any = {
+    vary: vi.fn(),
+    setHeader: vi.fn(),
+    status: vi.fn(),
+    end: vi.fn(),
+    json: vi.fn(),
+  };
+  res.status.mockReturnValue(res);
+  return res;
+}
+
+describe("HTTP security middleware", () => {
+  it("accepts only exact HTTP(S) origins and removes duplicates", () => {
+    expect(parseCorsAllowedOrigins("https://recargas.morasio.shop, https://recargas.morasio.shop,*,https://other.test/path,ftp://bad.test"))
+      .toEqual(["https://recargas.morasio.shop"]);
+  });
+
+  it("adds credentialed CORS headers only to an allowlisted origin", () => {
+    const req: any = { get: () => "https://recargas.morasio.shop", method: "GET" };
+    const res = makeResponse();
+    const next = vi.fn();
+    createCorsMiddleware(["https://recargas.morasio.shop"])(req, res, next);
+    expect(res.vary).toHaveBeenCalledWith("Origin");
+    expect(res.setHeader).toHaveBeenCalledWith("Access-Control-Allow-Origin", "https://recargas.morasio.shop");
+    expect(res.setHeader).toHaveBeenCalledWith("Access-Control-Allow-Credentials", "true");
+    expect(next).toHaveBeenCalledOnce();
+  });
+
+  it("answers preflight without granting an unlisted origin", () => {
+    const req: any = { get: () => "https://attacker.test", method: "OPTIONS" };
+    const res = makeResponse();
+    const next = vi.fn();
+    createCorsMiddleware(["https://recargas.morasio.shop"])(req, res, next);
+    expect(res.vary).toHaveBeenCalledWith("Origin");
+    expect(res.setHeader).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(204);
+    expect(res.end).toHaveBeenCalledOnce();
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("limits each IP when enabled and leaves requests unchanged when disabled", () => {
+    const middleware = createRateLimitMiddleware({ enabled: true, maxRequests: 1, windowMs: 60_000 });
+    const req: any = { ip: "192.0.2.10", socket: { remoteAddress: "192.0.2.10" } };
+    const firstRes = makeResponse();
+    const firstNext = vi.fn();
+    middleware(req, firstRes, firstNext);
+    expect(firstNext).toHaveBeenCalledOnce();
+
+    const secondRes = makeResponse();
+    const secondNext = vi.fn();
+    middleware(req, secondRes, secondNext);
+    expect(secondRes.status).toHaveBeenCalledWith(429);
+    expect(secondRes.setHeader).toHaveBeenCalledWith("Retry-After", expect.any(String));
+    expect(secondNext).not.toHaveBeenCalled();
+
+    const disabledNext = vi.fn();
+    createRateLimitMiddleware({ enabled: false, maxRequests: 1 })(req, makeResponse(), disabledNext);
+    expect(disabledNext).toHaveBeenCalledOnce();
+  });
+});

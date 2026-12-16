@@ -12,6 +12,7 @@ import { pool } from "../db";
 import { verifyEmailService } from "./email";
 import { ENV } from "./env";
 import { runPendingOrderRecovery } from "./orderRecovery";
+import { createCorsMiddleware, createRateLimitMiddleware, parseCorsAllowedOrigins } from "./httpSecurity";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -34,6 +35,9 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 
 async function startServer() {
   const app = express();
+  app.set("trust proxy", ENV.trustProxyHops);
+  app.use(createCorsMiddleware(parseCorsAllowedOrigins(ENV.corsAllowedOrigins)));
+  app.use("/api/trpc", createRateLimitMiddleware({ enabled: ENV.rateLimitEnabled }));
   if (ENV.healthCheckEnabled) {
     const healthPath = ENV.healthCheckPath.startsWith("/") ? ENV.healthCheckPath : `/${ENV.healthCheckPath}`;
     app.get(healthPath, async (_req, res) => {

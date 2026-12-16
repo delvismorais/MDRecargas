@@ -1,6 +1,11 @@
 const emailProvider = process.env.EMAIL_PROVIDER?.trim().toLowerCase() || "smtp";
 const emailHost = process.env.EMAIL_HOST?.trim() || (emailProvider === "zoho" ? "smtp.zoho.com" : "");
 const emailPort = Number.parseInt(process.env.EMAIL_PORT ?? "587", 10);
+const rawTrustProxyHops = process.env.TRUST_PROXY_HOPS?.trim() || "0";
+const parsedTrustProxyHops = /^\d+$/.test(rawTrustProxyHops) ? Number(rawTrustProxyHops) : Number.NaN;
+const trustProxyHops = Number.isInteger(parsedTrustProxyHops) && parsedTrustProxyHops >= 0 && parsedTrustProxyHops <= 10
+  ? parsedTrustProxyHops
+  : 0;
 
 export const ENV = {
   appId: process.env.VITE_APP_ID ?? "",
@@ -10,6 +15,9 @@ export const ENV = {
   appEnv: process.env.APP_ENV?.trim() || process.env.NODE_ENV || "development",
   healthCheckEnabled: !/^(0|false|no)$/i.test(process.env.HEALTH_CHECK_ENABLED || "true"),
   healthCheckPath: process.env.HEALTH_CHECK_PATH?.trim() || "/api/health",
+  corsAllowedOrigins: process.env.CORS_ALLOWED_ORIGINS?.trim() || "",
+  rateLimitEnabled: /^(1|true|yes|sim)$/i.test(process.env.RATE_LIMIT_ENABLED || "false"),
+  trustProxyHops,
   resendFromEmail: process.env.RESEND_FROM_EMAIL?.trim() || process.env.EMAIL_FROM?.trim() || "recargas@morasio.shop",
   resendFromName: process.env.RESEND_FROM_NAME?.trim() || "MD Recargas",
   resendReplyTo: process.env.RESEND_REPLY_TO?.trim() || process.env.EMAIL_REPLY_TO?.trim() || "",

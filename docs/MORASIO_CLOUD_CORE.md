@@ -16,13 +16,13 @@ Uploads existentes continuam no Cloudinary. O pacote S3 no projeto, por si só, 
 |---|---|---|
 | Supabase | Só há o projeto `gameao-production`, PostgreSQL 17; o app é MySQL/TiDB. | Não associar nem migrar sem confirmação de alvo e plano de migração. |
 | Cloudflare R2 | Buckets existentes são `gameao` e `gameao-media`; não há zona `morasio.shop` na conta conectada nem credenciais R2 disponíveis. | Não reutilizar recursos de outro produto. É necessária a conta/zone certa, um bucket aprovado e credenciais configuradas no provedor de execução. |
-| Resend | `morasio.shop` mantém envio ativo. DKIM e SPF de envio estão verificados. | Recebimento e tracking foram desativados no Resend por não serem necessários ao fluxo de envio atual. O estado ainda é `partially_verified`: o CNAME de tracking `recargas` aparece pendente. Nenhum DNS foi alterado porque `recargas.morasio.shop` é o host do site e a zona não está na conta Cloudflare conectada. |
+| Resend | `morasio.shop` mantém envio ativo. DKIM e SPF de envio estão verificados. O estado atual está `partially_failed`; o CNAME de tracking `recargas` falhou. | Recebimento e tracking estão desativados. Nenhum DNS foi alterado porque `recargas.morasio.shop` é o host do site e a zona não está na conta Cloudflare conectada. |
 | Chave Resend | O nome `RESEND_API_KEY` consta na lista de variáveis de um serviço Render, mas os valores não são visíveis. | O serviço Render encontrado aponta para outro repositório (`delvis1205/morasiorja`), não para `delvismorais/MDRecargas`; não é seguro afirmar que essa chave esteja no deploy deste código nem que seja válida. Nenhum email real foi enviado. |
 | TelcoSMS | A documentação pública consultada não confirma endpoint, autenticação, resposta ou suporte Flash. O site oficial é [telcosms.co.ao](https://telcosms.co.ao/). | Não enviar SMS nem alterar o endpoint atual até o fornecedor fornecer documentação técnica aplicável à conta. |
 | Backups | Não há processo de exportação, destino externo, agendamento nem restore de teste neste repositório. O provedor/versão reais do banco de produção não foram confirmados. | Não agendar nem declarar backup válido sem acesso ao alvo correto, destino privado, credenciais, retenção e ambiente isolado de restauração. |
 | Segurança | O parser Express aceita 50 MB. O fluxo de comprovativo ativo limitava o arquivo a 5 MB, mas não conferia a assinatura do conteúdo. | O fluxo de comprovativo agora valida base64, limite e assinatura JPEG/PNG/WEBP/PDF. A rota genérica não usada no cliente foi restringida a administradores. Uploads administrativos de produto e o limite global do parser permanecem inalterados. |
 
-A configuração Resend foi ajustada de forma reversível: `sending=enabled`, `receiving=disabled`, `clickTracking=false` e `openTracking=false`. O registro de tracking `recargas` continua pendente no Resend, mas não foi criado nem sobrescrito no DNS. O recebimento de email da aplicação permanece fora do Resend; não se alterou a configuração MX do domínio.
+A configuração Resend foi ajustada de forma reversível: `sending=enabled`, `receiving=disabled`, `clickTracking=false` e `openTracking=false`. O CNAME de tracking `recargas` aparece como falhado no Resend e não foi criado nem sobrescrito no DNS. O recebimento de email da aplicação permanece fora do Resend; a configuração MX do domínio não foi alterada.
 
 ## Configuração do projeto
 
@@ -37,8 +37,9 @@ Copie `.env.example` para `.env` local ou configure valores no provedor que real
 | `TELCOSMS_*` | Runtime atual preservado. | Endpoint e suporte Flash não confirmados pelo fornecedor. |
 | `BACKUP_*` | Não há executor ou agendador implantado. | Pendente. |
 | `HEALTH_CHECK_*` | Endpoint HTTP verifica MySQL. | Implementado. |
-| `CORS_ALLOWED_ORIGINS` | Não há middleware CORS global. | Cross-origin não é liberado por padrão; a aplicação continua same-origin. |
-| `RATE_LIMIT_ENABLED` | Continua `false` no exemplo e sem middleware operacional. | Não ativado; o proxy/IP confiável do serviço que realmente executa este repositório ainda não foi confirmado. |
+| `CORS_ALLOWED_ORIGINS` | Middleware global com allowlist de origens HTTP(S) exatas. | Vazio por padrão; a aplicação same-origin continua sem concessão de CORS. |
+| `RATE_LIMIT_ENABLED` | Middleware por IP em `/api/trpc`, limitado a 300 requisições por minuto quando ativado. | `false` por padrão; só ativar após confirmar o proxy e o IP do cliente no deploy correto. |
+| `TRUST_PROXY_HOPS` | Número de saltos de proxy confiáveis pelo Express. | `0` por padrão; valores inválidos também voltam a `0`. |
 | `UPLOAD_MAX_SIZE_MB` | Exemplo informa 10 MB; o fluxo de comprovativo tem limite próprio de 5 MB. | Validação reforçada para comprovativos; demais uploads preservados. |
 
 As variáveis existentes continuam compatíveis. A configuração central fica em `server/_core/env.ts`.
@@ -61,7 +62,7 @@ Não apague backups antigos antes de validar uma cópia recente. Um upload concl
 
 `orders.uploadProof` não tem chamadores no cliente versionado. Ela agora requer sessão de administrador e valida os mesmos formatos e limites. O parser global de 50 MB e os uploads administrativos de produtos foram preservados para não alterar fluxos desconhecidos.
 
-CORS permanece fechado por ausência de middleware, o que permite o funcionamento same-origin sem liberar origens cruzadas. Rate limit por IP ainda não foi habilitado porque o deploy encontrado não corresponde ao repositório e a configuração de proxy confiável precisa ser confirmada antes de limitar usuários legítimos.
+O middleware CORS agora só reflete origens presentes na allowlist exata e mantém o padrão fechado. O rate limit foi implementado apenas para tRPC e permanece desativado. `TRUST_PROXY_HOPS=0` impede confiar em `X-Forwarded-For` até o operador confirmar a cadeia de proxies do deploy certo. O contador usa memória local do processo; em múltiplas instâncias, ele não agrega requisições entre processos.
 
 ## Próximos passos externos
 
@@ -76,8 +77,26 @@ CORS permanece fechado por ausência de middleware, o que permite o funcionament
 
 - **Preservado:** schema/migrations MySQL, integrações Cloudinary atuais, rotas e fluxo ativo de comprovativos, pagamentos, autenticação, histórico Git e assets do site.
 - **Alterado:** validação central de comprovativos em `server/_core/uploadValidation.ts`; a rota genérica `orders.uploadProof` exige administrador. O domínio Resend mantém envio e tem recebimento/tracking desativados.
-- **Testes:** `pnpm test` passou: 28 testes aprovados e 10 ignorados. O novo teste cobre assinaturas de quatro formatos, conteúdo incompatível, base64 inválido, tamanho e sanitização de nome.
-- **Build:** `pnpm build` passou após a última edição ao validador. O bundle Vite ainda emite o aviso de chunks grandes registrado abaixo.
-- **Tipos:** `pnpm check` falha com erros existentes em várias áreas do projeto. A execução não reportou erro nos arquivos do novo validador nem nas linhas alteradas dos handlers.
+- **Testes:** `pnpm test` passou: 32 testes aprovados e 10 ignorados. Quatro testes novos cobrem allowlist CORS, preflight e rate limit; testes anteriores cobrem assinaturas de quatro formatos, base64, tamanho e sanitização.
+- **Build:** `pnpm build` passou. O Vite avisa sobre `@import` CSS fora de ordem e chunks JavaScript acima de 500 kB.
+- **Tipos:** `pnpm check` continua falhando com 355 erros em diversas partes preexistentes do projeto. Após a correção de compatibilidade com o alvo TypeScript, a saída não aponta erros em `httpSecurity.ts`, `httpSecurity.test.ts`, `env.ts` ou `index.ts`.
 - **Não executado:** email ou SMS real, operação de banco, criação de bucket, alterações DNS, backup, retenção, restauração ou deployment.
-- **Limitações:** o bundle Vite gera aviso de chunks acima de 500 kB. O comando `pnpm` também avisa que ignora `pnpm.patchedDependencies` e `pnpm.overrides` na configuração atual.
+- **Configuração:** o pnpm avisa que ignora `pnpm.patchedDependencies` e `pnpm.overrides` no campo `package.json` atual.
+
+
+## Rechecagem externa de 16 de dezembro de 2026
+
+O site público [recargas.morasio.shop](https://recargas.morasio.shop) serve o MD Recargas. O DNS público aponta para `morasio-digital.onrender.com`. Esse hostname não consta entre os serviços da workspace Render conectada. Os subdomínios `links.morasio.shop` e `email-track.morasio.shop` não apresentavam registros públicos nas consultas realizadas. Nenhum registro foi criado ou alterado.
+
+A workspace Render conectada lista `GameAO`, `morasiorja` e `morasiolearn1`. `morasiorja` aponta para `https://github.com/delvis1205/morasiorja`, não para este repositório. Seu branch de mesmo nome diverge do MDRecargas e ainda contém resultados antigos em `.manus/db/`. Não sincronizei nem alterei esse serviço como se fosse o deploy ativo.
+
+O site oficial da TelcoSMS afirma oferecer API REST documentada, mas não publica endpoint, autenticação, formato de resposta ou confirmação de suporte Flash na página consultada. Portanto, não alterei o runtime nem enviei SMS. [1]
+
+A documentação do Resend informa que o subdomínio de tracking configurado não pode ser removido, apenas trocado. Uma troca exige novo CNAME verificado e os valores anteriores continuam ativos. O valor `recargas` não foi apagado nem reutilizado para outro serviço. [2]
+
+A conta Cloudflare conectada continua sem a zona `morasio.shop`; os únicos buckets visíveis são `gameao` e `gameao-media`. A conta Supabase conectada só mostra `gameao-production`. Nenhum recurso desses serviços foi atribuído ao MD Recargas.
+
+## Referências
+
+[1]: https://telcosms.co.ao/ "TelcoSMS — site oficial"
+[2]: https://resend.com/docs/api-reference/domains/update-domain "Resend — Update Domain"
