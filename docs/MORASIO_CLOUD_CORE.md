@@ -6,9 +6,9 @@ Atualizado em 16 de dezembro de 2026. Este guia registra o estado verificado no 
 
 O projeto é Node.js/TypeScript com Express, tRPC, React/Vite e Drizzle ORM. `drizzle/schema.ts`, `server/db.ts` e as migrations usam MySQL/TiDB. O banco continua ligado por `DATABASE_URL`; nenhuma migration ou consulta destrutiva foi executada.
 
-O único projeto Supabase visível na conta conectada chama-se `gameao-production`. Ele usa PostgreSQL e não foi associado ao MD Recargas. O schema atual não pode ser apontado para PostgreSQL sem adaptação e plano de migração testado. Nenhum dado ou configuração Supabase foi alterado.
+Na rechecagem de 16 de dezembro de 2026, o único projeto Supabase visível continua sendo `gameao-production` (PostgreSQL 17.11.0.019, `eu-central-1`, ACTIVE_HEALTHY). Ele não foi associado ao MD Recargas. O schema atual não pode ser apontado para PostgreSQL sem adaptação e plano de migração testado. Nenhum dado ou configuração Supabase foi alterado.
 
-Uploads existentes continuam no Cloudinary. O pacote S3 no projeto, por si só, não habilita o R2. A conta Cloudflare conectada lista os buckets `gameao` e `gameao-media`, mas não há bucket identificado como MD Recargas nem acesso à zona DNS `morasio.shop`. Não foram criados buckets, tokens, políticas ou registros DNS.
+Uploads existentes continuam no Cloudinary. O pacote S3 no projeto, por si só, não habilita o R2. A rechecagem de 16 de dezembro de 2026 confirma que a conta Cloudflare conectada não tem a zona `morasio.shop` e lista apenas os buckets `gameao` e `gameao-media`. Não há bucket identificado como MD Recargas nem credenciais R2 disponíveis. Não foram criados buckets, tokens, políticas ou registros DNS.
 
 ## Estado por serviço
 
