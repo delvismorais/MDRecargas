@@ -9,6 +9,8 @@ import { sendEmail } from "./_core/email";
 import { generateEmailSubject, generateEmailHTML } from "./_core/emailTemplates";
 import { formatPrice } from "../client/src/const";
 import { runInBackground } from "./_core/background";
+import { randomUUID } from "node:crypto";
+import { decodeProofUpload, MAX_PROOF_BASE64_LENGTH, PROOF_MIME_TYPES, sanitizeUploadFilename } from "./_core/uploadValidation";
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -772,9 +774,9 @@ export const appRouter = router({
       .input(z.object({
         orderNumber: z.string().min(4).max(50),
         customerPhone: z.string().min(6).max(50),
-        fileData: z.string().min(1).max(7 * 1024 * 1024),
+        fileData: z.string().min(1).max(MAX_PROOF_BASE64_LENGTH),
         fileName: z.string().min(1).max(255),
-        mimeType: z.enum(["image/jpeg", "image/png", "image/webp", "application/pdf"]),
+        mimeType: z.enum(PROOF_MIME_TYPES),
       }))
       .mutation(async ({ input }) => {
         const { getOrderByNumber, getOrderWithItems, attachPaymentProof } = await import("./db");
@@ -787,11 +789,10 @@ export const appRouter = router({
           throw new Error("O telefone informado não corresponde a este pedido.");
         }
 
-        const fileBuffer = Buffer.from(input.fileData, "base64");
-        if (!fileBuffer.length || fileBuffer.length > 5 * 1024 * 1024) throw new Error("O comprovativo deve ter no máximo 5 MB.");
-        const safeName = input.fileName.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-180);
+        const fileBuffer = decodeProofUpload(input.fileData, input.mimeType);
+        const safeName = sanitizeUploadFilename(input.fileName);
         const { storagePut } = await import("./storage");
-        const { key, url } = await storagePut(`payment-proofs/${order.orderNumber}/${Date.now()}-${safeName}`, fileBuffer, input.mimeType);
+        const { key, url } = await storagePut(`payment-proofs/${order.orderNumber}/${randomUUID()}-${safeName}`, fileBuffer, input.mimeType);
         await attachPaymentProof(order.id, { url, fileKey: key, fileName: safeName, mimeType: input.mimeType });
 
         const refreshed = await getOrderWithItems(order.id);
@@ -1862,18 +1863,17 @@ export const appRouter = router({
           return { success: true };
         }),
 
-    uploadProof: publicProcedure
+    uploadProof: protectedProcedure
       .input(z.object({
-        fileData: z.string(),
-        fileName: z.string(),
-        mimeType: z.string(),
+        fileData: z.string().min(1).max(MAX_PROOF_BASE64_LENGTH),
+        fileName: z.string().min(1).max(255),
+        mimeType: z.enum(PROOF_MIME_TYPES),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
         const { storagePut } = await import("./storage");
-        const buffer = Buffer.from(input.fileData, "base64");
-        const timestamp = Date.now();
-        const random = Math.floor(Math.random() * 10000);
-        const fileKey = `proofs/${timestamp}-${random}-${input.fileName}`;
+        const buffer = decodeProofUpload(input.fileData, input.mimeType);
+        const fileKey = `proofs/${randomUUID()}-${sanitizeUploadFilename(input.fileName)}`;
         
         const { url } = await storagePut(fileKey, buffer, input.mimeType);
         return { url, fileKey };
