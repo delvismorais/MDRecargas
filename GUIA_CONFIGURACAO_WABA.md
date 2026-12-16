@@ -1,4 +1,4 @@
-_Este é um novo documento, pois o `GUIA_CONFIGURACAO_RENDER.md` original se refere a uma API de terceiros e não à API oficial da Meta._
+_Guia da integração oficial do WhatsApp Business (Meta) utilizada pela aplicação._
 
 # Guia de Configuração para a API Oficial do WhatsApp Business (Meta)
 

@@ -63,3 +63,5 @@ Se desejar apoiar a evolução da plataforma, utilize apenas os dados oficiais a
 ## Infraestrutura e configurações
 
 A integração com o padrão Morásio Cloud Core, o endpoint de saúde, a configuração de ambiente e as limitações atuais estão descritos em [docs/MORASIO_CLOUD_CORE.md](docs/MORASIO_CLOUD_CORE.md).
+
+Guias operacionais mantidos: [afiliados e publicação](GUIA_AFILIADOS_DEPLOY.md), [WhatsApp Business oficial](GUIA_CONFIGURACAO_WABA.md), [IA, emails e recuperação de vendas](GUIA_IA_EMAILS_AFILIADOS.md), [atualização SQL e Gemini](GUIA_SQL_E_GEMINI_RENDER.md) e [prompt do Assistente MD](ASSISTENTE_MD_PROMPT.md).
