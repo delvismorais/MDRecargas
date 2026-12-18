@@ -1,10 +1,9 @@
 export { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 
-// A marca pública do storefront é fixa para evitar que uma variável antiga de implantação exiba o nome anterior.
+// Logótipos servidos localmente a partir de client/public.
 export const APP_TITLE = "MD Recargas";
-
-export const APP_LOGO = "https://i.postimg.cc/k4qzP9Dy/MD-Recargas-branca.png";
-export const APP_LOGO_DARK = "https://i.postimg.cc/XNtYZKXs/MD-Recargas-22.png";
+export const APP_LOGO = "/logo2.png";
+export const APP_LOGO_DARK = "/logo11.png";
 
 // Generate login URL at runtime so redirect URI reflects the current origin.
 // A configuração OAuth pode não existir em ambientes locais ou após um deploy
