@@ -1,6 +1,6 @@
 # MD Recargas
 
-[![MD Recargas](https://i.postimg.cc/br7rzzVH/MD-Recargas.png)](https://recargas.morasio.shop)
+[![MD Recargas](https://i.postimg.cc/br7rzzVH/MD-Recargas.png)](https://recargas.morasio.online)
 
 > **Carregue. Jogue. Domine.**
 
@@ -8,8 +8,8 @@ A **MD Recargas** é uma plataforma angolana para recargas digitais, jogos, gift
 
 | Acesso | Contacto |
 |---|---|
-| **Plataforma** | [recargas.morasio.shop](https://recargas.morasio.shop) |
-| **E-mail** | [recargas@morasio.shop](mailto:recargas@morasio.shop) |
+| **Plataforma** | [recargas.morasio.online](https://recargas.morasio.online) |
+| **E-mail** | [recargas@morasio.online](mailto:recargas@morasio.online) |
 | **WhatsApp / Suporte** | [+244 973 929 712](https://wa.me/244973929712) |
 
 ## A plataforma
@@ -45,7 +45,7 @@ A plataforma adota uma linguagem gaming/editorial de alto contraste, com superf�
 |---|---|
 | **Responsável** | Delvis de Morais |
 | **Marca** | MD Recargas / Morásio Digital |
-| **E-mail oficial** | [recargas@morasio.shop](mailto:recargas@morasio.shop) |
+| **E-mail oficial** | [recargas@morasio.online](mailto:recargas@morasio.online) |
 | **WhatsApp** | [+244 973 929 712](https://wa.me/244973929712) |
 
 ## Donativos e apoio
