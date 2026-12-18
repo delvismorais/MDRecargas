@@ -12,7 +12,7 @@ import { formatPrice } from "@/const";
 import { getItemIdLabel, getItemIdValue } from "@/lib/invoiceHelpers";
 import { POINT_VALUE_CENTS } from "@shared/const";
 import { toast } from "sonner";
-import { Eye, Loader2, Trash2, AlertTriangle, ExternalLink, FileCheck, FileText, Search, SlidersHorizontal } from "lucide-react";
+import { Eye, Loader2, Trash2, AlertTriangle, ExternalLink, FileCheck, Search, SlidersHorizontal } from "lucide-react";
 
 const statusColors: Record<string, string> = {
   pending: "bg-yellow-500",
@@ -39,6 +39,7 @@ export default function AdminOrders() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [benefitFilter, setBenefitFilter] = useState("all");
+  const [proofPreview, setProofPreview] = useState<{ url: string; mimeType: string; fileName: string; orderNumber: string } | null>(null);
 
   const { data: orders, isLoading, refetch } = trpc.admin.orders.list.useQuery();
   const selectedOrderDetailsQuery = trpc.orders.getByNumber.useQuery(selectedOrder?.orderNumber || "", {
@@ -249,12 +250,12 @@ export default function AdminOrders() {
                         )}
                         Excluir
                       </Button>
-                      <DialogContent className="max-w-2xl">
-                        <DialogHeader>
+                      <DialogContent className="flex max-h-[90dvh] w-[calc(100%-1rem)] max-w-2xl flex-col gap-0 overflow-hidden p-0 sm:w-full">
+                        <DialogHeader className="shrink-0 border-b px-5 py-4 pr-14">
                           <DialogTitle>Detalhes do Pedido {order.orderNumber}</DialogTitle>
                         </DialogHeader>
-                        <div className="space-y-4">
-                          <div className="grid grid-cols-2 gap-4">
+                        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4">
+                          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div>
                               <Label>Cliente</Label>
                               <p className="text-sm">{order.customerName}</p>
@@ -315,7 +316,7 @@ export default function AdminOrders() {
 
                           <div className="rounded-lg border border-dashed border-black/20 bg-black/[.025] p-4">
                             <Label className="flex items-center gap-2"><FileCheck className="h-4 w-4 text-[#ee3c2d]" /> Comprovativo de Pagamento</Label>
-                            {order.proofUrl ? <div className="mt-3 space-y-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">{(order as any).proofFileName || "Arquivo enviado pelo cliente"}{(order as any).proofUploadedAt ? ` · ${new Date((order as any).proofUploadedAt).toLocaleString("pt-AO")}` : ""}</p><a href={order.proofUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-bold text-[#ee3c2d] hover:underline"><ExternalLink className="h-3.5 w-3.5" /> Abrir arquivo</a></div>{String((order as any).proofMimeType || "").startsWith("image/") ? <a href={order.proofUrl} target="_blank" rel="noopener noreferrer" className="block overflow-hidden border border-black/10 bg-white"><img src={order.proofUrl} alt={`Comprovativo do pedido ${order.orderNumber}`} className="max-h-72 w-full object-contain" /></a> : <a href={order.proofUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 border border-black/10 bg-white p-4 text-sm font-semibold hover:bg-[#f8f6f0]"><FileText className="h-6 w-6 text-[#ee3c2d]" /> Abrir comprovativo em PDF</a>}</div> : <p className="mt-2 text-sm text-muted-foreground">O cliente ainda não enviou comprovativo.</p>}
+                            {order.proofUrl ? <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-black/10 bg-white p-3"><div className="min-w-0"><p className="truncate text-xs font-semibold text-foreground">{(order as any).proofFileName || "Arquivo enviado pelo cliente"}</p>{(order as any).proofUploadedAt && <p className="mt-1 text-xs text-muted-foreground">Enviado em {new Date((order as any).proofUploadedAt).toLocaleString("pt-AO")}</p>}</div><Button type="button" size="sm" variant="outline" className="shrink-0 gap-2" onClick={() => setProofPreview({ url: order.proofUrl, mimeType: String((order as any).proofMimeType || ""), fileName: (order as any).proofFileName || "Comprovativo", orderNumber: order.orderNumber })}><Eye className="h-4 w-4" /> Ver comprovativo</Button></div> : <p className="mt-2 text-sm text-muted-foreground">O cliente ainda não enviou comprovativo.</p>}
                           </div>
 
                           {order.notes && (
@@ -374,6 +375,29 @@ export default function AdminOrders() {
           )}
         </CardContent>
       </Card>
+      <Dialog open={Boolean(proofPreview)} onOpenChange={(open) => !open && setProofPreview(null)}>
+        <DialogContent className="flex max-h-[92dvh] w-[calc(100%-1rem)] max-w-4xl flex-col gap-0 overflow-hidden p-0 sm:w-full">
+          <DialogHeader className="shrink-0 border-b px-5 py-4 pr-14">
+            <DialogTitle>Comprovativo do pedido {proofPreview?.orderNumber}</DialogTitle>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-auto bg-black/[.04] p-3 sm:p-6">
+            {proofPreview?.mimeType.startsWith("image/") ? (
+              <div className="flex min-h-[220px] items-center justify-center rounded-md border bg-white p-2 sm:min-h-[360px]">
+                <img src={proofPreview.url} alt={`Comprovativo do pedido ${proofPreview.orderNumber}`} className="max-h-[68dvh] w-full object-contain" />
+              </div>
+            ) : (
+              <iframe title={`Pré-visualização de ${proofPreview?.fileName || "comprovativo"}`} src={proofPreview?.url} className="h-[68dvh] min-h-[300px] w-full rounded-md border bg-white" />
+            )}
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t bg-background px-5 py-3">
+            <p className="max-w-[60%] truncate text-xs text-muted-foreground">{proofPreview?.fileName}</p>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" onClick={() => setProofPreview(null)}>Fechar</Button>
+              <Button asChild type="button" className="gap-2"><a href={proofPreview?.url} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" /> Abrir arquivo</a></Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
