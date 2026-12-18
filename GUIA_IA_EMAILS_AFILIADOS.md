@@ -39,7 +39,7 @@ Os modelos iniciais incluem venda atribuída, venda concluída, boas-vindas ao a
 A recuperação seleciona pedidos `pending` com mais de duas horas e endereço de e-mail, sem alterar o pedido. Cada pedido recebe no máximo uma mensagem por dia. O endpoint protegido é:
 
 ```bash
-curl -X POST "https://recargas.morasio.shop/api/internal/recovery/run" \\
+curl -X POST "https://recargas.morasio.online/api/internal/recovery/run" \\
   -H "x-recovery-secret: $RECOVERY_CRON_SECRET"
 ```
 

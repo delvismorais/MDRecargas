@@ -1,4 +1,4 @@
-const SITE_URL = "https://recargas.morasio.shop";
+const SITE_URL = "https://recargas.morasio.online";
 
 const STOP_WORDS = new Set([
   "a", "ao", "aos", "as", "com", "como", "da", "das", "de", "do", "dos", "e", "em", "esta", "este", "eu", "me", "minha", "meu", "na", "no", "o", "os", "para", "por", "pra", "preciso", "qual", "quais", "quanto", "quero", "recarga", "recargas", "se", "tem", "tenho", "um", "uma", "valor", "voces", "vocês", "jogo", "jogos", "custa", "custo", "preco", "preços",

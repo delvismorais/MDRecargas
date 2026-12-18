@@ -1,5 +1,5 @@
 # Robots.txt for Morásio Digital
-# https://recargas.morasio.shop
+# https://recargas.morasio.online
 
 User-agent: *
 Allow: /
@@ -18,7 +18,7 @@ Disallow: /buscar
 Crawl-delay: 1
 
 # Sitemap
-Sitemap: https://recargas.morasio.shop/sitemap.xml
+Sitemap: https://recargas.morasio.online/sitemap.xml
 
 # Google
 User-agent: Googlebot

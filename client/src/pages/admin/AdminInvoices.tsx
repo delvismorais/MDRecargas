@@ -249,7 +249,7 @@ export default function AdminInvoices() {
       doc.text(safeText(company.email), 50, 25);
       doc.text(safeText(company.phone), 50, 30);
       doc.text(safeText(company.address), 50, 35);
-      doc.text("Site: https://recargas.morasio.shop", 50, 40);
+      doc.text("Site: https://recargas.morasio.online", 50, 40);
 
       doc.setFontSize(20);
       doc.setTextColor(...primaryColor);
@@ -357,14 +357,14 @@ export default function AdminInvoices() {
       doc.text("Consulte o estado do seu pedido em:", 20, table.finalY + 30);
 
       doc.setTextColor(...primaryColor);
-      doc.text(`https://recargas.morasio.shop/acompanhar-pedido?orderNumber=${order.orderNumber}`, 20, table.finalY + 36);
+      doc.text(`https://recargas.morasio.online/acompanhar-pedido?orderNumber=${order.orderNumber}`, 20, table.finalY + 36);
 
       const pageHeight = doc.internal.pageSize.getHeight();
       const pageWidth = doc.internal.pageSize.getWidth();
 
       doc.setFontSize(9);
       doc.setTextColor(150, 150, 150);
-      doc.text("MD Recargas · Resumo comercial do pedido · Suporte: recargas@morasio.shop", pageWidth / 2, pageHeight - 10, { align: "center" });
+      doc.text("MD Recargas · Resumo comercial do pedido · Suporte: recargas@morasio.online", pageWidth / 2, pageHeight - 10, { align: "center" });
 
       doc.save(`Fatura_${order.orderNumber}.pdf`);
 

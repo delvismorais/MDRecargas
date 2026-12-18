@@ -31,7 +31,7 @@ export interface EmailTemplateData {
   customCtaLabel?: string | null;
 }
 
-const SITE_URL = "https://recargas.morasio.shop";
+const SITE_URL = "https://recargas.morasio.online";
 const BRAND_LOGO_URL = `${SITE_URL}/logo.png`;
 const HERO_IMAGE_URL = `${SITE_URL}/images/md-hero-recharge.jpg`;
 
@@ -137,7 +137,7 @@ export function generateNewsletterWelcomeText(name?: string | null): string {
     `Visite a loja: ${SITE_URL}/produtos`,
     "",
     "Obrigado por fazer parte da comunidade MD Recargas.",
-    "Suporte: recargas@morasio.shop | WhatsApp: +244 973 929 712",
+    "Suporte: recargas@morasio.online | WhatsApp: +244 973 929 712",
   ].join("\n");
 }
 
@@ -166,7 +166,7 @@ export function generateNewsletterWelcomeHTML(name?: string | null): string {
           <p style="margin:0 0 26px;font-size:14px;line-height:22px;color:#aaa9b1;">A partir de agora, poderá receber novidades, promoções e recargas em destaque diretamente no seu e-mail.</p>
           <a href="${productsUrl}" style="display:inline-block;padding:14px 20px;background:#f5b721;color:#171717;text-decoration:none;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;">Ver produtos</a>
         </td></tr>
-        <tr><td style="padding:18px 30px;border-top:1px solid #303038;text-align:center;font-size:11px;line-height:18px;color:#8f8f98;">MD Recargas · recargas@morasio.shop · WhatsApp +244 973 929 712</td></tr>
+        <tr><td style="padding:18px 30px;border-top:1px solid #303038;text-align:center;font-size:11px;line-height:18px;color:#8f8f98;">MD Recargas · recargas@morasio.online · WhatsApp +244 973 929 712</td></tr>
       </table>
     </td></tr>
   </table>
@@ -187,7 +187,7 @@ export function generateAccountWelcomeText(name?: string | null): string {
     `Explore a loja: ${SITE_URL}/produtos`,
     `Aceda à sua conta: ${SITE_URL}/login`,
     "",
-    "Se precisar de ajuda, fale connosco: recargas@morasio.shop | WhatsApp: +244 973 929 712",
+    "Se precisar de ajuda, fale connosco: recargas@morasio.online | WhatsApp: +244 973 929 712",
     "Obrigado por escolher a MD Recargas.",
   ].join("\n");
 }
@@ -222,7 +222,7 @@ export function generateAccountWelcomeHTML(name?: string | null): string {
           <a href="${productsUrl}" style="display:inline-block;padding:14px 21px;border-radius:7px;background:#f5b721;color:#171717;text-decoration:none;font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;">Explorar produtos</a>
           <p style="margin:24px 0 0;font-size:13px;line-height:20px;color:#aaa9b1;">Também pode <a href="${accountUrl}" style="color:#f5b721;text-decoration:underline;">aceder à sua conta</a> a qualquer momento.</p>
         </td></tr>
-        <tr><td style="padding:19px 24px;border-top:1px solid #303038;text-align:center;font-size:11px;line-height:18px;color:#8f8f98;">MD Recargas · recargas@morasio.shop · WhatsApp +244 973 929 712</td></tr>
+        <tr><td style="padding:19px 24px;border-top:1px solid #303038;text-align:center;font-size:11px;line-height:18px;color:#8f8f98;">MD Recargas · recargas@morasio.online · WhatsApp +244 973 929 712</td></tr>
       </table>
     </td></tr>
   </table>
@@ -263,7 +263,7 @@ export function generateEmailText(data: EmailTemplateData): string {
     `TOTAL: ${formatPrice(data.totalAmount)}`,
     "",
     `Acompanhe o pedido: ${SITE_URL}/pedido/${data.orderNumber}`,
-    "Suporte: recargas@morasio.shop | WhatsApp: +244 973 929 712",
+    "Suporte: recargas@morasio.online | WhatsApp: +244 973 929 712",
   ]
     .filter(Boolean)
     .join("\n");
@@ -431,7 +431,7 @@ export function generateEmailHTML(data: EmailTemplateData): string {
           <tr>
             <td class="mobile-pad" style="padding:22px 40px;background:#111116;border-top:1px solid #303038;text-align:center;">
               <p style="margin:0;font-family:Arial,sans-serif;font-size:12px;line-height:19px;color:#aaa9b1;">Precisa de ajuda? Responda a este e-mail ou fale com a nossa equipa.</p>
-              <p style="margin:8px 0 0;font-family:Arial,sans-serif;font-size:12px;font-weight:700;color:#f5b721;"><a href="mailto:recargas@morasio.shop" style="color:#f5b721;text-decoration:none;">recargas@morasio.shop</a> &nbsp;|&nbsp; <a href="https://wa.me/244973929712" style="color:#f5b721;text-decoration:none;">WhatsApp</a></p>
+              <p style="margin:8px 0 0;font-family:Arial,sans-serif;font-size:12px;font-weight:700;color:#f5b721;"><a href="mailto:recargas@morasio.online" style="color:#f5b721;text-decoration:none;">recargas@morasio.online</a> &nbsp;|&nbsp; <a href="https://wa.me/244973929712" style="color:#f5b721;text-decoration:none;">WhatsApp</a></p>
               <p style="margin:18px 0 0;font-family:Arial,sans-serif;font-size:10px;line-height:16px;color:#6f6e77;">MD Recargas · Angola · Mensagem automática sobre o pedido #${orderNumber}</p>
             </td>
           </tr>
@@ -471,7 +471,7 @@ export function generateInvoiceEmailHTML(data: InvoiceTemplateData): string {
   const company = {
     name: data.company?.name || "MD Recargas",
     nif: data.company?.nif || "5002678500",
-    email: data.company?.email || "recargas@morasio.shop",
+    email: data.company?.email || "recargas@morasio.online",
     phone: data.company?.phone || "+244 973 929 712",
     address: data.company?.address || "Luanda, Angola",
   };
@@ -629,7 +629,7 @@ export function generateAffiliateEmailText(data: AffiliateEmailTemplateData): st
     typeof data.commissionAmount === "number" ? `Comissão: ${formatPrice(data.commissionAmount)}` : "",
     data.trackingUrl ? `Acompanhar: ${data.trackingUrl}` : "",
     data.affiliateUrl ? `Área de afiliado: ${data.affiliateUrl}` : "",
-    "Suporte: recargas@morasio.shop | WhatsApp: +244 973 929 712",
+    "Suporte: recargas@morasio.online | WhatsApp: +244 973 929 712",
   ];
   return lines.filter(Boolean).join("\n\n");
 }
@@ -647,7 +647,7 @@ export function generateAffiliateEmailHTML(data: AffiliateEmailTemplateData): st
   const ctaUrl = data.trackingUrl || data.affiliateUrl || `${SITE_URL}/afiliados`;
   const heroImageUrl = escapeHtml(safeImageUrl(data.heroImageUrl || "/images/md-cta-games.jpg"));
 
-  return `<!doctype html><html lang="pt-AO"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${escapeHtml(generateAffiliateEmailSubject(data))}</title><style>@media only screen and (max-width:620px){.email-shell{width:100%!important}.mobile-pad{padding-left:22px!important;padding-right:22px!important}.hero-title{font-size:28px!important}}</style></head><body style="margin:0;padding:0;background:#0d0d10;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0d0d10;"><tr><td align="center" style="padding:26px 12px 38px;"><table role="presentation" class="email-shell" width="640" cellpadding="0" cellspacing="0" border="0" style="width:640px;max-width:640px;background:#17171c;border:1px solid #303038;border-radius:18px;overflow:hidden;"><tr><td style="height:6px;background:#f5b721;"></td></tr><tr><td style="background:#17171c url('${heroImageUrl}') center/cover no-repeat;"><div class="mobile-pad" style="padding:26px 40px;background:linear-gradient(90deg,rgba(17,17,22,.98),rgba(17,17,22,.78),rgba(17,17,22,.38));"><img src="${BRAND_LOGO_URL}" alt="MD Recargas" width="138" style="display:block;width:138px;height:auto;"/><div style="margin-top:18px;font:700 10px/15px Arial,sans-serif;letter-spacing:1.4px;color:#f5b721;">PROGRAMA DE AFILIADOS MD</div><div class="hero-title" style="margin-top:8px;font:800 34px/38px Arial,sans-serif;color:#fbfaf6;">${escapeHtml(copy.subject)}</div></div></td></tr><tr><td class="mobile-pad" style="padding:32px 40px 36px;"><p style="margin:0 0 10px;font:700 18px/25px Arial,sans-serif;color:#fbfaf6;">Olá, ${recipientName}!</p><p style="margin:0 0 12px;font:14px/21px Arial,sans-serif;color:#d9d7df;">${escapeHtml(copy.intro)}</p><p style="margin:0 0 22px;font:13px/20px Arial,sans-serif;color:#aaa9b1;">${escapeHtml(copy.message)}</p>${code ? `<div style="margin:0 0 22px;text-align:center;">${code}</div>` : ""}${details ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 26px;padding:10px 15px;background:#202027;border:1px solid #34343c;border-radius:10px;">${details}</table>` : ""}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="border-radius:9px;background:#f5b721;"><a href="${escapeHtml(ctaUrl)}" style="display:block;padding:16px 20px;font:800 13px/18px Arial,sans-serif;letter-spacing:.5px;color:#171717;text-decoration:none;">${escapeHtml(copy.ctaLabel)}</a></td></tr></table></td></tr><tr><td class="mobile-pad" style="padding:22px 40px;background:#111116;border-top:1px solid #303038;text-align:center;"><p style="margin:0;font:12px/19px Arial,sans-serif;color:#aaa9b1;">Precisa de ajuda? Responda a este e-mail ou fale com a equipa.</p><p style="margin:8px 0 0;font:700 12px/19px Arial,sans-serif;color:#f5b721;"><a href="mailto:recargas@morasio.shop" style="color:#f5b721;text-decoration:none;">recargas@morasio.shop</a> | <a href="https://wa.me/244973929712" style="color:#f5b721;text-decoration:none;">WhatsApp</a></p></td></tr></table></td></tr></table></body></html>`;
+  return `<!doctype html><html lang="pt-AO"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${escapeHtml(generateAffiliateEmailSubject(data))}</title><style>@media only screen and (max-width:620px){.email-shell{width:100%!important}.mobile-pad{padding-left:22px!important;padding-right:22px!important}.hero-title{font-size:28px!important}}</style></head><body style="margin:0;padding:0;background:#0d0d10;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0d0d10;"><tr><td align="center" style="padding:26px 12px 38px;"><table role="presentation" class="email-shell" width="640" cellpadding="0" cellspacing="0" border="0" style="width:640px;max-width:640px;background:#17171c;border:1px solid #303038;border-radius:18px;overflow:hidden;"><tr><td style="height:6px;background:#f5b721;"></td></tr><tr><td style="background:#17171c url('${heroImageUrl}') center/cover no-repeat;"><div class="mobile-pad" style="padding:26px 40px;background:linear-gradient(90deg,rgba(17,17,22,.98),rgba(17,17,22,.78),rgba(17,17,22,.38));"><img src="${BRAND_LOGO_URL}" alt="MD Recargas" width="138" style="display:block;width:138px;height:auto;"/><div style="margin-top:18px;font:700 10px/15px Arial,sans-serif;letter-spacing:1.4px;color:#f5b721;">PROGRAMA DE AFILIADOS MD</div><div class="hero-title" style="margin-top:8px;font:800 34px/38px Arial,sans-serif;color:#fbfaf6;">${escapeHtml(copy.subject)}</div></div></td></tr><tr><td class="mobile-pad" style="padding:32px 40px 36px;"><p style="margin:0 0 10px;font:700 18px/25px Arial,sans-serif;color:#fbfaf6;">Olá, ${recipientName}!</p><p style="margin:0 0 12px;font:14px/21px Arial,sans-serif;color:#d9d7df;">${escapeHtml(copy.intro)}</p><p style="margin:0 0 22px;font:13px/20px Arial,sans-serif;color:#aaa9b1;">${escapeHtml(copy.message)}</p>${code ? `<div style="margin:0 0 22px;text-align:center;">${code}</div>` : ""}${details ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 26px;padding:10px 15px;background:#202027;border:1px solid #34343c;border-radius:10px;">${details}</table>` : ""}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="border-radius:9px;background:#f5b721;"><a href="${escapeHtml(ctaUrl)}" style="display:block;padding:16px 20px;font:800 13px/18px Arial,sans-serif;letter-spacing:.5px;color:#171717;text-decoration:none;">${escapeHtml(copy.ctaLabel)}</a></td></tr></table></td></tr><tr><td class="mobile-pad" style="padding:22px 40px;background:#111116;border-top:1px solid #303038;text-align:center;"><p style="margin:0;font:12px/19px Arial,sans-serif;color:#aaa9b1;">Precisa de ajuda? Responda a este e-mail ou fale com a equipa.</p><p style="margin:8px 0 0;font:700 12px/19px Arial,sans-serif;color:#f5b721;"><a href="mailto:recargas@morasio.online" style="color:#f5b721;text-decoration:none;">recargas@morasio.online</a> | <a href="https://wa.me/244973929712" style="color:#f5b721;text-decoration:none;">WhatsApp</a></p></td></tr></table></td></tr></table></body></html>`;
 }
 
 
@@ -688,7 +688,7 @@ export const EMAIL_TEMPLATE_PRESETS: EmailTemplatePreset[] = [
 
 export function generateMarketingCampaignText(data: MarketingCampaignEmailData): string {
   const greeting = data.recipientName ? `Olá, ${data.recipientName}!` : "Olá!";
-  return ["MD RECARGAS", data.subject, greeting, data.body, `${data.ctaLabel}: ${data.ctaUrl || SITE_URL}`, "Suporte: recargas@morasio.shop | WhatsApp: +244 973 929 712"].join("\n\n");
+  return ["MD RECARGAS", data.subject, greeting, data.body, `${data.ctaLabel}: ${data.ctaUrl || SITE_URL}`, "Suporte: recargas@morasio.online | WhatsApp: +244 973 929 712"].join("\n\n");
 }
 
 export function generateMarketingCampaignHTML(data: MarketingCampaignEmailData): string {
@@ -700,7 +700,7 @@ export function generateMarketingCampaignHTML(data: MarketingCampaignEmailData):
   const ctaLabel = escapeHtml(data.ctaLabel.slice(0, 48));
   const heroImageUrl = escapeHtml(safeImageUrl(data.heroImageUrl || "/images/md-hero-recharge.jpg"));
   const secondaryImageUrl = escapeHtml(safeImageUrl(data.secondaryImageUrl || "/images/md-cta-games.jpg"));
-  return `<!doctype html><html lang="pt-AO"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${subject}</title></head><body style="margin:0;padding:0;background:#0d0d10;"><div style="display:none;max-height:0;overflow:hidden;opacity:0;">${preheader}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0d0d10;"><tr><td align="center" style="padding:26px 12px 38px;"><table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" style="width:640px;max-width:100%;background:#17171c;border:1px solid #303038;border-radius:18px;overflow:hidden;"><tr><td style="height:6px;background:#f5b721;"></td></tr><tr><td style="background:#17171c url('${heroImageUrl}') center/cover no-repeat;"><div style="padding:26px 40px;background:linear-gradient(90deg,rgba(17,17,22,.98),rgba(17,17,22,.78),rgba(17,17,22,.35));"><img src="${BRAND_LOGO_URL}" alt="MD Recargas" width="138" style="display:block;width:138px;height:auto;"/><p style="margin:20px 0 8px;font:700 10px/15px Arial,sans-serif;letter-spacing:1.4px;color:#f5b721;">MD RECARGAS</p><h1 style="margin:0;font:800 32px/38px Arial,sans-serif;color:#fbfaf6;">${subject}</h1></div></td></tr><tr><td style="padding:32px 40px 36px;"><p style="margin:0 0 14px;font:700 18px/25px Arial,sans-serif;color:#fbfaf6;">${greeting}</p><img src="${secondaryImageUrl}" alt="Imagem gamer MD Recargas" width="560" style="display:block;width:100%;max-width:560px;height:190px;object-fit:cover;border-radius:12px;margin:0 0 22px;border:1px solid #34343c;background:#111116;"/><div style="margin:0 0 26px;font:14px/23px Arial,sans-serif;color:#d9d7df;">${body}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="border-radius:9px;background:#f5b721;"><a href="${ctaUrl}" style="display:block;padding:16px 20px;font:800 13px/18px Arial,sans-serif;letter-spacing:.5px;color:#171717;text-decoration:none;">${ctaLabel}</a></td></tr></table></td></tr><tr><td style="padding:22px 40px;background:#111116;border-top:1px solid #303038;text-align:center;"><p style="margin:0;font:12px/19px Arial,sans-serif;color:#aaa9b1;">Precisa de ajuda? recargas@morasio.shop | WhatsApp +244 973 929 712</p></td></tr></table></td></tr></table></body></html>`;
+  return `<!doctype html><html lang="pt-AO"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${subject}</title></head><body style="margin:0;padding:0;background:#0d0d10;"><div style="display:none;max-height:0;overflow:hidden;opacity:0;">${preheader}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0d0d10;"><tr><td align="center" style="padding:26px 12px 38px;"><table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" style="width:640px;max-width:100%;background:#17171c;border:1px solid #303038;border-radius:18px;overflow:hidden;"><tr><td style="height:6px;background:#f5b721;"></td></tr><tr><td style="background:#17171c url('${heroImageUrl}') center/cover no-repeat;"><div style="padding:26px 40px;background:linear-gradient(90deg,rgba(17,17,22,.98),rgba(17,17,22,.78),rgba(17,17,22,.35));"><img src="${BRAND_LOGO_URL}" alt="MD Recargas" width="138" style="display:block;width:138px;height:auto;"/><p style="margin:20px 0 8px;font:700 10px/15px Arial,sans-serif;letter-spacing:1.4px;color:#f5b721;">MD RECARGAS</p><h1 style="margin:0;font:800 32px/38px Arial,sans-serif;color:#fbfaf6;">${subject}</h1></div></td></tr><tr><td style="padding:32px 40px 36px;"><p style="margin:0 0 14px;font:700 18px/25px Arial,sans-serif;color:#fbfaf6;">${greeting}</p><img src="${secondaryImageUrl}" alt="Imagem gamer MD Recargas" width="560" style="display:block;width:100%;max-width:560px;height:190px;object-fit:cover;border-radius:12px;margin:0 0 22px;border:1px solid #34343c;background:#111116;"/><div style="margin:0 0 26px;font:14px/23px Arial,sans-serif;color:#d9d7df;">${body}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="border-radius:9px;background:#f5b721;"><a href="${ctaUrl}" style="display:block;padding:16px 20px;font:800 13px/18px Arial,sans-serif;letter-spacing:.5px;color:#171717;text-decoration:none;">${ctaLabel}</a></td></tr></table></td></tr><tr><td style="padding:22px 40px;background:#111116;border-top:1px solid #303038;text-align:center;"><p style="margin:0;font:12px/19px Arial,sans-serif;color:#aaa9b1;">Precisa de ajuda? recargas@morasio.online | WhatsApp +244 973 929 712</p></td></tr></table></td></tr></table></body></html>`;
 }
 
 

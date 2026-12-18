@@ -8,15 +8,15 @@ O projeto é Node.js/TypeScript com Express, tRPC, React/Vite e Drizzle ORM. `dr
 
 Na rechecagem de 16 de dezembro de 2026, o único projeto Supabase visível continua sendo `gameao-production` (PostgreSQL 17.11.0.019, `eu-central-1`, ACTIVE_HEALTHY). Ele não foi associado ao MD Recargas. O schema atual não pode ser apontado para PostgreSQL sem adaptação e plano de migração testado. Nenhum dado ou configuração Supabase foi alterado.
 
-Uploads existentes continuam no Cloudinary. O pacote S3 no projeto, por si só, não habilita o R2. A rechecagem de 16 de dezembro de 2026 confirma que a conta Cloudflare conectada não tem a zona `morasio.shop` e lista apenas os buckets `gameao` e `gameao-media`. Não há bucket identificado como MD Recargas nem credenciais R2 disponíveis. Não foram criados buckets, tokens, políticas ou registros DNS.
+Uploads existentes continuam no Cloudinary. O pacote S3 no projeto, por si só, não habilita o R2. A rechecagem de 16 de dezembro de 2026 confirma que a conta Cloudflare conectada não tem a zona `morasio.online` e lista apenas os buckets `gameao` e `gameao-media`. Não há bucket identificado como MD Recargas nem credenciais R2 disponíveis. Não foram criados buckets, tokens, políticas ou registros DNS.
 
 ## Estado por serviço
 
 | Área | Estado verificado | Ação segura ou bloqueio |
 |---|---|---|
 | Supabase | Só há o projeto `gameao-production`, PostgreSQL 17; o app é MySQL/TiDB. | Não associar nem migrar sem confirmação de alvo e plano de migração. |
-| Cloudflare R2 | Buckets existentes são `gameao` e `gameao-media`; não há zona `morasio.shop` na conta conectada nem credenciais R2 disponíveis. | Não reutilizar recursos de outro produto. É necessária a conta/zone certa, um bucket aprovado e credenciais configuradas no provedor de execução. |
-| Resend | `morasio.shop` mantém envio ativo. DKIM e SPF de envio estão verificados. O estado atual está `partially_failed`; o CNAME de tracking `recargas` falhou. | Recebimento e tracking estão desativados. Nenhum DNS foi alterado porque `recargas.morasio.shop` é o host do site e a zona não está na conta Cloudflare conectada. |
+| Cloudflare R2 | Buckets existentes são `gameao` e `gameao-media`; não há zona `morasio.online` na conta conectada nem credenciais R2 disponíveis. | Não reutilizar recursos de outro produto. É necessária a conta/zone certa, um bucket aprovado e credenciais configuradas no provedor de execução. |
+| Resend | `morasio.online` mantém envio ativo. DKIM e SPF de envio estão verificados. O estado atual está `partially_failed`; o CNAME de tracking `recargas` falhou. | Recebimento e tracking estão desativados. Nenhum DNS foi alterado porque `recargas.morasio.online` é o host do site e a zona não está na conta Cloudflare conectada. |
 | Chave Resend | O nome `RESEND_API_KEY` consta na lista de variáveis de um serviço Render, mas os valores não são visíveis. | O serviço Render encontrado aponta para outro repositório (`delvis1205/morasiorja`), não para `delvismorais/MDRecargas`; não é seguro afirmar que essa chave esteja no deploy deste código nem que seja válida. Nenhum email real foi enviado. |
 | TelcoSMS | A documentação pública consultada não confirma endpoint, autenticação, resposta ou suporte Flash. O site oficial é [telcosms.co.ao](https://telcosms.co.ao/). | Não enviar SMS nem alterar o endpoint atual até o fornecedor fornecer documentação técnica aplicável à conta. |
 | Backups | Não há processo de exportação, destino externo, agendamento nem restore de teste neste repositório. O provedor/versão reais do banco de produção não foram confirmados. | Não agendar nem declarar backup válido sem acesso ao alvo correto, destino privado, credenciais, retenção e ambiente isolado de restauração. |
@@ -67,7 +67,7 @@ O middleware CORS agora só reflete origens presentes na allowlist exata e mant�
 ## Próximos passos externos
 
 1. Confirmar qual projeto PostgreSQL, se algum, foi aprovado para uma futura migração do MySQL/TiDB. Não usar `gameao-production` sem confirmação.
-2. Conectar a conta que contém a zona DNS `morasio.shop` e aprovar um bucket R2 dedicado. Configurar tokens no ambiente real, nunca no chat ou Git.
+2. Conectar a conta que contém a zona DNS `morasio.online` e aprovar um bucket R2 dedicado. Configurar tokens no ambiente real, nunca no chat ou Git.
 3. No Resend, o envio está habilitado. Para limpar o estado parcial, configurar um subdomínio de tracking que não colida com o site e publicar o CNAME na zona DNS correta. A chave deve ser validada no serviço que executa o MDRecargas sem enviar mensagem a cliente.
 4. Solicitar à TelcoSMS documentação de API e confirmação escrita do suporte Flash antes de qualquer mudança de runtime.
 5. Confirmar provedor do banco, bucket privado, retenção e canal de alertas; então implementar, agendar e testar uma restauração isolada.
@@ -86,7 +86,7 @@ O middleware CORS agora só reflete origens presentes na allowlist exata e mant�
 
 ## Rechecagem externa de 16 de dezembro de 2026
 
-O site público [recargas.morasio.shop](https://recargas.morasio.shop) serve o MD Recargas. O DNS público aponta para `morasio-digital.onrender.com`. Esse hostname não consta entre os serviços da workspace Render conectada. Os subdomínios `links.morasio.shop` e `email-track.morasio.shop` não apresentavam registros públicos nas consultas realizadas. Nenhum registro foi criado ou alterado.
+O site público [recargas.morasio.online](https://recargas.morasio.online) serve o MD Recargas. O DNS público aponta para `morasio-digital.onrender.com`. Esse hostname não consta entre os serviços da workspace Render conectada. Os subdomínios `links.morasio.online` e `email-track.morasio.online` não apresentavam registros públicos nas consultas realizadas. Nenhum registro foi criado ou alterado.
 
 A workspace Render conectada lista `GameAO`, `morasiorja` e `morasiolearn1`. `morasiorja` aponta para `https://github.com/delvis1205/morasiorja`, não para este repositório. Seu branch de mesmo nome diverge do MDRecargas e ainda contém resultados antigos em `.manus/db/`. Não sincronizei nem alterei esse serviço como se fosse o deploy ativo.
 
@@ -94,7 +94,7 @@ O site oficial da TelcoSMS afirma oferecer API REST documentada, mas não public
 
 A documentação do Resend informa que o subdomínio de tracking configurado não pode ser removido, apenas trocado. Uma troca exige novo CNAME verificado e os valores anteriores continuam ativos. O valor `recargas` não foi apagado nem reutilizado para outro serviço. [2]
 
-A conta Cloudflare conectada continua sem a zona `morasio.shop`; os únicos buckets visíveis são `gameao` e `gameao-media`. A conta Supabase conectada só mostra `gameao-production`. Nenhum recurso desses serviços foi atribuído ao MD Recargas.
+A conta Cloudflare conectada continua sem a zona `morasio.online`; os únicos buckets visíveis são `gameao` e `gameao-media`. A conta Supabase conectada só mostra `gameao-production`. Nenhum recurso desses serviços foi atribuído ao MD Recargas.
 
 ## Referências
 

@@ -36,7 +36,7 @@ export default function Privacy() {
               <section>
                 <h2 className="text-xl sm:text-2xl font-semibold mb-3 sm:mb-4">1. Introdução</h2>
                 <p className="leading-relaxed">
-                  A MD Recargas opera com o site https://recargas.morasio.shop . 
+                  A MD Recargas opera com o site https://recargas.morasio.online . 
                   Esta página informa você sobre nossas políticas de coleta, uso e divulgação de dados pessoais 
                   quando você usa nosso Site e as escolhas que você tem associadas a esses dados.
                 </p>
@@ -113,7 +113,7 @@ export default function Privacy() {
                   Se você tiver dúvidas sobre esta Política de Privacidade, entre em contato conosco em:
                 </p>
                 <ul className="space-y-2 ml-4 sm:ml-6">
-                  <li>E-mail: recargas@morasio.shop</li>
+                  <li>E-mail: recargas@morasio.online</li>
                   <li>WhatsApp: +244 973 929 712</li>
                 </ul>
               </section>

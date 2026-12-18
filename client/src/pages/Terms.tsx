@@ -36,7 +36,7 @@ export default function Terms() {
               <section>
                 <h2 className="text-xl sm:text-2xl font-semibold mb-3 sm:mb-4">1. Aceitação dos Termos</h2>
                 <p className="leading-relaxed">
-                  Ao acessar e usar o site da MD Recargas ( https://recargas.morasio.shop ), você concorda em estar
+                  Ao acessar e usar o site da MD Recargas ( https://recargas.morasio.online ), você concorda em estar
                   vinculado por estes Termos de Serviço. Se você não concorda com qualquer parte destes termos,
                   não use nosso Site.
                 </p>
@@ -150,7 +150,7 @@ export default function Terms() {
                   Se você tiver dúvidas sobre estes Termos de Serviço, entre em contato conosco em:
                 </p>
                 <ul className="space-y-2 ml-4 sm:ml-6">
-                  <li>E-mail: recargas@morasio.shop</li>
+                  <li>E-mail: recargas@morasio.online</li>
                   <li>WhatsApp: +244 973 929 712</li>
                 </ul>
               </section>

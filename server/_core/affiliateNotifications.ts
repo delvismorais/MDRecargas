@@ -6,7 +6,7 @@ import { generateDynamicEmailCopy } from "./emailAi";
 import { generateAffiliateEmailHTML, generateAffiliateEmailSubject, generateAffiliateEmailText } from "./emailTemplates";
 import { notifyAffiliateSaleSms } from "./sms";
 
-const SITE_URL = "https://recargas.morasio.shop";
+const SITE_URL = "https://recargas.morasio.online";
 
 type AffiliateRecipient = {
   id: number;

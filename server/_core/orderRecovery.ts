@@ -6,7 +6,7 @@ import { generateDynamicEmailCopy } from "./emailAi";
 import { generateEmailHTML, generateEmailSubject } from "./emailTemplates";
 import { ENV } from "./env";
 
-const SITE_URL = "https://recargas.morasio.shop";
+const SITE_URL = "https://recargas.morasio.online";
 
 async function claimRecovery(eventKey: string, orderId: number, destination: string) {
   const db = await getDb();

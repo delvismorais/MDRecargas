@@ -10,7 +10,7 @@ vi.mock('./env', () => ({
   },
 }));
 
-import { checkEmailService, sendEmail, sendEmailDetailed, sendAdminEmail } from './email';
+import { checkEmailService, normalizeEmailAddress, sendEmail, sendEmailDetailed, sendAdminEmail } from './email';
 
 describe('Email Service (Resend)', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
@@ -20,6 +20,12 @@ describe('Email Service (Resend)', () => {
     process.env.RESEND_API_KEY = 'test-resend-key';
     fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
+  });
+
+  it('should normalize malformed configured sender values to a valid address', () => {
+    expect(normalizeEmailAddress('MD Recargas')).toBe('recargas@morasio.online');
+    expect(normalizeEmailAddress('MD Recargas <recargas@morasio.online>')).toBe('recargas@morasio.online');
+    expect(normalizeEmailAddress('invalid@')).toBe('recargas@morasio.online');
   });
 
   it('should send email successfully', async () => {
@@ -34,6 +40,7 @@ describe('Email Service (Resend)', () => {
     expect(result).toBe(true);
     const [, request] = fetchMock.mock.calls[0];
     expect(JSON.parse(request.body)).toMatchObject({
+      from: 'MD Recargas <recargas@morasio.online>',
       to: ['test@example.com'],
       subject: 'Test Subject',
       html: '<p>Test content</p>',

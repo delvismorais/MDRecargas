@@ -101,7 +101,7 @@ export default function AdminMarketing() {
   const [campaignObjective, setCampaignObjective] = useState("");
   const [campaignOffer, setCampaignOffer] = useState("");
   const [campaignPresetId, setCampaignPresetId] = useState("");
-  const [campaignDraft, setCampaignDraft] = useState({ subject: "", preheader: "", body: "", ctaLabel: "Visitar a loja", ctaUrl: "https://recargas.morasio.shop", heroImageUrl: "", secondaryImageUrl: "", generatedHtml: "" });
+  const [campaignDraft, setCampaignDraft] = useState({ subject: "", preheader: "", body: "", ctaLabel: "Visitar a loja", ctaUrl: "https://recargas.morasio.online", heroImageUrl: "", secondaryImageUrl: "", generatedHtml: "" });
   const [campaignSelectedEmails, setCampaignSelectedEmails] = useState<string[]>([]);
   const [previewHtml, setPreviewHtml] = useState("");
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);

@@ -3,7 +3,7 @@ import { generateAccountWelcomeHTML, generateAccountWelcomeText, generateEmailHT
 
 describe("template de e-mail MD Recargas", () => {
   it("renderiza a imagem real do produto quando productImage está disponível", () => {
-    const productImage = "https://recargas.morasio.shop/uploads/ff_diamantes_100.png";
+    const productImage = "https://recargas.morasio.online/uploads/ff_diamantes_100.png";
 
     const html = generateEmailHTML({
       customerName: "Cliente de teste",
@@ -64,7 +64,7 @@ describe("template de e-mail MD Recargas", () => {
     expect(text).toContain("Olá, Jogador MD!");
     expect(text).toContain("INSCRIÇÃO CONFIRMADA");
     expect(html).toContain("Bem-vindo à MD Recargas, Jogador MD.");
-    expect(html).toContain("https://recargas.morasio.shop/produtos");
+    expect(html).toContain("https://recargas.morasio.online/produtos");
     expect(html).not.toContain("<script");
   });
 
@@ -76,8 +76,8 @@ describe("template de e-mail MD Recargas", () => {
     expect(text).toContain(`Olá, ${name}!`);
     expect(text).toContain("A sua conta foi criada com sucesso.");
     expect(html).toContain("lang=\"pt-AO\"");
-    expect(html).toContain("https://recargas.morasio.shop/produtos");
-    expect(html).toContain("https://recargas.morasio.shop/login");
+    expect(html).toContain("https://recargas.morasio.online/produtos");
+    expect(html).toContain("https://recargas.morasio.online/login");
     expect(html).toContain("Ana &lt;script&gt;alert(&#039;x&#039;)&lt;/script&gt;");
     expect(html).not.toContain("<script>");
     expect(text).not.toContain("newsletter");
@@ -91,14 +91,14 @@ describe("template de e-mail MD Recargas", () => {
       preheader: "Uma novidade para a sua próxima partida.",
       body: "Confira as novidades confirmadas.",
       ctaLabel: "Ver catálogo",
-      ctaUrl: "https://recargas.morasio.shop/produtos",
+      ctaUrl: "https://recargas.morasio.online/produtos",
       heroImageUrl: "/images/md-hero-recharge.jpg",
       secondaryImageUrl: "/games/free-fire.jpg",
     }, '<html><body><h1>{{subject}}</h1><p>{{body}}</p><a href="{{ctaUrl}}">{{ctaLabel}}</a><script>alert(1)</script></body></html>');
 
     expect(html).toContain("Novidade gamer");
     expect(html).toContain("Confira as novidades confirmadas.");
-    expect(html).toContain("https://recargas.morasio.shop/produtos");
+    expect(html).toContain("https://recargas.morasio.online/produtos");
     expect(html).not.toContain("<script");
   });
 
@@ -129,6 +129,6 @@ describe("template de e-mail MD Recargas", () => {
       }],
     });
 
-    expect(html).toContain("https://recargas.morasio.shop/uploads/ff_diamantes_100.png");
+    expect(html).toContain("https://recargas.morasio.online/uploads/ff_diamantes_100.png");
   });
 });

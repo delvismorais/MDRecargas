@@ -13,8 +13,8 @@ interface SEOMetadata {
 const DEFAULT_METADATA: SEOMetadata = {
   title: "Morásio Digital | Recarga de Jogos em Angola",
   description: "Recarga de diamantes para Free Fire, Delta Force, Black Clover e muito mais. Entrega instantânea, segura e com melhor preço em Angola.",
-  image: "https://recargas.morasio.shop/logo.png",
-  url: "https://recargas.morasio.shop",
+  image: "https://recargas.morasio.online/logo.png",
+  url: "https://recargas.morasio.online",
   type: "website"
 };
 
@@ -33,7 +33,7 @@ export async function getMetadataForUrl(urlPath: string): Promise<SEOMetadata> {
           title: `${post[0].title} | Blog Morásio Digital`,
           description: post[0].excerpt || post[0].content.substring(0, 160).replace(/[#*`]/g, '') + "...",
           image: post[0].imageUrl || DEFAULT_METADATA.image,
-          url: `https://recargas.morasio.shop${urlPath}`,
+          url: `https://recargas.morasio.online${urlPath}`,
           type: "article"
         };
       }
@@ -49,7 +49,7 @@ export async function getMetadataForUrl(urlPath: string): Promise<SEOMetadata> {
           title: `${product[0].name} | Morásio Digital`,
           description: product[0].shortDescription || product[0].description.substring(0, 160) + "...",
           image: product[0].imageUrl || DEFAULT_METADATA.image,
-          url: `https://recargas.morasio.shop${urlPath}`,
+          url: `https://recargas.morasio.online${urlPath}`,
           type: "product"
         };
       }
@@ -72,7 +72,7 @@ export async function getMetadataForUrl(urlPath: string): Promise<SEOMetadata> {
           title: `${decodedName} | Criador no Blog Morásio Digital`,
           description: `Veja todos os posts de ${decodedName} no Blog Morásio Digital. ${posts.length} artigos publicados sobre jogos e tecnologia.`,
           image: avatarUrl || DEFAULT_METADATA.image,
-          url: `https://recargas.morasio.shop${urlPath}`,
+          url: `https://recargas.morasio.online${urlPath}`,
           type: "profile"
         };
       }
@@ -88,7 +88,7 @@ export async function getMetadataForUrl(urlPath: string): Promise<SEOMetadata> {
           title: `Recargas ${cat[0].name} | Morásio Digital`,
           description: cat[0].description || `As melhores ofertas de recargas para ${cat[0].name} em Angola.`,
           image: cat[0].imageUrl || DEFAULT_METADATA.image,
-          url: `https://recargas.morasio.shop${urlPath}`,
+          url: `https://recargas.morasio.online${urlPath}`,
           type: "website"
         };
       }

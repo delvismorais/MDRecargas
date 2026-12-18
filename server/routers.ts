@@ -738,7 +738,7 @@ export const appRouter = router({
                   status: fullOrder.status,
                   totalAmount: formatPrice(fullOrder.totalAmount),
                   productSummary: fullOrder.items.map((item: any) => item.productName).filter(Boolean).slice(0, 3).join(", "),
-                  trackingUrl: `https://recargas.morasio.shop/pedido/${encodeURIComponent(fullOrder.orderNumber)}`,
+                  trackingUrl: `https://recargas.morasio.online/pedido/${encodeURIComponent(fullOrder.orderNumber)}`,
                 });
                 emailData.customSubject = copy.subject;
                 emailData.customIntro = copy.intro;
@@ -960,7 +960,7 @@ export const appRouter = router({
           const { renderGeneratedMarketingCampaignHTML } = await import("./_core/emailTemplates");
           const prompt = input.prompt?.trim() || `Crie um novo template HTML de e-mail para a MD Recargas. Nome do modelo: ${input.name}. Objetivo: ${input.objective}. Factos confirmados: ${input.facts || "nenhum facto adicional"}. Tom: ${input.tone}. Gere texto e HTML responsivo, profissional e variado, mantendo o visual gamer da loja.`;
           const draft = await generateMarketingDraft({ audience: input.audience === "affiliate" ? "affiliate" : "marketing", objective: input.objective, offer: input.facts, tone: input.tone, language: "pt-AO", prompt });
-          const previewData = { recipientName: input.audience === "affiliate" ? "Afiliado MD" : "Cliente MD", subject: draft.subject, preheader: draft.preheader, body: draft.body, ctaLabel: draft.ctaLabel, ctaUrl: input.audience === "affiliate" ? "https://recargas.morasio.shop/afiliados" : "https://recargas.morasio.shop/produtos", heroImageUrl: input.heroImageUrl, secondaryImageUrl: input.secondaryImageUrl };
+          const previewData = { recipientName: input.audience === "affiliate" ? "Afiliado MD" : "Cliente MD", subject: draft.subject, preheader: draft.preheader, body: draft.body, ctaLabel: draft.ctaLabel, ctaUrl: input.audience === "affiliate" ? "https://recargas.morasio.online/afiliados" : "https://recargas.morasio.online/produtos", heroImageUrl: input.heroImageUrl, secondaryImageUrl: input.secondaryImageUrl };
           return { ...draft, prompt, previewHtml: renderGeneratedMarketingCampaignHTML(previewData, draft.html) };
         }),
 
@@ -1056,7 +1056,7 @@ export const appRouter = router({
               preheader: input.preheader,
               body: `${input.body}\n\nCódigo de afiliado: ${affiliate.affiliateCode}`,
               ctaLabel: input.ctaLabel,
-              ctaUrl: "https://recargas.morasio.shop/afiliados",
+              ctaUrl: "https://recargas.morasio.online/afiliados",
               heroImageUrl: input.heroImageUrl,
               secondaryImageUrl: input.secondaryImageUrl,
             };
@@ -1095,7 +1095,7 @@ export const appRouter = router({
             preheader: input.preheader,
             body: `${input.body}\n\nCódigo de afiliado: ${affiliate?.affiliateCode || "MD-DEMO"}`,
             ctaLabel: input.ctaLabel,
-            ctaUrl: "https://recargas.morasio.shop/afiliados",
+            ctaUrl: "https://recargas.morasio.online/afiliados",
             heroImageUrl: input.heroImageUrl,
             secondaryImageUrl: input.secondaryImageUrl,
           };
@@ -1602,8 +1602,9 @@ export const appRouter = router({
 	          const { updateOrderStatus, getOrderWithItems, getUserByAffiliateCode, updateAffiliateBalance, updatePoints, getDb } = await import("./db");
 	          const { affiliateCommissions, orders } = await import("../drizzle/schema");
 	          const { eq, and } = await import("drizzle-orm");
-	          const { sendEmail, sendAdminEmail } = await import("./_core/email");
-	          const { generateEmailSubject, generateEmailHTML } = await import("./_core/emailTemplates");
+		          const { sendEmail, sendAdminEmail } = await import("./_core/email");
+		          const { generateEmailSubject, generateEmailHTML } = await import("./_core/emailTemplates");
+		          const { formatPrice } = await import("../client/src/const");
 	          
 	          const db = await getDb();
 	          if (!db) throw new Error("Database not available");
@@ -1626,7 +1627,7 @@ export const appRouter = router({
 
               // 2. Notificação E-mail Cliente (Template Rico + copy dinâmica)
               if (order.customerEmail) {
-			                const emailData = {
+				                const emailData: any = {
 			                  customerName: order.customerName,
 			                  orderNumber: order.orderNumber,
 			                  status: input.status as any,
@@ -1653,7 +1654,7 @@ export const appRouter = router({
                   status: input.status,
                   totalAmount: formatPrice(order.totalAmount),
                   productSummary: order.items.map((item: any) => item.productName).filter(Boolean).slice(0, 3).join(", "),
-                  trackingUrl: `https://recargas.morasio.shop/pedido/${encodeURIComponent(order.orderNumber)}`,
+                  trackingUrl: `https://recargas.morasio.online/pedido/${encodeURIComponent(order.orderNumber)}`,
                 });
                 emailData.customSubject = copy.subject;
                 emailData.customIntro = copy.intro;
@@ -1668,7 +1669,6 @@ export const appRouter = router({
 			              }
 
 			              // 3. Notificação Admin
-			              const { formatPrice } = await import("../client/src/const");
 			              tasks.push(sendAdminEmail({
 			                subject: `Status Alterado - Pedido #${order.orderNumber}`,
 			                text: `O status do pedido #${order.orderNumber} foi alterado para: ${input.status}.\n\n` +
@@ -2133,7 +2133,7 @@ export const appRouter = router({
               result += ` | Categoria: ${p.categoryName || "Sem categoria"}`;
               if (p.bonus) result += ` | Bónus: ${p.bonus}`;
               if (p.shortDescription) result += ` | ${p.shortDescription}`;
-              if (p.slug) result += ` | Link: https://recargas.morasio.shop/produto/${p.slug}`;
+              if (p.slug) result += ` | Link: https://recargas.morasio.online/produto/${p.slug}`;
               result += `\n`;
             });
             if (productsToShow.length > 15) result += `...e mais ${productsToShow.length - 15} produtos disponíveis.\n`;
@@ -2147,7 +2147,7 @@ export const appRouter = router({
             if (banners.length > 0) {
               banners.forEach((b: any) => {
                 const bannerLink = b.linkUrl
-                  ? (b.linkUrl.startsWith("http") ? b.linkUrl : `https://recargas.morasio.shop${b.linkUrl}`)
+                  ? (b.linkUrl.startsWith("http") ? b.linkUrl : `https://recargas.morasio.online${b.linkUrl}`)
                   : "";
                 result += `- ${b.title}${b.description ? ': ' + b.description : ''}${bannerLink ? ` | Link: ${bannerLink}` : ""}\n`;
               });
@@ -2181,12 +2181,12 @@ export const appRouter = router({
             result += "- Comissões podem ser sacadas via métodos de pagamento disponíveis\n";
             
             result += "\n🔗 LINKS ÚTEIS:\n";
-            result += "- Site: https://recargas.morasio.shop\n";
-            result += "- Acompanhar Pedido: https://recargas.morasio.shop/acompanhar-pedido\n";
-            result += "- Blog: https://recargas.morasio.shop/blog\n";
-            result += "- Baixar Fatura: https://recargas.morasio.shop/baixar-fatura\n";
+            result += "- Site: https://recargas.morasio.online\n";
+            result += "- Acompanhar Pedido: https://recargas.morasio.online/acompanhar-pedido\n";
+            result += "- Blog: https://recargas.morasio.online/blog\n";
+            result += "- Baixar Fatura: https://recargas.morasio.online/baixar-fatura\n";
             result += "- WhatsApp: +244 973 929 712\n";
-            result += "- E-mail: recargas@morasio.shop\n";
+            result += "- E-mail: recargas@morasio.online\n";
             
             result += "\n🏢 SOBRE A EMPRESA:\n";
             result += "- Nome: MD Recargas (Morásio Digital)\n";
@@ -2222,7 +2222,7 @@ export const appRouter = router({
                 if (post.excerpt) result += `   Resumo: ${post.excerpt}\n`;
                 if (post.category) result += `   Categoria: ${post.category}\n`;
                 result += `   Autor: ${post.author || 'Morásio Digital'}\n`;
-                result += `   Link: https://recargas.morasio.shop/blog/post/${post.slug}\n\n`;
+                result += `   Link: https://recargas.morasio.online/blog/post/${post.slug}\n\n`;
               });
             } else {
               result += "Nenhum post publicado encontrado.\n";
@@ -2237,7 +2237,7 @@ export const appRouter = router({
             if (!order) return `Pedido "${orderNumber}" não encontrado. Verifique o número e tente novamente.`;
             const normalizePhone = (value: string) => value.replace(/\D/g, "");
             if (normalizePhone(order.customerPhone) !== normalizePhone(customerPhone)) {
-              return "Não foi possível confirmar o telefone deste pedido. Para proteger a compra, use a página https://recargas.morasio.shop/acompanhar-pedido com os dados usados no checkout.";
+              return "Não foi possível confirmar o telefone deste pedido. Para proteger a compra, use a página https://recargas.morasio.online/acompanhar-pedido com os dados usados no checkout.";
             }
             
             const statusMap: Record<string, string> = {
@@ -2259,7 +2259,7 @@ export const appRouter = router({
                 result += `- ${item.productName} (${item.gameName}) x${item.quantity} = ${((item.productPrice * item.quantity) / 100).toFixed(2)} Kz\n`;
               });
             }
-            result += `\nLink para acompanhar: https://recargas.morasio.shop/pedido/${order.orderNumber}\n`;
+            result += `\nLink para acompanhar: https://recargas.morasio.online/pedido/${order.orderNumber}\n`;
             return result;
           }
         };
@@ -3515,7 +3515,7 @@ freefire: router({
         const recipients = input.emails.filter((email) => allowedEmails.has(email.toLowerCase()));
         const results = [];
         for (const email of recipients) {
-          const data = { recipientName: null, subject: input.subject, preheader: input.preheader, body: input.body, ctaLabel: input.ctaLabel, ctaUrl: input.ctaUrl || "https://recargas.morasio.shop", heroImageUrl: input.heroImageUrl, secondaryImageUrl: input.secondaryImageUrl };
+          const data = { recipientName: null, subject: input.subject, preheader: input.preheader, body: input.body, ctaLabel: input.ctaLabel, ctaUrl: input.ctaUrl || "https://recargas.morasio.online", heroImageUrl: input.heroImageUrl, secondaryImageUrl: input.secondaryImageUrl };
           const result = await sendEmailDetailed({ to: email, subject: input.subject, text: generateMarketingCampaignText(data), html: renderGeneratedMarketingCampaignHTML(data, input.generatedHtml), fromType: "noreply" });
           results.push({ email, success: result.success, error: result.error });
         }
@@ -3536,7 +3536,7 @@ freefire: router({
       .mutation(async ({ input, ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
         const { renderGeneratedMarketingCampaignHTML, generateMarketingCampaignText } = await import("./_core/emailTemplates");
-        const data = { recipientName: "Jogador MD", subject: input.subject, preheader: input.preheader, body: input.body, ctaLabel: input.ctaLabel, ctaUrl: input.ctaUrl || "https://recargas.morasio.shop", heroImageUrl: input.heroImageUrl, secondaryImageUrl: input.secondaryImageUrl };
+        const data = { recipientName: "Jogador MD", subject: input.subject, preheader: input.preheader, body: input.body, ctaLabel: input.ctaLabel, ctaUrl: input.ctaUrl || "https://recargas.morasio.online", heroImageUrl: input.heroImageUrl, secondaryImageUrl: input.secondaryImageUrl };
         return { html: renderGeneratedMarketingCampaignHTML(data, input.generatedHtml), text: generateMarketingCampaignText(data) };
       }),
 

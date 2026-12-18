@@ -18,7 +18,7 @@ export const ENV = {
   corsAllowedOrigins: process.env.CORS_ALLOWED_ORIGINS?.trim() || "",
   rateLimitEnabled: /^(1|true|yes|sim)$/i.test(process.env.RATE_LIMIT_ENABLED || "false"),
   trustProxyHops,
-  resendFromEmail: process.env.RESEND_FROM_EMAIL?.trim() || process.env.EMAIL_FROM?.trim() || "recargas@morasio.shop",
+  resendFromEmail: process.env.RESEND_FROM_EMAIL?.trim() || process.env.EMAIL_FROM?.trim() || "recargas@morasio.online",
   resendFromName: process.env.RESEND_FROM_NAME?.trim() || "MD Recargas",
   resendReplyTo: process.env.RESEND_REPLY_TO?.trim() || process.env.EMAIL_REPLY_TO?.trim() || "",
   oAuthServerUrl: process.env.OAUTH_SERVER_URL ?? "",
@@ -54,9 +54,9 @@ export const ENV = {
     ? process.env.EMAIL_REQUIRE_TLS.toLowerCase() === "true"
     : emailPort !== 465,
   // Sem ADMIN_EMAIL explícito, use a mesma caixa SMTP validada para não perder alertas automáticos.
-  adminEmail: process.env.ADMIN_EMAIL?.trim() || process.env.EMAIL_USER?.trim() || "mdrecargas@morasio.shop",
+  adminEmail: process.env.ADMIN_EMAIL?.trim() || process.env.EMAIL_USER?.trim() || "mdrecargas@morasio.online",
   resendApiKey: process.env.RESEND_API_KEY || "",
-  emailNoreply: process.env.EMAIL_NOREPLY || "MD Recargas <noreply@morasio.shop>",
+  emailNoreply: process.env.EMAIL_NOREPLY || "MD Recargas <noreply@morasio.online>",
   aiEmailsEnabled: /^(1|true|yes|sim)$/i.test(process.env.AI_EMAILS_ENABLED || ""),
   emailRecoveryEnabled: !/^(0|false|no|nao)$/i.test(process.env.EMAIL_RECOVERY_ENABLED || "true"),
   recoveryCronSecret: process.env.RECOVERY_CRON_SECRET?.trim() ?? "",

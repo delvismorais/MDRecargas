@@ -184,9 +184,9 @@ export function createOrganizationSchema() {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: 'Morásio Digital',
-    url: 'https://recargas.morasio.shop',
+    url: 'https://recargas.morasio.online',
     description: 'Recarga de diamantes para Free Fire e outros jogos',
-    logo: 'https://recargas.morasio.shop/logo.png',
+    logo: 'https://recargas.morasio.online/logo.png',
     sameAs: [
       'https://www.facebook.com/morasiodigital',
       'https://www.instagram.com/morasiodigital',
@@ -196,7 +196,7 @@ export function createOrganizationSchema() {
       '@type': 'ContactPoint',
       contactType: 'Customer Service',
       telephone: '+244 973929712',
-      email: 'recargas@morasio.shop',
+      email: 'recargas@morasio.online',
     },
   };
 }
@@ -217,7 +217,7 @@ export function createProductSchema(product: {
     '@type': 'Product',
     name: product.name,
     description: product.description,
-    image: product.image || 'https://recargas.morasio.shop/logo.png',
+    image: product.image || 'https://recargas.morasio.online/logo.png',
     ...(typeof product.price === 'number' && product.price > 0 && {
       offers: {
         '@type': 'Offer',
@@ -268,7 +268,7 @@ export function createBlogPostSchema(post: {
 export const DEFAULT_SEO_CONFIG: SEOConfig = {
   title: 'Morásio Digital | Recarga Jogo Angola',
   description: 'Recarga de diamantes para Free Fire e outros jogos em Angola. Rápido, seguro e com melhor preço. Compre agora!',
-  image: 'https://recargas.morasio.shop/logo.png',
+  image: 'https://recargas.morasio.online/logo.png',
   keywords: [
     'recarga free fire',
     'diamantes free fire',

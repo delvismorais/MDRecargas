@@ -35,7 +35,7 @@ export const getLoginUrl = () => {
   }
 };
 
-export const CONTACT_EMAIL = "recargas@morasio.shop";
+export const CONTACT_EMAIL = "recargas@morasio.online";
 export const CONTACT_PHONE = "+244 973 929 712";
 export const CONTACT_WHATSAPP = "244973929712";
 

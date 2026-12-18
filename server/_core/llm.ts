@@ -312,7 +312,7 @@ async function invokeOpenAICompatibleProvider(params: InvokeParams, options: { b
       "Content-Type": "application/json",
       Authorization: `Bearer ${options.apiKey}`,
       ...(options.provider === "openrouter" ? {
-        "HTTP-Referer": "https://recargas.morasio.shop",
+        "HTTP-Referer": "https://recargas.morasio.online",
         "X-Title": "MD Recargas Assistente",
       } : {}),
     },

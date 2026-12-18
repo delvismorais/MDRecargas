@@ -139,7 +139,7 @@ export default function PublicInvoiceDownload() {
 
     setIsGenerating(true);
     try {
-      const company = companyData?.company || { name: "MD Recargas", nif: "5002678500", email: "recargas@morasio.shop", phone: "+244 973 929 712", address: "Luanda, Angola", logo: "" };
+      const company = companyData?.company || { name: "MD Recargas", nif: "5002678500", email: "recargas@morasio.online", phone: "+244 973 929 712", address: "Luanda, Angola", logo: "" };
 
       const doc = new jsPDF({
         orientation: "portrait",
@@ -175,7 +175,7 @@ export default function PublicInvoiceDownload() {
       doc.text(safeText(company.email), 50, 25);
       doc.text(safeText(company.phone), 50, 30);
       doc.text(safeText(company.address), 50, 35);
-      doc.text("Site: https://recargas.morasio.shop", 50, 40);
+      doc.text("Site: https://recargas.morasio.online", 50, 40);
 
       // Titulo FATURA
       doc.setFontSize(20);
@@ -270,7 +270,7 @@ export default function PublicInvoiceDownload() {
       doc.setTextColor(107, 114, 128);
       doc.text("Consulte o estado do seu pedido em:", 20, table.finalY + 30);
       doc.setTextColor(...primaryColor);
-      doc.text(`https://recargas.morasio.shop/acompanhar-pedido?orderNumber=${order.orderNumber}`, 20, table.finalY + 36);
+      doc.text(`https://recargas.morasio.online/acompanhar-pedido?orderNumber=${order.orderNumber}`, 20, table.finalY + 36);
 
       // Rodapé
       const pageHeight = doc.internal.pageSize.getHeight();

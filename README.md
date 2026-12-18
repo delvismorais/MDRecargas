@@ -29,11 +29,11 @@ A MD Recargas reúne um catálogo de recargas e produtos digitais, checkout guia
 
 ### Página inicial
 
-![Página inicial da MD Recargas](https://recargas.morasio.shop/images/md-home-screenshot.png)
+![Página inicial da MD Recargas](https://recargas.morasio.online/images/md-home-screenshot.png)
 
 ### Suporte e Assistente MD
 
-![Central de suporte da MD Recargas](https://recargas.morasio.shop/images/md-support-screenshot.png)
+![Central de suporte da MD Recargas](https://recargas.morasio.online/images/md-support-screenshot.png)
 
 ## Identidade MD Recargas
 

@@ -96,7 +96,7 @@ export default function AdminEmailGenerator() {
   const handlePreviewGeneratedTemplate = async () => {
     if (!generatedTemplate) return;
     try {
-      const result = await previewGeneratedTemplateMutation.mutateAsync({ subject: generatedTemplate.subject, preheader: generatedTemplate.preheader, body: generatedTemplate.body, ctaLabel: generatedTemplate.ctaLabel, ctaUrl: templateGenerator.audience === "affiliate" ? "https://recargas.morasio.shop/afiliados" : "https://recargas.morasio.shop/produtos", generatedHtml: generatedTemplate.html });
+      const result = await previewGeneratedTemplateMutation.mutateAsync({ subject: generatedTemplate.subject, preheader: generatedTemplate.preheader, body: generatedTemplate.body, ctaLabel: generatedTemplate.ctaLabel, ctaUrl: templateGenerator.audience === "affiliate" ? "https://recargas.morasio.online/afiliados" : "https://recargas.morasio.online/produtos", generatedHtml: generatedTemplate.html });
       setGeneratedTemplate((current: any) => ({ ...current, previewHtml: result.html }));
       setTemplatePreviewOpen(true);
     } catch (error: any) {

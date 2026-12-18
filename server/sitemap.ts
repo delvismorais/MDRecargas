@@ -3,7 +3,7 @@ import { getDb } from "./db";
 import { products, categories, blogPosts } from "../drizzle/schema";
 import { eq, desc } from "drizzle-orm";
 
-const DOMAIN = "https://recargas.morasio.shop";
+const DOMAIN = "https://recargas.morasio.online";
 
 // Escapar caracteres inválidos no XML
 function escapeXml(value: string) {

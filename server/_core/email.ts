@@ -8,8 +8,8 @@ export interface EmailOptions {
   html?: string;
   /**
    * Define o remetente do e-mail.
-   * 'noreply' -> noreply@morasio.shop (automático)
-   * 'support' -> recargas@morasio.shop (manual/suporte)
+   * 'noreply' -> noreply@morasio.online (automático)
+   * 'support' -> recargas@morasio.online (manual/suporte)
    */
   fromType?: 'noreply' | 'support' | 'default';
 }
@@ -47,12 +47,34 @@ function htmlToText(html?: string): string | undefined {
     .trim();
 }
 
-function getFromEmail(fromType: EmailOptions['fromType']): string {
-  const address = ENV.resendFromEmail || 'recargas@morasio.shop';
-  const name = ENV.resendFromName || 'MD Recargas';
-  if (fromType === 'noreply') return `${name} <${address}>`;
-  if (fromType === 'support') return `${name} <${address}>`;
+const FALLBACK_FROM = 'recargas@morasio.online';
+const EMAIL_ADDRESS_RE = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+
+/** Normaliza endereços legados para que o Resend receba sempre um formato válido. */
+export function normalizeEmailAddress(value: unknown, fallback = FALLBACK_FROM): string {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  const match = raw.match(/^\s*(?:([^<>]*)\s*)?<([^<>]+)>\s*$/);
+  const address = (match ? match[2] : raw).trim();
+  return EMAIL_ADDRESS_RE.test(address) ? address : fallback;
+}
+
+function getDisplayName(value: unknown, fallback = 'MD Recargas'): string {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  const match = raw.match(/^\s*([^<>]+?)\s*<[^<>]+>\s*$/);
+  return (match?.[1] || raw).trim() || fallback;
+}
+
+function getFromEmail(_fromType: EmailOptions['fromType']): string {
+  const configured = ENV.resendFromEmail || process.env.RESEND_FROM_EMAIL || process.env.EMAIL_FROM;
+  const address = normalizeEmailAddress(configured);
+  const name = getDisplayName(ENV.resendFromName || process.env.RESEND_FROM_NAME);
   return `${name} <${address}>`;
+}
+
+function getReplyTo(): string | undefined {
+  const configured = ENV.resendReplyTo || process.env.RESEND_REPLY_TO || process.env.EMAIL_REPLY_TO;
+  if (!configured) return undefined;
+  return normalizeEmailAddress(configured, '') || undefined;
 }
 
 function getApiKey(): string | undefined {
@@ -76,7 +98,7 @@ function buildEmailBody(options: EmailOptions) {
     subject: options.subject,
     html: options.html || text || '',
     text: text || undefined,
-    reply_to: ENV.resendReplyTo || undefined,
+    reply_to: getReplyTo(),
   };
 }
 
@@ -165,7 +187,7 @@ export function getEmailConfigStatus() {
     host: 'api.resend.com',
     port: 443,
     user: 'api',
-    from: 'recargas@morasio.shop',
+    from: 'recargas@morasio.online',
     issue: hasKey ? null : 'Configuração pendente: Adicione RESEND_API_KEY no Render.',
   };
 }
@@ -174,7 +196,7 @@ export function getEmailConfigStatus() {
  * Envia um e-mail para o administrador do sistema.
  */
 export async function sendAdminEmail(options: Omit<EmailOptions, 'to'>): Promise<boolean> {
-  const adminEmail = process.env.ADMIN_EMAIL || 'mdrecargas@morasio.shop';
+  const adminEmail = process.env.ADMIN_EMAIL || 'mdrecargas@morasio.online';
   return sendEmail({
     ...options,
     to: adminEmail,

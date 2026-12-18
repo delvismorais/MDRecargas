@@ -15,17 +15,17 @@ function makeResponse() {
 
 describe("HTTP security middleware", () => {
   it("accepts only exact HTTP(S) origins and removes duplicates", () => {
-    expect(parseCorsAllowedOrigins("https://recargas.morasio.shop, https://recargas.morasio.shop,*,https://other.test/path,ftp://bad.test"))
-      .toEqual(["https://recargas.morasio.shop"]);
+    expect(parseCorsAllowedOrigins("https://recargas.morasio.online, https://recargas.morasio.online,*,https://other.test/path,ftp://bad.test"))
+      .toEqual(["https://recargas.morasio.online"]);
   });
 
   it("adds credentialed CORS headers only to an allowlisted origin", () => {
-    const req: any = { get: () => "https://recargas.morasio.shop", method: "GET" };
+    const req: any = { get: () => "https://recargas.morasio.online", method: "GET" };
     const res = makeResponse();
     const next = vi.fn();
-    createCorsMiddleware(["https://recargas.morasio.shop"])(req, res, next);
+    createCorsMiddleware(["https://recargas.morasio.online"])(req, res, next);
     expect(res.vary).toHaveBeenCalledWith("Origin");
-    expect(res.setHeader).toHaveBeenCalledWith("Access-Control-Allow-Origin", "https://recargas.morasio.shop");
+    expect(res.setHeader).toHaveBeenCalledWith("Access-Control-Allow-Origin", "https://recargas.morasio.online");
     expect(res.setHeader).toHaveBeenCalledWith("Access-Control-Allow-Credentials", "true");
     expect(next).toHaveBeenCalledOnce();
   });
@@ -34,7 +34,7 @@ describe("HTTP security middleware", () => {
     const req: any = { get: () => "https://attacker.test", method: "OPTIONS" };
     const res = makeResponse();
     const next = vi.fn();
-    createCorsMiddleware(["https://recargas.morasio.shop"])(req, res, next);
+    createCorsMiddleware(["https://recargas.morasio.online"])(req, res, next);
     expect(res.vary).toHaveBeenCalledWith("Origin");
     expect(res.setHeader).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(204);

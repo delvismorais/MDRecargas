@@ -148,7 +148,7 @@ export default function OrderTracking() {
     if (!order) return;
     setIsGenerating(true);
     try {
-      const company = companyData?.company || { name: "MD Recargas", nif: "5002678500", email: "recargas@morasio.shop", phone: "+244 973 929 712", address: "Luanda, Angola", logo: "" };
+      const company = companyData?.company || { name: "MD Recargas", nif: "5002678500", email: "recargas@morasio.online", phone: "+244 973 929 712", address: "Luanda, Angola", logo: "" };
       const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
       const primaryColor: [number, number, number] = [37, 99, 235];
 
@@ -174,7 +174,7 @@ export default function OrderTracking() {
       doc.text(company.email, 50, 25);
       doc.text(company.phone, 50, 30);
       doc.text(company.address, 50, 35);
-      doc.text("Site: https://recargas.morasio.shop", 50, 40);
+      doc.text("Site: https://recargas.morasio.online", 50, 40);
 
       doc.setFontSize(20);
       doc.setTextColor(31, 41, 55);
