@@ -2,8 +2,8 @@ export { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 
 // Logótipos servidos localmente a partir de client/public.
 export const APP_TITLE = "MD Recargas";
-export const APP_LOGO = "/logo2.png";
-export const APP_LOGO_DARK = "/logo11.png";
+export const APP_LOGO = "/MDLogo-natal.png";
+export const APP_LOGO_DARK = "/MDLogo-natal.png";
 
 // Generate login URL at runtime so redirect URI reflects the current origin.
 // A configuração OAuth pode não existir em ambientes locais ou após um deploy
