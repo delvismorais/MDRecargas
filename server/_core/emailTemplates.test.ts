@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateEmailHTML, generateEmailText, generateInvoiceEmailHTML, generateNewsletterWelcomeHTML, generateNewsletterWelcomeText, renderGeneratedMarketingCampaignHTML } from "./emailTemplates";
+import { generateAccountWelcomeHTML, generateAccountWelcomeText, generateEmailHTML, generateEmailText, generateInvoiceEmailHTML, generateNewsletterWelcomeHTML, generateNewsletterWelcomeText, renderGeneratedMarketingCampaignHTML } from "./emailTemplates";
 
 describe("template de e-mail MD Recargas", () => {
   it("renderiza a imagem real do produto quando productImage está disponível", () => {
@@ -66,6 +66,22 @@ describe("template de e-mail MD Recargas", () => {
     expect(html).toContain("Bem-vindo à MD Recargas, Jogador MD.");
     expect(html).toContain("https://recargas.morasio.shop/produtos");
     expect(html).not.toContain("<script");
+  });
+
+  it("gera boas-vindas de conta em português e escapa o nome no HTML", () => {
+    const name = "Ana <script>alert('x')</script>";
+    const text = generateAccountWelcomeText(name);
+    const html = generateAccountWelcomeHTML(name);
+
+    expect(text).toContain(`Olá, ${name}!`);
+    expect(text).toContain("A sua conta foi criada com sucesso.");
+    expect(html).toContain("lang=\"pt-AO\"");
+    expect(html).toContain("https://recargas.morasio.shop/produtos");
+    expect(html).toContain("https://recargas.morasio.shop/login");
+    expect(html).toContain("Ana &lt;script&gt;alert(&#039;x&#039;)&lt;/script&gt;");
+    expect(html).not.toContain("<script>");
+    expect(text).not.toContain("newsletter");
+    expect(html).not.toContain("newsletter");
   });
 
   it("renderiza o HTML gerado pela IA com tokens controlados e remove scripts", () => {

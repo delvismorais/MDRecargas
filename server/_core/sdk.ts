@@ -6,6 +6,7 @@ import type { Request } from "express";
 import { SignJWT, jwtVerify } from "jose";
 import type { User } from "../../drizzle/schema";
 import * as db from "../db";
+import { queueAccountWelcomeEmail } from "./accountWelcome";
 import { ENV } from "./env";
 import type {
   ExchangeTokenRequest,
@@ -274,6 +275,7 @@ class SDKServer {
     if (!user) {
       try {
         const userInfo = await this.getUserInfoWithJwt(sessionCookie ?? "");
+        const existingByEmail = userInfo.email ? await db.getUserByEmail(userInfo.email) : undefined;
         await db.upsertUser({
           openId: userInfo.openId,
           name: userInfo.name || null,
@@ -282,6 +284,7 @@ class SDKServer {
           lastSignedIn: signedInAt,
         });
         user = await db.getUserByOpenId(userInfo.openId);
+        if (user && !existingByEmail) queueAccountWelcomeEmail(user, true);
       } catch (error) {
         console.error("[Auth] Failed to sync user from OAuth:", error);
         throw ForbiddenError("Failed to sync user info");

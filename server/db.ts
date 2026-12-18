@@ -775,12 +775,12 @@ export async function findOrCreateSocialUser(socialData: {
     if (user.loginMethod === "local" || !user.loginMethod) {
       await updateUser(user.id, { loginMethod: socialData.loginMethod });
     }
-    return user;
+    return { user, created: false };
   }
 
   const openId = `${socialData.loginMethod}_${socialData.socialId}`;
   
-  const newUser = await createUser({
+  await createUser({
     openId,
     email: socialData.email,
     firstName: socialData.firstName,
@@ -790,7 +790,9 @@ export async function findOrCreateSocialUser(socialData: {
     role: "user",
   });
 
-  return getUserByOpenId(openId);
+  const createdUser = await getUserByOpenId(openId);
+  if (!createdUser) throw new Error("Falha ao carregar a conta social recém-criada.");
+  return { user: createdUser, created: true };
 }
 
 // Game IDs History

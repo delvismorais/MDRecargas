@@ -174,6 +174,62 @@ export function generateNewsletterWelcomeHTML(name?: string | null): string {
 </html>`;
 }
 
+export function generateAccountWelcomeText(name?: string | null): string {
+  const recipient = name?.trim() || "jogador";
+  return [
+    "MD RECARGAS",
+    "A SUA CONTA ESTÁ PRONTA",
+    "",
+    `Olá, ${recipient}!`,
+    "Seja muito bem-vindo à MD Recargas. A sua conta foi criada com sucesso.",
+    "Agora pode explorar recargas, gift cards e outros produtos digitais, e acompanhar os seus pedidos pela sua conta.",
+    "",
+    `Explore a loja: ${SITE_URL}/produtos`,
+    `Aceda à sua conta: ${SITE_URL}/login`,
+    "",
+    "Se precisar de ajuda, fale connosco: recargas@morasio.shop | WhatsApp: +244 973 929 712",
+    "Obrigado por escolher a MD Recargas.",
+  ].join("\n");
+}
+
+export function generateAccountWelcomeHTML(name?: string | null): string {
+  const recipient = escapeHtml(name?.trim() || "jogador");
+  const logo = escapeHtml(BRAND_LOGO_URL);
+  const productsUrl = `${SITE_URL}/produtos`;
+  const accountUrl = `${SITE_URL}/login`;
+
+  return `<!doctype html>
+<html lang="pt-AO">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="x-apple-disable-message-reformatting" />
+  <title>Bem-vindo à MD Recargas</title>
+</head>
+<body style="margin:0;padding:0;background:#0d0d10;font-family:Arial,sans-serif;color:#fbfaf6;">
+  <span style="display:none!important;font-size:1px;line-height:1px;color:#0d0d10;max-height:0;max-width:0;opacity:0;overflow:hidden;">A sua conta MD Recargas está pronta. Explore recargas e produtos digitais.</span>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:#0d0d10;">
+    <tr><td align="center" style="padding:28px 12px 40px;">
+      <table role="presentation" width="620" cellpadding="0" cellspacing="0" border="0" style="width:620px;max-width:100%;background:#17171c;border:1px solid #303038;border-radius:18px;overflow:hidden;">
+        <tr><td style="padding:22px 28px;text-align:center;background:#0f0f13;border-bottom:1px solid #35353e;">
+          <img src="${logo}" alt="MD Recargas" width="150" style="display:inline-block;width:150px;max-width:70%;height:auto;" />
+        </td></tr>
+        <tr><td style="padding:36px 32px 38px;">
+          <p style="margin:0 0 11px;font-size:11px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase;color:#f5b721;">Conta criada com sucesso</p>
+          <h1 style="margin:0 0 18px;font-size:29px;line-height:36px;color:#fbfaf6;">Bem-vindo à MD Recargas, ${recipient}.</h1>
+          <p style="margin:0 0 14px;font-size:15px;line-height:24px;color:#d9d7df;">A sua conta está pronta. Agora pode encontrar recargas, gift cards e produtos digitais num só lugar.</p>
+          <p style="margin:0 0 27px;font-size:14px;line-height:22px;color:#aaa9b1;">Escolha o que precisa e acompanhe os seus pedidos diretamente na sua conta. Se precisar de ajuda, a nossa equipa está disponível para apoiar.</p>
+          <a href="${productsUrl}" style="display:inline-block;padding:14px 21px;border-radius:7px;background:#f5b721;color:#171717;text-decoration:none;font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;">Explorar produtos</a>
+          <p style="margin:24px 0 0;font-size:13px;line-height:20px;color:#aaa9b1;">Também pode <a href="${accountUrl}" style="color:#f5b721;text-decoration:underline;">aceder à sua conta</a> a qualquer momento.</p>
+        </td></tr>
+        <tr><td style="padding:19px 24px;border-top:1px solid #303038;text-align:center;font-size:11px;line-height:18px;color:#8f8f98;">MD Recargas · recargas@morasio.shop · WhatsApp +244 973 929 712</td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
 export function generateEmailText(data: EmailTemplateData): string {
   const state = STATUS[data.status] || STATUS.pending;
   const items = data.items || [];

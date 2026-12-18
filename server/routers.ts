@@ -5,6 +5,7 @@ import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import { sql } from "drizzle-orm";
+import { queueAccountWelcomeEmail } from "./_core/accountWelcome";
 import { sendEmail } from "./_core/email";
 import { generateEmailSubject, generateEmailHTML } from "./_core/emailTemplates";
 import { formatPrice } from "../client/src/const";
@@ -47,7 +48,7 @@ export const appRouter = router({
           const userInfo = socialOAuthService.extractGoogleUserInfo(payload);
           
           // Buscar ou criar usuário
-          const user = await findOrCreateSocialUser({
+          const { user, created } = await findOrCreateSocialUser({
             email: userInfo.email,
             firstName: userInfo.firstName || "User",
             lastName: userInfo.lastName || "",
@@ -57,6 +58,7 @@ export const appRouter = router({
           });
           
           if (!user) throw new Error("Falha ao criar/buscar usuário");
+          queueAccountWelcomeEmail(user, created);
           
           // Criar sessão JWT
           const sessionToken = await sdk.createSessionToken(user.openId, {
@@ -161,8 +163,9 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         const { getUserByEmail, createUser } = await import("./db");
         const bcrypt = await import("bcryptjs");
+        const normalizedEmail = input.email.trim().toLowerCase();
         
-        const existingUser = await getUserByEmail(input.email);
+        const existingUser = await getUserByEmail(normalizedEmail);
         if (existingUser) throw new Error("Email ja registrado");
         
         if (input.password !== input.confirmPassword) throw new Error("Senhas nao correspondem");
@@ -170,8 +173,8 @@ export const appRouter = router({
         const hashedPassword = await bcrypt.hash(input.password, 10);
         
         const result = await createUser({
-          openId: `local_${input.email}`,
-          email: input.email,
+          openId: `local_${normalizedEmail}`,
+          email: normalizedEmail,
           password: hashedPassword,
           firstName: input.firstName,
           lastName: input.lastName,
@@ -180,6 +183,8 @@ export const appRouter = router({
           role: "user",
         });
         
+        queueAccountWelcomeEmail({ email: normalizedEmail, firstName: input.firstName }, Boolean(result));
+
         return { success: true };
       }),
     
