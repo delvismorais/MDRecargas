@@ -3,6 +3,7 @@ import mysql from "mysql2/promise";
 import { InsertUser, passwordResetTokens, users } from "../drizzle/schema";
 import { ENV } from './_core/env';
 import { eq, sql, desc, and, gte, isNull } from "drizzle-orm";
+import { buildMysqlPoolOptions } from "./mysqlConnection";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 export let pool: mysql.Pool | null = null;
@@ -50,14 +51,7 @@ export async function getDb() {
     try {
       // Usar connection pooling para evitar a criação constante de novas conexões
       if (!pool) {
-        pool = mysql.createPool({
-          uri: process.env.DATABASE_URL,
-          connectionLimit: 10, // Limite razoável para a maioria das aplicações
-          maxIdle: 10,
-          idleTimeout: 60000,
-          enableKeepAlive: true,
-          keepAliveInitialDelay: 0,
-        });
+        pool = mysql.createPool(buildMysqlPoolOptions(process.env.DATABASE_URL));
       }
       _db = drizzle(pool);
     } catch (error) {
