@@ -22,6 +22,8 @@ describe("template de e-mail MD Recargas", () => {
 
     expect(html).toContain(`src="${productImage}"`);
     expect(html).toContain("100 Diamantes Free Fire");
+    expect(html).toContain("class=\"order-meta\"");
+    expect(html).not.toContain("</style>\n  </style>");
   });
 
   it("preserva IDs distintos por unidade no texto e na fatura HTML", () => {
@@ -112,6 +114,7 @@ describe("template de e-mail MD Recargas", () => {
 
     expect(html).toContain("Campanha de teste");
     expect(html).toContain("MD RECARGAS");
+    expect(html).toContain("campaign-shell");
   });
 
   it("aceita caminhos relativos de imagens guardadas no catálogo", () => {
