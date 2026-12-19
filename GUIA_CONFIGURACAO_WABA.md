@@ -1,45 +1,70 @@
-_Guia da integração oficial do WhatsApp Business (Meta) utilizada pela aplicação._
+# Configuração do WhatsApp Business (Meta) — MD Recargas
 
-# Guia de Configuração para a API Oficial do WhatsApp Business (Meta)
+A aplicação utiliza a API oficial WhatsApp Cloud API da Meta. Há dois fluxos separados:
 
-Este guia detalha as alterações realizadas no seu projeto para integrar a API oficial do WhatsApp Business (WABA) da Meta e as novas variáveis de ambiente necessárias para que ele funcione corretamente.
+- **Alertas para o administrador:** usam o envio de texto já existente e a variável `ADMIN_WHATSAPP_NUMBER`.
+- **Notificações para o cliente:** usam um modelo (template) aprovado pela Meta, porque o negócio inicia a conversa quando envia a confirmação de um pedido. O envio ao cliente só acontece quando este autoriza explicitamente no checkout.
 
-## 1. Resumo das Alterações no Código
+## 1. Variáveis de ambiente
 
-Para adaptar o sistema de notificações para a API oficial da Meta, as seguintes modificações foram implementadas:
+No Render, mantém as credenciais que já configuraste e acrescenta:
 
-1.  **Atualização das Variáveis de Ambiente (`server/_core/env.ts`):**
-    *   As variáveis `WHATSAPP_API_URL`, `WHATSAPP_API_KEY` e `WHATSAPP_SENDER_NUMBER`, que eram usadas para uma API genérica de terceiros, foram **removidas**.
-    *   Foram adicionadas duas novas variáveis, específicas para a API da Meta:
-        *   `whatsappPhoneNumberId`: Armazena o **ID do número de telefone** (Phone Number ID) fornecido no seu painel de desenvolvedores da Meta.
-        *   `whatsappAccessToken`: Armazena o **Token de Acesso** (Access Token) gerado para a sua aplicação.
+| Variável | Utilização |
+|---|---|
+| `WHATSAPP_PHONE_NUMBER_ID` | Phone Number ID do número remetente na Meta |
+| `WHATSAPP_ACCESS_TOKEN` | Token de acesso da WhatsApp Cloud API |
+| `ADMIN_WHATSAPP_NUMBER` | Número que recebe alertas administrativos |
+| `WHATSAPP_ORDER_TEMPLATE_NAME` | Nome exato do template aprovado, por exemplo `md_order_created` |
+| `WHATSAPP_ORDER_TEMPLATE_LANGUAGE` | Código de idioma exato do template, por exemplo `pt_PT` |
+| `ORDER_TRACKING_TOKEN_SECRET` | Segredo aleatório forte, recomendado com pelo menos 32 bytes |
 
-2.  **Reescrita da Lógica de Envio (`server/_core/whatsapp.ts`):**
-    *   O arquivo foi completamente modificado para interagir com o endpoint `https://graph.facebook.com/v19.0/{phone_number_id}/messages`.
-    *   A função `sendWhatsappMessage` agora constrói e envia a requisição no formato esperado pela API da Meta, incluindo o `messaging_product`, o `type` da mensagem e o corpo do texto.
-    *   A autenticação é feita usando o `Authorization: Bearer {access_token}`, conforme a documentação oficial.
+O código usa `APP_SECRET_KEY` ou `JWT_SECRET` como alternativa para assinar links de acompanhamento quando `ORDER_TRACKING_TOKEN_SECRET` não está definido. Recomenda-se definir uma chave própria e estável no Render. Não alteres esse segredo depois de emitir links, pois os tokens antigos deixam de validar.
 
-## 2. Novas Variáveis de Ambiente Necessárias
+Nunca coloques o token da Meta, nem o segredo de rastreio, no frontend, no GitHub ou em mensagens públicas.
 
-Para que as notificações via WhatsApp funcionem, você **DEVE** configurar as seguintes variáveis de ambiente no seu serviço de hospedagem (Render, Vercel, etc.).
+## 2. Criar o template de notificação
 
-| Variável | Descrição | Exemplo de Valor (Fictício) |
-| :--- | :--- | :--- |
-| `WHATSAPP_PHONE_NUMBER_ID` | O **ID do número de telefone** da sua conta do WhatsApp Business. | `109876543210987` |
-| `WHATSAPP_ACCESS_TOKEN` | O **Token de Acesso Permanente** gerado no painel de aplicativos da Meta. | `EAAJ...` |
-| `ADMIN_WHATSAPP_NUMBER` | O número de WhatsApp do administrador que receberá as notificações (com código do país). | `+5511998765432` |
+No WhatsApp Manager / WhatsApp Business Platform, cria um template com categoria **Utility** (utilidade), idioma **Português (Portugal) — pt_PT**, e nome igual ao valor de `WHATSAPP_ORDER_TEMPLATE_NAME`.
 
-**Onde encontrar essas informações:**
+Texto sugerido para o corpo do template (com cinco variáveis posicionais):
 
-1.  Acesse o [Painel de Aplicativos da Meta](https://developers.facebook.com/apps/).
-2.  Selecione o seu aplicativo que está configurado com a API do WhatsApp.
-3.  No menu lateral, vá para **WhatsApp > Configuração da API**.
-4.  Você encontrará o **ID do número de telefone** e poderá gerar um **Token de Acesso**. Lembre-se de usar um token de acesso permanente para produção.
+```text
+Olá, {{1}}! Recebemos o seu pedido *{{2}}* na MD Recargas.
+Estado: {{3}}. Total: {{4}}.
+Acompanhe o pedido e consulte os detalhes: {{5}}.
+Esta é uma notificação automática. Não responda a este número.
+Para suporte, contacte o WhatsApp +244 973 929 712.
+```
 
-## 3. Próximos Passos
+Os parâmetros são enviados nesta ordem:
 
-1.  **Commit e Push:** Faça o commit das alterações e envie-as para o seu repositório do GitHub.
-2.  **Configuração no Render:** Acesse o painel do seu serviço no Render, vá para a seção **Environment** e adicione as três novas variáveis de ambiente listadas acima.
-3.  **Deploy:** Inicie um novo deploy para que as alterações no código e as novas variáveis de ambiente entrem em vigor.
+1. Primeiro nome do cliente.
+2. Código do pedido.
+3. Estado inicial (aguardando pagamento ou pagamento confirmado).
+4. Total do pedido.
+5. Link seguro de acompanhamento.
 
-Após o deploy, o sistema estará pronto para enviar notificações de novos pedidos diretamente através da API oficial do WhatsApp Business da Meta.
+Inclui exemplos para as cinco variáveis ao submeter o template à Meta. Aguarda a aprovação e confirma que o nome e o idioma correspondem exatamente às variáveis do Render. O template é criado e aprovado no painel da Meta, não pelo código da loja.
+
+## 3. Consentimento do cliente
+
+No checkout existe uma caixa opcional, desmarcada por padrão. Só quando o cliente a seleciona é registada a autorização e enviada a notificação de pedido. A autorização é para mensagens transacionais deste pedido, não para publicidade.
+
+Antes de publicar o código que guarda essa autorização, executa **uma única vez** o ficheiro `SQL_WHATSAPP_ORDER_OPTIN.sql` na base de dados MySQL/TiDB ligada ao MD Recargas. A alteração adiciona a coluna `whatsappOptIn` à tabela `orders`. Faz primeiro um backup da base de dados.
+
+## 4. Links seguros de acompanhamento
+
+Os links emitidos por e-mail, pela confirmação e pelo histórico da conta incluem um token assinado pelo servidor. O token não contém o telefone do cliente. A página valida o token e carrega os dados do pedido, incluindo o telefone guardado.
+
+O telefone continua a ser exigido para validar o envio de comprovativos. O token permite consultar o pedido, não substitui a validação específica para enviar comprovativos.
+
+## 5. Checklist de ativação
+
+1. Fazer backup da base de dados.
+2. Executar uma vez `SQL_WHATSAPP_ORDER_OPTIN.sql`.
+3. Criar e obter aprovação do template Utility na Meta.
+4. Configurar `WHATSAPP_ORDER_TEMPLATE_NAME`, `WHATSAPP_ORDER_TEMPLATE_LANGUAGE` e `ORDER_TRACKING_TOKEN_SECRET` no Render, mantendo as credenciais WABA já existentes.
+5. Confirmar que o número de suporte indicado no template é **973 929 712**.
+6. Fazer deploy e testar primeiro com um número autorizado, verificando os logs do serviço e a entrega no WhatsApp.
+
+A API oficial utiliza o endpoint Graph configurado em `server/_core/whatsapp.ts`. O envio de texto livre para clientes não é usado neste fluxo de notificação inicial; o sistema utiliza o template aprovado.
