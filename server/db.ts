@@ -462,7 +462,7 @@ export async function attachPaymentProof(orderId: number, proof: { url: string; 
     proofMimeType: proof.mimeType,
     proofUploadedAt: new Date(),
     status: "pending",
-  }).where(and(eq(orders.id, orderId), eq(orders.status, "pending")));
+  }).where(and(eq(orders.id, orderId), eq(orders.status, "pending"), isNull(orders.proofUrl)));
   if ((result as any)?.affectedRows !== 1) {
     throw new Error("O estado do pedido mudou. Atualize a página e tente novamente.");
   }
