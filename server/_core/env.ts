@@ -63,7 +63,7 @@ export const ENV = {
   recoveryCronSecret: process.env.RECOVERY_CRON_SECRET?.trim() ?? "",
   whatsappPhoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID ?? "",
   whatsappAccessToken: process.env.WHATSAPP_ACCESS_TOKEN ?? "",
-  whatsappOrderTemplateName: process.env.WHATSAPP_ORDER_TEMPLATE_NAME?.trim() || "",
+  whatsappOrderTemplateName: process.env.WHATSAPP_ORDER_TEMPLATE_NAME?.trim() || "md_order_created",
   whatsappOrderTemplateLanguage: process.env.WHATSAPP_ORDER_TEMPLATE_LANGUAGE?.trim() || "pt_PT",
   adminWhatsappNumber: process.env.ADMIN_WHATSAPP_NUMBER ?? "",
   TELCOSMS_API_KEY: process.env.TELCOSMS_API_KEY ?? "",
