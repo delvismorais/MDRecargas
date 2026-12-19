@@ -12,7 +12,7 @@ import { pool } from "../db";
 import { verifyEmailService } from "./email";
 import { ENV } from "./env";
 import { runPendingOrderRecovery } from "./orderRecovery";
-import { createCorsMiddleware, createRateLimitMiddleware, parseCorsAllowedOrigins } from "./httpSecurity";
+import { createCorsMiddleware, createRateLimitMiddleware, parseCorsAllowedOrigins, createSecurityHeadersMiddleware, createSuspiciousPathMiddleware } from "./httpSecurity";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -36,6 +36,9 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 async function startServer() {
   const app = express();
   app.set("trust proxy", ENV.trustProxyHops);
+  app.disable("x-powered-by");
+  app.use(createSecurityHeadersMiddleware(ENV.isProduction));
+  app.use(createSuspiciousPathMiddleware());
   app.use(createCorsMiddleware(parseCorsAllowedOrigins(ENV.corsAllowedOrigins)));
   app.use("/api/trpc", createRateLimitMiddleware({ enabled: ENV.rateLimitEnabled }));
   if (ENV.healthCheckEnabled) {
@@ -55,8 +58,8 @@ async function startServer() {
   app.use(express.static("public"));
   const server = createServer(app);
   // Configure body parser with larger size limit for file uploads
-  app.use(express.json({ limit: "50mb" }));
-  app.use(express.urlencoded({ limit: "50mb", extended: true }));
+  app.use(express.json({ limit: "12mb" }));
+  app.use(express.urlencoded({ limit: "12mb", extended: false, parameterLimit: 100 }));
   app.post("/api/internal/recovery/run", async (req, res) => {
     if (!ENV.recoveryCronSecret || req.get("x-recovery-secret") !== ENV.recoveryCronSecret) {
       return res.status(404).json({ error: "Not found" });
