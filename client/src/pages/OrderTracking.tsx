@@ -306,7 +306,7 @@ export default function OrderTracking() {
           <div className="container relative pb-10 pt-24 md:pb-14 md:pt-32 lg:pr-[310px]">
             <p className="mb-4 text-[11px] font-black uppercase tracking-[.2em] text-[#f5b721]">Compra sob controlo</p>
             <h1 className="md-page-title">Acompanhe<br /><span className="text-[#f5b721]">o pedido.</span></h1>
-            <p className="mt-6 max-w-2xl text-base leading-7 text-white/78 md:text-lg">Consulte cada etapa da sua recarga com o número de pedido utilizado na compra.</p>
+            <p className="mt-6 max-w-2xl text-base leading-7 text-white/78 md:text-lg">Consulte o pedido com o número de referência e o telefone usado na compra.</p>
             <RecarguinhaHint compact pose="support" message={RECARGUINHA_PHRASES.tracking} className="mx-auto mt-8 lg:absolute lg:right-0 lg:top-1/2 lg:-translate-y-1/2 [&_p]:text-white/75 [&_p:first-of-type]:text-[#f5b721]" />
           </div>
         </section>
