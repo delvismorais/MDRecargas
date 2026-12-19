@@ -21,4 +21,4 @@ Allow: /
 Crawl-delay: 1
 
 # Sitemap location
-Sitemap: https://morasiodigital.com/sitemap.xml
+Sitemap: https://recargas.morasio.online/sitemap.xml
