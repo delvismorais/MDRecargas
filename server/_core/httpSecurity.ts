@@ -68,3 +68,42 @@ export function createRateLimitMiddleware({ enabled, maxRequests = 300, windowMs
     next();
   };
 }
+
+
+/**
+ * Baseline HTTP hardening and cheap rejection of common scanner/probe paths.
+ * This is not a substitute for input validation or safe process execution.
+ */
+export function createSecurityHeadersMiddleware(isProduction: boolean) {
+  return (_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("X-Permitted-Cross-Domain-Policies", "none");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+    res.setHeader("Cache-Control", "no-store");
+    if (isProduction) {
+      res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    }
+    next();
+  };
+}
+
+const BLOCKED_PROBE_PATH = /(?:^|\/)(?:\.env(?:\.|$)|\.git(?:\/|$)|\.svn(?:\/|$)|wp-admin(?:\/|$)|wp-login\.php$|phpmyadmin(?:\/|$)|xmlrpc\.php$|\.well-known\/\.env)/i;
+const BLOCKED_PATH_PAYLOAD = /(?:\.\.[/\\]|%2e%2e|%00|\\x00)/i;
+
+export function createSuspiciousPathMiddleware() {
+  return (req: Request, res: Response, next: NextFunction) => {
+    let decodedPath = req.path;
+    try {
+      decodedPath = decodeURIComponent(req.path);
+    } catch {
+      return res.status(400).json({ error: "Invalid request path" });
+    }
+    if (BLOCKED_PROBE_PATH.test(decodedPath) || BLOCKED_PATH_PAYLOAD.test(decodedPath)) {
+      return res.status(404).json({ error: "Not found" });
+    }
+    next();
+  };
+}
