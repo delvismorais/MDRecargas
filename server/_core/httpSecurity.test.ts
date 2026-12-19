@@ -78,7 +78,7 @@ describe("baseline security middleware", () => {
 
   it("rejects common secret-file, CMS scanner and traversal probes", () => {
     const middleware = createSuspiciousPathMiddleware();
-    for (const path of ["/.env", "/.git/config", "/wp-admin", "/phpmyadmin", "/api/../../etc/passwd"]) {
+    for (const path of ["/.env", "/.git/config", "/wp-admin", "/phpmyadmin", "/api/../../etc/passwd", "/api/%00"]) {
       const req: any = { path };
       const res = makeResponse();
       const next = vi.fn();
