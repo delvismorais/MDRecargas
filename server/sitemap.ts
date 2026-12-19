@@ -66,6 +66,9 @@ function renderSitemapPage(groups: { title: string; description: string; entries
   <meta name="description" content="Explore as páginas, produtos, categorias e artigos da MD Recargas. Encontre rapidamente o que procura.">
   <link rel="canonical" href="${DOMAIN}/mapa-do-site">
   <link rel="icon" type="image/png" href="/logo2.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <title>Mapa do Site | MD Recargas</title>
   <style>
     :root{color-scheme:dark;--ink:#171717;--panel:#202020;--panel2:#262626;--paper:#f8f6f0;--muted:#aaa69d;--gold:#f5b721;--gold2:#d99700;--red:#ee3c2d;--line:rgba(255,255,255,.1)}
