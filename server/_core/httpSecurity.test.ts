@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createCorsMiddleware, createRateLimitMiddleware, parseCorsAllowedOrigins } from "./httpSecurity";
+import { createCorsMiddleware, createRateLimitMiddleware, parseCorsAllowedOrigins, createSecurityHeadersMiddleware, createSuspiciousPathMiddleware } from "./httpSecurity";
 
 function makeResponse() {
   const res: any = {
@@ -60,5 +60,39 @@ describe("HTTP security middleware", () => {
     const disabledNext = vi.fn();
     createRateLimitMiddleware({ enabled: false, maxRequests: 1 })(req, makeResponse(), disabledNext);
     expect(disabledNext).toHaveBeenCalledOnce();
+  });
+});
+
+
+describe("baseline security middleware", () => {
+  it("sets security headers and HSTS in production", () => {
+    const req: any = {};
+    const res = makeResponse();
+    const next = vi.fn();
+    createSecurityHeadersMiddleware(true)(req, res, next);
+    expect(res.setHeader).toHaveBeenCalledWith("X-Content-Type-Options", "nosniff");
+    expect(res.setHeader).toHaveBeenCalledWith("X-Frame-Options", "DENY");
+    expect(res.setHeader).toHaveBeenCalledWith("Strict-Transport-Security", expect.stringContaining("max-age=31536000"));
+    expect(next).toHaveBeenCalledOnce();
+  });
+
+  it("rejects common secret-file, CMS scanner and traversal probes", () => {
+    const middleware = createSuspiciousPathMiddleware();
+    for (const path of ["/.env", "/.git/config", "/wp-admin", "/phpmyadmin", "/api/../../etc/passwd"]) {
+      const req: any = { path };
+      const res = makeResponse();
+      const next = vi.fn();
+      middleware(req, res, next);
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(next).not.toHaveBeenCalled();
+    }
+  });
+
+  it("allows ordinary application routes", () => {
+    const req: any = { path: "/api/trpc/products.list" };
+    const res = makeResponse();
+    const next = vi.fn();
+    createSuspiciousPathMiddleware()(req, res, next);
+    expect(next).toHaveBeenCalledOnce();
   });
 });
