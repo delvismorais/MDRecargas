@@ -12,6 +12,7 @@ import { formatPrice } from "../client/src/const";
 import { runInBackground } from "./_core/background";
 import { randomUUID } from "node:crypto";
 import { decodeProofUpload, MAX_PROOF_BASE64_LENGTH, PROOF_MIME_TYPES, sanitizeUploadFilename } from "./_core/uploadValidation";
+import { createOrderTrackingToken, verifyOrderTrackingToken, buildOrderTrackingUrl } from "./_core/orderTracking";
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -309,7 +310,8 @@ export const appRouter = router({
     
     orders: protectedProcedure.query(async ({ ctx }) => {
       const { getUserOrders } = await import("./db");
-      return getUserOrders(ctx.user.id);
+      const userOrders = await getUserOrders(ctx.user.id);
+      return userOrders.map((order: any) => ({ ...order, trackingToken: createOrderTrackingToken(order.id, order.orderNumber) }));
     }),
 
     affiliate: router({
@@ -460,6 +462,7 @@ export const appRouter = router({
         customerName: z.string(),
         customerEmail: z.string().email().optional(),
         customerPhone: z.string(),
+        whatsappOptIn: z.boolean().default(false),
         totalAmount: z.number().optional(), 
         paymentMethod: z.enum(["express", "paypay", "unitel", "iban_bai", "iban_bfa", "presencial", "whatsapp"]),
         notes: z.string().optional(),
@@ -611,6 +614,7 @@ export const appRouter = router({
               customerName: input.customerName,
               customerEmail: input.customerEmail || null,
               customerPhone: input.customerPhone,
+              whatsappOptIn: input.whatsappOptIn ? 1 : 0,
               totalAmount: finalTotal,
               paymentMethod: input.paymentMethod,
               paymentReference: isFullyCoveredByBenefits ? null : paymentReference,
@@ -659,6 +663,11 @@ export const appRouter = router({
             // A marca pointsAwarded evita duplicidade no fluxo administrativo.
           });
 
+          const createdOrder = await getOrderByNumber(orderNumber);
+          if (!createdOrder) throw new Error("O pedido foi criado, mas não foi possível recuperar os seus dados.");
+          const trackingToken = createOrderTrackingToken(createdOrder.id, createdOrder.orderNumber);
+          const trackingUrl = buildOrderTrackingUrl(createdOrder.orderNumber, trackingToken);
+
 // As notificações são secundárias: não podem bloquear a resposta de criação do pedido.
 			          runInBackground(async () => {
 		            try {
@@ -682,6 +691,21 @@ export const appRouter = router({
                 notifications.push(
                   notifyOrderStatusSms(input.customerPhone, order.orderNumber, "created")
                     .catch(err => console.error("Erro SMS:", err))
+                );
+              }
+
+              // WhatsApp transacional do cliente, apenas com autorização explícita.
+              if (input.whatsappOptIn && fullOrder.customerPhone) {
+                const { sendOrderCreatedWhatsappMessage } = await import("./_core/whatsapp");
+                notifications.push(
+                  sendOrderCreatedWhatsappMessage({
+                    to: fullOrder.customerPhone,
+                    customerName: fullOrder.customerName,
+                    orderNumber: fullOrder.orderNumber,
+                    status: isFullyCoveredByBenefits ? "Pagamento confirmado" : "Aguardando pagamento",
+                    totalAmount: formatPrice(fullOrder.totalAmount),
+                    trackingUrl,
+                  }).catch((err) => console.error("Erro WhatsApp Cliente:", err))
                 );
               }
 
@@ -712,6 +736,8 @@ export const appRouter = router({
               if (fullOrder.customerEmail) {
 		                const emailData = {
 		                  customerName: fullOrder.customerName,
+                          customerPhone: fullOrder.customerPhone,
+                          trackingUrl,
 		                  orderNumber: fullOrder.orderNumber,
 		                  status: fullOrder.status as any,
 			                  totalAmount: fullOrder.totalAmount,
@@ -738,7 +764,7 @@ export const appRouter = router({
                   status: fullOrder.status,
                   totalAmount: formatPrice(fullOrder.totalAmount),
                   productSummary: fullOrder.items.map((item: any) => item.productName).filter(Boolean).slice(0, 3).join(", "),
-                  trackingUrl: `https://recargas.morasio.online/pedido/${encodeURIComponent(fullOrder.orderNumber)}`,
+                  trackingUrl,
                 });
                 emailData.customSubject = copy.subject;
                 emailData.customIntro = copy.intro;
@@ -762,7 +788,7 @@ export const appRouter = router({
 			              console.error("Erro no processamento assíncrono do pedido:", asyncError);
 			            }
 			          }, "order notifications");
-          return { success: true, orderNumber, paymentReference: isFullyCoveredByBenefits ? null : paymentReference, autoPaid: isFullyCoveredByBenefits, status: isFullyCoveredByBenefits ? "paid" : "pending" };
+          return { success: true, orderNumber, trackingToken, paymentReference: isFullyCoveredByBenefits ? null : paymentReference, autoPaid: isFullyCoveredByBenefits, status: isFullyCoveredByBenefits ? "paid" : "pending" };
         } catch (error: any) {
           throw new Error(error.message || "Erro no pedido em lote.");
         }
@@ -771,15 +797,24 @@ export const appRouter = router({
     getByNumber: publicProcedure
       .input(z.object({
         orderNumber: z.string().trim().min(4).max(50),
-        customerPhone: z.string().trim().min(6).max(50),
+        customerPhone: z.string().trim().min(6).max(50).optional(),
+        trackingToken: z.string().min(20).max(1024).optional(),
+      }).refine((value) => Boolean(value.customerPhone || value.trackingToken), {
+        message: "Informe o telefone usado na compra ou utilize o link seguro do pedido.",
       }))
       .query(async ({ input }) => {
         const { getOrderByNumber, getOrderByNumberWithItems } = await import("./db");
         const order = await getOrderByNumber(input.orderNumber);
         if (!order) return null;
-        const normalizePhone = (value: string) => value.replace(/\D/g, "");
-        if (normalizePhone(order.customerPhone) !== normalizePhone(input.customerPhone)) return null;
-        return getOrderByNumberWithItems(input.orderNumber);
+        const tokenValid = verifyOrderTrackingToken(input.trackingToken, order.id, order.orderNumber);
+        if (!tokenValid) {
+          if (!input.customerPhone) return null;
+          const normalizePhone = (value: string) => value.replace(/\D/g, "");
+          if (normalizePhone(order.customerPhone) !== normalizePhone(input.customerPhone)) return null;
+        }
+        const fullOrder = await getOrderByNumberWithItems(input.orderNumber);
+        if (!fullOrder) return null;
+        return { ...fullOrder, trackingToken: createOrderTrackingToken(order.id, order.orderNumber) };
       }),
 
     submitProof: publicProcedure
@@ -817,6 +852,8 @@ export const appRouter = router({
             subject: generateEmailSubject("pending", refreshed.orderNumber),
             html: generateEmailHTML({
               customerName: refreshed.customerName,
+              customerPhone: refreshed.customerPhone,
+              trackingUrl: buildOrderTrackingUrl(refreshed.orderNumber, createOrderTrackingToken(refreshed.id, refreshed.orderNumber)),
               orderNumber: refreshed.orderNumber,
               status: "pending",
               totalAmount: refreshed.totalAmount,
@@ -1643,6 +1680,8 @@ export const appRouter = router({
               if (order.customerEmail) {
 				                const emailData: any = {
 			                  customerName: order.customerName,
+                              customerPhone: order.customerPhone,
+                              trackingUrl: buildOrderTrackingUrl(order.orderNumber, createOrderTrackingToken(order.id, order.orderNumber)),
 			                  orderNumber: order.orderNumber,
 			                  status: input.status as any,
 			                  totalAmount: order.totalAmount,
@@ -1668,7 +1707,7 @@ export const appRouter = router({
                   status: input.status,
                   totalAmount: formatPrice(order.totalAmount),
                   productSummary: order.items.map((item: any) => item.productName).filter(Boolean).slice(0, 3).join(", "),
-                  trackingUrl: `https://recargas.morasio.online/pedido/${encodeURIComponent(order.orderNumber)}`,
+                  trackingUrl: emailData.trackingUrl,
                 });
                 emailData.customSubject = copy.subject;
                 emailData.customIntro = copy.intro;
