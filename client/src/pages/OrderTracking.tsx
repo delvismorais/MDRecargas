@@ -105,6 +105,7 @@ const loadImage = (url: string): Promise<string> => {
 };
 
 export default function OrderTracking() {
+  const [, setLocation] = useLocation();
   const [match, params] = useRoute("/pedido/:orderNumber");
   const orderNumberFromUrl = params?.orderNumber;
   
