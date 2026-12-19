@@ -447,6 +447,7 @@ export default function Profile() {
                               <p className="text-sm text-muted-foreground">
                                 {new Date(order.createdAt).toLocaleDateString("pt-AO")}
                               </p>
+                              <p className="text-xs text-muted-foreground">Telefone: {order.customerPhone || "Não informado"}</p>
                             </div>
                             <Badge className={statusColors[order.status] || "bg-gray-100"}>
                               {statusLabels[order.status] || order.status}
@@ -469,7 +470,7 @@ export default function Profile() {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => setLocation(`/acompanhar-pedido?orderNumber=${order.orderNumber}`)}
+                                onClick={() => setLocation(`/pedido/${encodeURIComponent(order.orderNumber)}?trackingToken=${encodeURIComponent(order.trackingToken || "")}`)}
                               >
                                 Acompanhar
                               </Button>
