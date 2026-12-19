@@ -16,7 +16,7 @@ export const ENV = {
   healthCheckEnabled: !/^(0|false|no)$/i.test(process.env.HEALTH_CHECK_ENABLED || "true"),
   healthCheckPath: process.env.HEALTH_CHECK_PATH?.trim() || "/api/health",
   corsAllowedOrigins: process.env.CORS_ALLOWED_ORIGINS?.trim() || "",
-  rateLimitEnabled: /^(1|true|yes|sim)$/i.test(process.env.RATE_LIMIT_ENABLED || "false"),
+  rateLimitEnabled: !/^(0|false|no|nao)$/i.test(process.env.RATE_LIMIT_ENABLED || "true"),
   trustProxyHops,
   resendFromEmail: process.env.RESEND_FROM_EMAIL?.trim() || process.env.EMAIL_FROM?.trim() || "recargas@morasio.online",
   resendFromName: process.env.RESEND_FROM_NAME?.trim() || "MD Recargas",
