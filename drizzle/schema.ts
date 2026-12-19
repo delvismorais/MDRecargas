@@ -129,6 +129,7 @@ export const orders = mysqlTable("orders", {
   customerName: varchar("customerName", { length: 200 }).notNull(),
   customerEmail: varchar("customerEmail", { length: 320 }),
   customerPhone: varchar("customerPhone", { length: 50 }).notNull(),
+  whatsappOptIn: int("whatsappOptIn", { unsigned: true }).default(0).notNull(),
   totalAmount: int("totalAmount").notNull(),
   paymentMethod: mysqlEnum("paymentMethod", ["express", "paypay", "unitel", "iban_bai", "iban_bfa", "presencial", "whatsapp"]).notNull(),
   status: mysqlEnum("status", ["pending", "paid", "processing", "completed", "cancelled", "refunded"]).default("pending").notNull(),
