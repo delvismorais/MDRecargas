@@ -228,10 +228,11 @@ export default function Profile() {
                           <Label>Fazer upload de imagem</Label>
                           <Input
                             type="file"
-                            accept="image/*"
+                            accept="image/jpeg,image/png,image/webp"
                             onChange={(e) => {
                               const file = e.target.files?.[0];
                               if (file) {
+                                if (file.size > 5 * 1024 * 1024) { toast.error("A imagem deve ter no máximo 5 MB."); return; }
                                 setAvatarFile(file);
                                 const reader = new FileReader();
                                 reader.onload = (e) => {
