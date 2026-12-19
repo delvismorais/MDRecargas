@@ -354,7 +354,6 @@ export async function getOrderWithItems(orderId: number) {
   const cleanOrder = {
     id: rawOrder.id,
     orderNumber: rawOrder.orderNumber,
-    userId: rawOrder.userId,
     customerName: rawOrder.customerName,
     customerEmail: rawOrder.customerEmail,
     customerPhone: rawOrder.customerPhone,
@@ -363,20 +362,10 @@ export async function getOrderWithItems(orderId: number) {
     status: rawOrder.status,
     paymentReference: rawOrder.paymentReference,
     proofUrl: rawOrder.proofUrl,
-    proofFileKey: rawOrder.proofFileKey,
-    proofFileName: rawOrder.proofFileName,
-    proofMimeType: rawOrder.proofMimeType,
-    proofUploadedAt: rawOrder.proofUploadedAt,
     notes: rawOrder.notes,
-    adminNotes: rawOrder.adminNotes,
-    affiliateCode: rawOrder.affiliateCode,
     pointsUsed: rawOrder.pointsUsed || 0,
     affiliateBalanceUsed: rawOrder.affiliateBalanceUsed || 0,
     pointsAwarded: rawOrder.pointsAwarded || 0,
-    benefitsReverted: rawOrder.benefitsReverted || 0,
-    deliveryAddress: rawOrder.deliveryAddress,
-    shippingCost: rawOrder.shippingCost,
-    deliveryDate: rawOrder.deliveryDate,
     createdAt: rawOrder.createdAt,
     updatedAt: rawOrder.updatedAt,
   };
@@ -466,14 +455,18 @@ export async function attachPaymentProof(orderId: number, proof: { url: string; 
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   const { orders } = await import("../drizzle/schema");
-  return db.update(orders).set({
+  const result = await db.update(orders).set({
     proofUrl: proof.url,
     proofFileKey: proof.fileKey,
     proofFileName: proof.fileName,
     proofMimeType: proof.mimeType,
     proofUploadedAt: new Date(),
-    status: "paid",
-  }).where(eq(orders.id, orderId));
+    status: "pending",
+  }).where(and(eq(orders.id, orderId), eq(orders.status, "pending")));
+  if ((result as any)?.affectedRows !== 1) {
+    throw new Error("O estado do pedido mudou. Atualize a página e tente novamente.");
+  }
+  return result;
 }
 
 export async function createUser(userData: any) {
