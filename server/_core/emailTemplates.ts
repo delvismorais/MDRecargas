@@ -692,7 +692,7 @@ export const EMAIL_TEMPLATE_PRESETS: EmailTemplatePreset[] = [
   { id: "affiliate-welcome", name: "Boas-vindas ao afiliado", audience: "affiliate", subject: "Comece a crescer com a MD Recargas", preheader: "O seu código de afiliado está pronto para ser divulgado.", body: "Partilhe a MD Recargas com responsabilidade, acompanhe os seus resultados e consulte as regras do programa sempre que precisar.", ctaLabel: "Abrir área de afiliado", ctaUrl: SITE_URL + "/afiliados", heroImageUrl: "/MDLogo-natal.png", secondaryImageUrl: "/MDLogo-natal.png" },
   { id: "affiliate-sales", name: "Nova venda atribuída", audience: "affiliate", subject: "Há uma nova venda ligada ao seu código", preheader: "Veja a atualização da atividade do seu código.", body: "Uma nova venda foi associada ao seu código de afiliado. A comissão será validada de acordo com o estado final do pedido e as regras do programa.", ctaLabel: "Consultar atividade", ctaUrl: SITE_URL + "/afiliados", heroImageUrl: "/MDLogo-natal.png", secondaryImageUrl: "/MDLogo-natal.png" },
   { id: "affiliate-completed", name: "Venda concluída", audience: "affiliate", subject: "Venda concluída e comissão validada", preheader: "Uma venda do seu código foi concluída.", body: "A venda atribuída ao seu código foi concluída. Consulte o seu painel para acompanhar a comissão e os próximos resultados.", ctaLabel: "Ver comissões", ctaUrl: SITE_URL + "/afiliados", heroImageUrl: "/MDLogo-natal.png", secondaryImageUrl: "/MDLogo-natal.png" },
-  { id: "affiliate-growth", name: "Motivação para afiliados", audience: "affiliate", subject: "Leve mais jogadores para a próxima partida", preheader: "Ideias simples para divulgar a MD Recargas.", body: "Escolha os jogos que o seu público mais procura, partilhe o seu código de forma transparente e acompanhe a evolução no painel de afiliado.", ctaLabel: "Abrir painel", ctaUrl: SITE_URL + "/afiliados", heroImageUrl: "/games/black-clover.jpg", secondaryImageUrl: "/MDLogo-natal.png" },
+  { id: "affiliate-growth", name: "Motivação para afiliados", audience: "affiliate", subject: "Leve mais jogadores para a próxima partida", preheader: "Ideias simples para divulgar a MD Recargas.", body: "Escolha os jogos que o seu público mais procura, partilhe o seu código de forma transparente e acompanhe a evolução no painel de afiliado.", ctaLabel: "Abrir painel", ctaUrl: SITE_URL + "/afiliados", heroImageUrl: "/games/black-clover.jpg", secondaryImageUrl: "/games/delta-force.png" },
 ];
 
 export function generateMarketingCampaignText(data: MarketingCampaignEmailData): string {
@@ -736,8 +736,8 @@ export function renderGeneratedMarketingCampaignHTML(data: MarketingCampaignEmai
     body: escapeHtml(data.body).replace(/\r?\n/g, "<br />"),
     ctaLabel: escapeHtml(data.ctaLabel.slice(0, 48)),
     ctaUrl: escapeHtml(data.ctaUrl || SITE_URL),
-    heroImageUrl: escapeHtml(safeImageUrl(data.heroImageUrl || "/images/md-hero-recharge.jpg")),
-    secondaryImageUrl: escapeHtml(safeImageUrl(data.secondaryImageUrl || "/images/md-cta-games.jpg")),
+    heroImageUrl: escapeHtml(safeImageUrl(data.heroImageUrl || "/MDLogo-natal.png")),
+    secondaryImageUrl: escapeHtml(safeImageUrl(data.secondaryImageUrl || "/MDLogo-natal.png")),
     logoUrl: escapeHtml(BRAND_LOGO_URL),
   };
 
