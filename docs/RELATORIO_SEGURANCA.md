@@ -27,7 +27,7 @@ A revisão encontrou problemas reais que mereciam correção, sobretudo:
 ### 2.2 Pedidos, comprovativos e privacidade
 
 - A consulta pública de um pedido passou a exigir **número do pedido + telefone usado na compra**.
-- A consulta devolve apenas os campos necessários ao acompanhamento e à fatura, sem expor campos internos como chave privada do ficheiro, notas administrativas ou identificadores internos do utilizador.
+- A consulta devolve apenas os campos necessários ao acompanhamento e à fatura, sem expor chaves internas de armazenamento, metadados privados do comprovativo, notas administrativas ou identificadores internos do utilizador.
 - A página de acompanhamento e a página de download da fatura foram adaptadas para pedir o telefone.
 - O envio de comprovativo já não marca o pedido como pago. O pedido permanece **pendente** até um administrador validar o pagamento.
 - O backend impede o envio repetido de comprovativos e usa uma condição atómica na atualização para evitar duas submissões concorrentes.
