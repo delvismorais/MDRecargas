@@ -112,34 +112,43 @@ export default function OrderTracking() {
   const [customerPhone, setCustomerPhone] = useState("");
   const [searchNumber, setSearchNumber] = useState("");
   const [searchPhone, setSearchPhone] = useState("");
+  const [trackingToken, setTrackingToken] = useState("");
+  const [searchTrackingToken, setSearchTrackingToken] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
 
-  // Carregar o pedido automaticamente quando a página carrega com um parâmetro de URL
+  // Carrega o pedido usando o token assinado do URL; telefone continua disponível como alternativa manual.
   useEffect(() => {
-    let finalOrderNumber = "";
-    
-    // Prioriza o parâmetro da rota dinâmica (/pedido/:orderNumber)
-    if (match && orderNumberFromUrl && orderNumberFromUrl.trim()) {
-      finalOrderNumber = decodeURIComponent(orderNumberFromUrl).trim();
-    } else {
-      // Fallback: tenta pegar da query string (?orderNumber=...)
-      const queryParams = new URLSearchParams(window.location.search);
-      const orderFromQuery = queryParams.get("orderNumber");
-      if (orderFromQuery) {
-        finalOrderNumber = decodeURIComponent(orderFromQuery).trim();
-      }
-    }
+    const queryParams = new URLSearchParams(window.location.search);
+    const orderFromQuery = queryParams.get("orderNumber") || "";
+    const tokenFromQuery = queryParams.get("trackingToken") || "";
+    const finalOrderNumber = (match && orderNumberFromUrl ? decodeURIComponent(orderNumberFromUrl) : orderFromQuery).trim();
 
     if (finalOrderNumber) {
       setOrderNumber(finalOrderNumber);
       setSearchNumber(finalOrderNumber);
     }
+    if (tokenFromQuery) {
+      setTrackingToken(tokenFromQuery);
+      setSearchTrackingToken(tokenFromQuery);
+    }
   }, [match, orderNumberFromUrl]);
 
   const { data: order, isLoading, error } = trpc.orders.getByNumber.useQuery(
-    { orderNumber: searchNumber || "", customerPhone: searchPhone || "" },
-    { enabled: !!searchNumber && !!searchPhone && searchNumber !== ":orderNumber" },
+    {
+      orderNumber: searchNumber || "",
+      customerPhone: searchPhone.trim().length >= 6 ? searchPhone : undefined,
+      trackingToken: searchTrackingToken || undefined,
+    },
+    { enabled: !!searchNumber && (!!searchPhone.trim() || !!searchTrackingToken) && searchNumber !== ":orderNumber" },
   );
+
+  useEffect(() => {
+    if (order?.customerPhone) {
+      setCustomerPhone((current) => current || order.customerPhone);
+      setSearchPhone((current) => current || order.customerPhone);
+      setTrackingToken((current) => current || order.trackingToken || "");
+    }
+  }, [order?.customerPhone, order?.trackingToken]);
 
   const { data: notifications } = trpc.notifications.getByOrderId.useQuery(order?.id || 0, {
     enabled: !!order?.id,
@@ -284,6 +293,7 @@ export default function OrderTracking() {
     }
     setSearchNumber(orderNumber.trim());
     setSearchPhone(customerPhone.trim());
+    setSearchTrackingToken("");
   };
 
   const currentStatus = order ? (statusMeta[order.status] || statusMeta.pending) : statusMeta.pending;
@@ -409,7 +419,7 @@ export default function OrderTracking() {
                         </div>
                       )}
 
-                      {order.status === "pending" && <Button onClick={() => setLocation(`/sucesso?orderNumber=${order.orderNumber}`)} className="md-gold-button h-12 w-full rounded-none text-[10px] font-black uppercase tracking-[.12em]"><CreditCard className="mr-2 h-4 w-4" />Ver pagamento e enviar comprovativo</Button>}
+                      {order.status === "pending" && <Button onClick={() => setLocation("/sucesso?orderNumber=" + encodeURIComponent(order.orderNumber) + "&trackingToken=" + encodeURIComponent(order.trackingToken || searchTrackingToken || trackingToken))} className="md-gold-button h-12 w-full rounded-none text-[10px] font-black uppercase tracking-[.12em]"><CreditCard className="mr-2 h-4 w-4" />Ver pagamento e enviar comprovativo</Button>}
 
                       {['cancelled', 'refunded'].includes(order.status) ? (
                         <div className="border border-black/10 bg-black/[.025] px-4 py-4 text-sm text-black/60">Para esclarecer este estado, contacte o suporte pelo WhatsApp com o número <strong>#{order.orderNumber}</strong>.</div>
@@ -452,6 +462,10 @@ export default function OrderTracking() {
                         <div>
                           <p className="text-sm text-muted-foreground">Valor Total</p>
                           <p className="font-medium text-[#a76e00]">{formatPrice(order.totalAmount)}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground">Telefone usado na compra</p>
+                          <p className="font-medium">{order.customerPhone || "Não informado"}</p>
                         </div>
                         <div>
                           <p className="text-sm text-muted-foreground">Método de pagamento</p>
