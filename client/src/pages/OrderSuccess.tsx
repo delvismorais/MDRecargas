@@ -30,6 +30,7 @@ export default function OrderSuccess() {
   const [, setLocation] = useLocation();
   const searchParams = new URLSearchParams(window.location.search);
   const orderNumber = searchParams.get("orderNumber") || "";
+  const trackingToken = searchParams.get("trackingToken") || "";
   const customerName = searchParams.get("customerName") || "";
   const whatsappMessage = searchParams.get("msg") || "";
   const autoPaidFromUrl = searchParams.get("autoPaid") === "1";
@@ -37,8 +38,12 @@ export default function OrderSuccess() {
   const [paymentPhone, setPaymentPhone] = useState("");
 
   const orderQuery = trpc.orders.getByNumber.useQuery(
-    { orderNumber, customerPhone: paymentPhone },
-    { enabled: Boolean(orderNumber && paymentPhone.trim().length >= 6), retry: 1 },
+    {
+      orderNumber,
+      customerPhone: paymentPhone.trim().length >= 6 ? paymentPhone.trim() : undefined,
+      trackingToken: trackingToken || undefined,
+    },
+    { enabled: Boolean(orderNumber && (trackingToken || paymentPhone.trim().length >= 6)), retry: 1 },
   );
   const submitProofMutation = trpc.orders.submitProof.useMutation();
   const order = orderQuery.data;
@@ -137,6 +142,7 @@ export default function OrderSuccess() {
             </div>
           </motion.div>
 
+          {order?.customerPhone && <Card className="mt-6 rounded-none border-black/15 shadow-none"><CardContent className="p-5"><p className="text-xs font-semibold uppercase tracking-wide text-black/50">Telefone usado na compra</p><p className="mt-1 text-base font-bold">{order.customerPhone}</p></CardContent></Card>}
           {!order && !isAutoPaid && <Card className="mt-6 rounded-none border-black/15 shadow-none"><CardContent className="space-y-2 p-5"><Label htmlFor="paymentPhone">Telefone usado na compra</Label><Input id="paymentPhone" type="tel" value={paymentPhone} onChange={(e) => { setPaymentPhone(e.target.value); try { sessionStorage.setItem(`md-payment-phone-${orderNumber}`, e.target.value); } catch {} }} placeholder="Ex: 923 000 000" /><p className="text-xs text-black/55">Precisamos deste número para confirmar que o pedido é seu.</p></CardContent></Card>}
           {!isAutoPaid && <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .12 }} className="mt-8 sm:mt-10 grid gap-4 lg:grid-cols-[.82fr_1.18fr]">
             <Card className="rounded-none border-[#171717] bg-[#171717] text-white shadow-none"><CardContent className="p-6 sm:p-8"><p className="text-[10px] font-black uppercase tracking-[.16em] text-[#f5b721]">Número do pedido</p><p className="mt-3 font-mono text-3xl font-black tracking-[.12em] text-white sm:text-4xl">{orderNumber}</p><p className="mt-6 text-[10px] font-black uppercase tracking-[.15em] text-[#f5b721]">Referência para descrição</p><button onClick={() => copy(order?.paymentReference || orderNumber, "Referência")} className="mt-3 flex w-full items-center justify-between border border-[#f5b721]/55 bg-white/5 px-4 py-3 text-left font-mono text-xl font-black tracking-[.18em] text-white transition-colors hover:bg-[#f5b721] hover:text-black"><span>{order?.paymentReference || "A gerar..."}</span><ClipboardCopy className="h-4 w-4" /></button><p className="mt-3 text-xs leading-5 text-white/55">Escreva esta referência na descrição, mensagem ou observação do pagamento.</p></CardContent></Card>
@@ -148,7 +154,7 @@ export default function OrderSuccess() {
 
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .32 }} className="mt-7 grid gap-3 sm:grid-cols-3">
             {effectiveWhatsappMessage && <Button onClick={() => { window.location.href = getWhatsAppLink(effectiveWhatsappMessage); }} className="h-14 rounded-none bg-[#24824d] text-[10px] font-black uppercase tracking-[.12em] text-white hover:bg-[#171717]"><MessageCircle className="mr-2 h-4 w-4" /> {isAutoPaid ? "Falar com a equipa" : "Continuar no WhatsApp"}</Button>}
-            <Button onClick={() => setLocation(`/pedido/${orderNumber}`)} className="md-gold-button h-14 rounded-none text-[10px] font-black uppercase tracking-[.12em]">Acompanhar pedido <ArrowRight className="ml-2 h-4 w-4" /></Button>
+            <Button onClick={() => setLocation(`/pedido/${encodeURIComponent(orderNumber)}?trackingToken=${encodeURIComponent(order?.trackingToken || trackingToken)}`)} className="md-gold-button h-14 rounded-none text-[10px] font-black uppercase tracking-[.12em]">Acompanhar pedido <ArrowRight className="ml-2 h-4 w-4" /></Button>
             <Button onClick={() => setLocation("/")} variant="outline" className="h-14 rounded-none border-black/25 text-[10px] font-black uppercase tracking-[.12em] hover:bg-[#171717] hover:text-white"><Home className="mr-2 h-4 w-4" /> Voltar ao início</Button>
           </motion.div>
         </div>
