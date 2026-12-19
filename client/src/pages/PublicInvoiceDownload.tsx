@@ -113,15 +113,18 @@ const loadImage = (url: string): Promise<string> => {
 
 export default function PublicInvoiceDownload() {
   const [orderNumber, setOrderNumber] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
   const [searchNumber, setSearchNumber] = useState("");
+  const [searchPhone, setSearchPhone] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
 
   const { data: companyData } = trpc.admin.settings.getInvoiceCompanyInfo.useQuery();
 
-  const { data: order, isLoading, error } = trpc.orders.getByNumber.useQuery(searchNumber || "", {
-    enabled: !!searchNumber && searchNumber.trim() !== "",
-  });
+  const { data: order, isLoading, error } = trpc.orders.getByNumber.useQuery(
+    { orderNumber: searchNumber || "", customerPhone: searchPhone || "" },
+    { enabled: !!searchNumber && !!searchPhone },
+  );
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -129,8 +132,13 @@ export default function PublicInvoiceDownload() {
       toast.error("Por favor, insira o número do pedido");
       return;
     }
+    if (!customerPhone.trim()) {
+      toast.error("Informe também o telefone usado na compra.");
+      return;
+    }
     setIsSearching(true);
     setSearchNumber(orderNumber.trim());
+    setSearchPhone(customerPhone.trim());
     setTimeout(() => setIsSearching(false), 500);
   };
 
@@ -330,6 +338,17 @@ export default function PublicInvoiceDownload() {
                         Buscar
                       </Button>
                     </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="customerPhone">Telefone usado na compra</Label>
+                    <Input
+                      id="customerPhone"
+                      type="tel"
+                      placeholder="Ex: 923 000 000"
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      disabled={isSearching}
+                    />
                   </div>
                 </form>
               </CardContent>
