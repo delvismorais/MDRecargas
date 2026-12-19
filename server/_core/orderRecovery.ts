@@ -5,6 +5,7 @@ import { sendEmailDetailed } from "./email";
 import { generateDynamicEmailCopy } from "./emailAi";
 import { generateEmailHTML, generateEmailSubject } from "./emailTemplates";
 import { ENV } from "./env";
+import { createOrderTrackingToken, buildOrderTrackingUrl } from "./orderTracking";
 
 const SITE_URL = "https://recargas.morasio.online";
 
@@ -57,6 +58,7 @@ export async function runPendingOrderRecovery(limit = 30) {
     orderNumber: orders.orderNumber,
     customerName: orders.customerName,
     customerEmail: orders.customerEmail,
+    customerPhone: orders.customerPhone,
     status: orders.status,
     totalAmount: orders.totalAmount,
     createdAt: orders.createdAt,
@@ -84,6 +86,10 @@ export async function runPendingOrderRecovery(limit = 30) {
 
     try {
       const fullOrder = await getOrderWithItems(order.id);
+      const trackingUrl = buildOrderTrackingUrl(
+        order.orderNumber,
+        createOrderTrackingToken(order.id, order.orderNumber),
+      );
       const copy = await generateDynamicEmailCopy({
         kind: "cart_recovery",
         recipientName: order.customerName,
@@ -91,10 +97,13 @@ export async function runPendingOrderRecovery(limit = 30) {
         status: order.status,
         totalAmount: `${(Math.max(order.totalAmount, 0) / 100).toLocaleString("pt-AO")} Kz`,
         productSummary: fullOrder?.items?.map((item: any) => item.productName).filter(Boolean).slice(0, 3).join(", "),
-        trackingUrl: `${SITE_URL}/pedido/${encodeURIComponent(order.orderNumber)}`,
+        trackingUrl,
       });
       const data = {
         customerName: order.customerName,
+        customerEmail: order.customerEmail,
+        customerPhone: order.customerPhone,
+        trackingUrl,
         orderNumber: order.orderNumber,
         status: "pending",
         totalAmount: order.totalAmount,
