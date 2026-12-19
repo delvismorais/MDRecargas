@@ -313,7 +313,7 @@ export default function PublicInvoiceDownload() {
                   Baixar Sua Fatura
                 </CardTitle>
                 <CardDescription>
-                  Insira o número do seu pedido para baixar a fatura em PDF
+                  Confirme o número do pedido e o telefone usado na compra para baixar a fatura em PDF
                 </CardDescription>
               </CardHeader>
               <CardContent>
