@@ -77,7 +77,7 @@ type OrderCreatedWhatsappPayload = {
 };
 
 function normalizeWhatsAppNumber(value: string): string | null {
-  let digits = value.replace(/\\D/g, "");
+  let digits = value.replace(/\D/g, "");
   if (digits.startsWith("00")) digits = digits.slice(2);
   // Números nacionais angolanos têm 9 dígitos; acrescentar o indicativo 244.
   if (digits.length === 9 && digits.startsWith("9")) digits = `244${digits}`;
@@ -109,7 +109,7 @@ export async function sendOrderCreatedWhatsappMessage(payload: OrderCreatedWhats
   }
 
   const parameters = [
-    payload.customerName.trim().split(/\\s+/)[0] || "Cliente",
+    payload.customerName.trim().split(/\s+)[0] || "Cliente",
     payload.orderNumber,
     payload.status,
     payload.totalAmount,
