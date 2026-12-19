@@ -567,18 +567,20 @@ export async function createUserGameData(data: any) {
   return db.insert(userGameData).values(data);
 }
 
-export async function updateUserGameData(id: number, data: any) {
+export async function updateUserGameData(id: number, userId: number, data: any) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   const { userGameData } = await import("../drizzle/schema");
-  return db.update(userGameData).set(data).where(eq(userGameData.id, id));
+  const { and } = await import("drizzle-orm");
+  return db.update(userGameData).set(data).where(and(eq(userGameData.id, id), eq(userGameData.userId, userId)));
 }
 
-export async function deleteUserGameData(id: number) {
+export async function deleteUserGameData(id: number, userId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   const { userGameData } = await import("../drizzle/schema");
-  return db.delete(userGameData).where(eq(userGameData.id, id));
+  const { and } = await import("drizzle-orm");
+  return db.delete(userGameData).where(and(eq(userGameData.id, id), eq(userGameData.userId, userId)));
 }
 
 // User Orders
