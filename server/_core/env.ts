@@ -10,6 +10,7 @@ const trustProxyHops = Number.isInteger(parsedTrustProxyHops) && parsedTrustProx
 export const ENV = {
   appId: process.env.VITE_APP_ID ?? "",
   cookieSecret: process.env.APP_SECRET_KEY || process.env.JWT_SECRET || "",
+  orderTrackingTokenSecret: process.env.ORDER_TRACKING_TOKEN_SECRET?.trim() || process.env.APP_SECRET_KEY?.trim() || process.env.JWT_SECRET?.trim() || "",
   databaseUrl: process.env.DATABASE_URL ?? "",
   appName: process.env.APP_NAME?.trim() || "MD Recargas",
   appEnv: process.env.APP_ENV?.trim() || process.env.NODE_ENV || "development",
@@ -62,6 +63,8 @@ export const ENV = {
   recoveryCronSecret: process.env.RECOVERY_CRON_SECRET?.trim() ?? "",
   whatsappPhoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID ?? "",
   whatsappAccessToken: process.env.WHATSAPP_ACCESS_TOKEN ?? "",
+  whatsappOrderTemplateName: process.env.WHATSAPP_ORDER_TEMPLATE_NAME?.trim() || "",
+  whatsappOrderTemplateLanguage: process.env.WHATSAPP_ORDER_TEMPLATE_LANGUAGE?.trim() || "pt_PT",
   adminWhatsappNumber: process.env.ADMIN_WHATSAPP_NUMBER ?? "",
   TELCOSMS_API_KEY: process.env.TELCOSMS_API_KEY ?? "",
 };
