@@ -835,9 +835,12 @@ export const appRouter = router({
         if (order.status !== "pending") throw new Error("Este pedido já não aceita comprovativos.");
         if (order.proofUrl || order.proofUploadedAt) throw new Error("Já recebemos o comprovativo deste pedido. Aguarde a validação da equipa.");
 
-        const normalizePhone = (value: string) => value.replace(/\D/g, "");
-        if (normalizePhone(order.customerPhone) !== normalizePhone(input.customerPhone)) {
-          throw new Error("O telefone informado não corresponde a este pedido.");
+        const tokenValid = verifyOrderTrackingToken(input.trackingToken, order.id, order.orderNumber);
+        if (!tokenValid) {
+          const normalizePhone = (value: string) => value.replace(/\D/g, "");
+          if (!input.customerPhone || normalizePhone(order.customerPhone) !== normalizePhone(input.customerPhone)) {
+            throw new Error("O telefone informado não corresponde a este pedido. Abra o link seguro ou confirme o número usado na compra.");
+          }
         }
 
         const fileBuffer = decodeProofUpload(input.fileData, input.mimeType);
