@@ -2,7 +2,7 @@
 import { COOKIE_NAME, COMPANY_INFO, POINTS_EARN_THRESHOLD_CENTS, POINT_VALUE_CENTS } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { publicProcedure, protectedProcedure, adminProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import { sql } from "drizzle-orm";
 import { queueAccountWelcomeEmail } from "./_core/accountWelcome";
@@ -297,14 +297,14 @@ export const appRouter = router({
       .mutation(async ({ input, ctx }) => {
         const { updateUserGameData } = await import("./db");
         const { gameDataId, ...updateData } = input;
-        return updateUserGameData(gameDataId, updateData);
+        return updateUserGameData(gameDataId, ctx.user.id, updateData);
       }),
     
     deleteGameData: protectedProcedure
       .input(z.number())
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const { deleteUserGameData } = await import("./db");
-        return deleteUserGameData(input);
+        return deleteUserGameData(input, ctx.user.id);
       }),
     
     orders: protectedProcedure.query(async ({ ctx }) => {
@@ -857,7 +857,7 @@ export const appRouter = router({
 
   admin: router({
     notifications: router({
-      sendSms: protectedProcedure
+      sendSms: adminProcedure
         .input(z.object({
           phoneNumber: z.string(),
           messageBody: z.string(),
@@ -868,7 +868,7 @@ export const appRouter = router({
           return sendSms(input.phoneNumber, input.messageBody);
         }),
 
-      sendBulkSms: protectedProcedure
+      sendBulkSms: adminProcedure
         .input(z.object({
           contacts: z.array(z.object({
             name: z.string().optional(),
@@ -890,7 +890,7 @@ export const appRouter = router({
           return results;
         }),
 
-      sendEmail: protectedProcedure
+      sendEmail: adminProcedure
         .input(z.object({
           to: z.string().email(),
           subject: z.string().min(1),
@@ -904,7 +904,7 @@ export const appRouter = router({
           return result;
         }),
 
-      testEmail: protectedProcedure
+      testEmail: adminProcedure
         .input(z.object({ to: z.string().email() }))
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
@@ -920,7 +920,7 @@ export const appRouter = router({
           return result;
         }),
 
-      getEmailStatus: protectedProcedure.query(async ({ ctx }) => {
+      getEmailStatus: adminProcedure.query(async ({ ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
         const { getEmailConfigStatus, checkEmailService } = await import("./_core/email");
         const config = getEmailConfigStatus();
@@ -928,7 +928,7 @@ export const appRouter = router({
         return { ...config, smtpReachable: verification.success, diagnosis: verification.error, smtpCode: verification.code };
       }),
 
-      listEmailTemplates: protectedProcedure.query(async ({ ctx }) => {
+      listEmailTemplates: adminProcedure.query(async ({ ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
         const { getDb } = await import("./db");
         const { emailTemplates } = await import("../drizzle/schema");
@@ -943,7 +943,7 @@ export const appRouter = router({
         }
       }),
 
-      generateEmailTemplate: protectedProcedure
+      generateEmailTemplate: adminProcedure
         .input(z.object({
           audience: z.enum(["customer", "affiliate", "recovery"]),
           name: z.string().trim().min(3).max(160),
@@ -993,7 +993,7 @@ export const appRouter = router({
           return { success: true, slug: input.slug };
         }),
 
-      runPendingRecovery: protectedProcedure
+      runPendingRecovery: adminProcedure
         .input(z.object({ limit: z.number().int().min(1).max(100).default(30) }).optional())
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
@@ -1001,7 +1001,7 @@ export const appRouter = router({
           return runPendingOrderRecovery(input?.limit || 30);
         }),
 
-      listAffiliates: protectedProcedure.query(async ({ ctx }) => {
+      listAffiliates: adminProcedure.query(async ({ ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
         const { getAllUsers } = await import("./db");
         const users = await getAllUsers();
@@ -1015,7 +1015,7 @@ export const appRouter = router({
         }));
       }),
 
-      generateAffiliateEmailDraft: protectedProcedure
+      generateAffiliateEmailDraft: adminProcedure
         .input(z.object({
           objective: z.string().trim().min(5).max(500),
           offer: z.string().trim().max(500).optional(),
@@ -1030,7 +1030,7 @@ export const appRouter = router({
           return generateMarketingDraft({ ...input, audience: "affiliate", language: "pt-AO" });
         }),
 
-      sendAffiliateEmailCampaign: protectedProcedure
+      sendAffiliateEmailCampaign: adminProcedure
         .input(z.object({
           affiliateIds: z.array(z.number().int().positive()).min(1).max(200),
           subject: z.string().trim().min(1).max(120),
@@ -1072,7 +1072,7 @@ export const appRouter = router({
           return { total: results.length, sent: results.filter((item) => item.success).length, failed: results.filter((item) => !item.success).length, results };
         }),
 
-      previewAffiliateEmail: protectedProcedure
+      previewAffiliateEmail: adminProcedure
         .input(z.object({
           affiliateId: z.number().int().positive().optional(),
           subject: z.string().trim().min(1).max(120),
@@ -1102,7 +1102,7 @@ export const appRouter = router({
           return { html: renderGeneratedMarketingCampaignHTML(data, input.generatedHtml), text: generateMarketingCampaignText(data) };
         }),
 
-      getOrderData: protectedProcedure
+      getOrderData: adminProcedure
         .input(z.object({
           orderNumber: z.string(),
         }))
@@ -1135,13 +1135,13 @@ export const appRouter = router({
           };
         }),
 
-      getSmsConfig: protectedProcedure.query(async ({ ctx }) => {
+      getSmsConfig: adminProcedure.query(async ({ ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
         const { getTelcoSmsApiKey } = await import("./_core/sms");
         return getTelcoSmsApiKey();
       }),
 
-      saveSmsConfig: protectedProcedure
+      saveSmsConfig: adminProcedure
         .input(z.object({
           apiKey: z.string(),
           balanceKey: z.string().optional(),
@@ -1152,20 +1152,20 @@ export const appRouter = router({
           return saveTelcoSmsApiKey(input.apiKey, input.balanceKey);
         }),
 
-      checkSmsBalance: protectedProcedure.query(async ({ ctx }) => {
+      checkSmsBalance: adminProcedure.query(async ({ ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
         const { checkSmsBalance } = await import("./_core/sms");
         return checkSmsBalance();
       }),
 
-      getMarketingData: protectedProcedure.query(async ({ ctx }) => {
+      getMarketingData: adminProcedure.query(async ({ ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
         const { getAllLeads } = await import("./db_marketing");
         const leads = await getAllLeads();
         return leads;
       }),
 
-      importMarketingContacts: protectedProcedure
+      importMarketingContacts: adminProcedure
         .input(z.array(z.object({
           name: z.string().trim().max(255).optional(),
           email: z.string().trim().max(320).optional(),
@@ -1177,7 +1177,7 @@ export const appRouter = router({
           return importManualLeads(input);
         }),
 
-      deleteMarketingContact: protectedProcedure
+      deleteMarketingContact: adminProcedure
         .input(z.object({ id: z.string().regex(/^manual_\d+$/) }))
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
@@ -1188,7 +1188,7 @@ export const appRouter = router({
     }),
     // Products management
     products: router({
-      list: protectedProcedure.query(async ({ ctx }) => {
+      list: adminProcedure.query(async ({ ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
         const { getAllProducts } = await import("./db");
         return getAllProducts();
@@ -1262,7 +1262,7 @@ export const appRouter = router({
           return db.update(products).set(input.data).where(eq(products.id, input.id));
         }),
       
-      delete: protectedProcedure
+      delete: adminProcedure
         .input(z.number())
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
@@ -1274,7 +1274,7 @@ export const appRouter = router({
           return db.delete(products).where(eq(products.id, input));
         }),
       
-	      uploadImage: protectedProcedure
+	      uploadImage: adminProcedure
 	        .input(z.object({
 	          fileData: z.string(),
 	          fileName: z.string(),
@@ -1294,7 +1294,7 @@ export const appRouter = router({
 	        }),
 	      
 	      // Nova rota para upload de imagens adicionais e vídeos (reutiliza a lógica de upload)
-	      uploadAdditionalMedia: protectedProcedure
+	      uploadAdditionalMedia: adminProcedure
 	        .input(z.object({
 	          fileData: z.string(),
 	          fileName: z.string(),
@@ -1316,7 +1316,7 @@ export const appRouter = router({
 
     // Product Variants management
     variants: router({
-      listByProduct: protectedProcedure
+      listByProduct: adminProcedure
         .input(z.number())
         .query(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
@@ -1332,7 +1332,7 @@ export const appRouter = router({
             .orderBy(asc(productVariants.sortOrder), asc(productVariants.id));
         }),
 
-      create: protectedProcedure
+      create: adminProcedure
         .input(z.object({
           productId: z.number(),
           name: z.string(),
@@ -1352,7 +1352,7 @@ export const appRouter = router({
           return db.insert(productVariants).values(input);
         }),
 
-      update: protectedProcedure
+      update: adminProcedure
         .input(z.object({
           id: z.number(),
           data: z.object({
@@ -1375,7 +1375,7 @@ export const appRouter = router({
           return db.update(productVariants).set(input.data).where(eq(productVariants.id, input.id));
         }),
 
-      delete: protectedProcedure
+      delete: adminProcedure
         .input(z.number())
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
@@ -1387,7 +1387,7 @@ export const appRouter = router({
           return db.delete(productVariants).where(eq(productVariants.id, input));
         }),
 
-      createBatch: protectedProcedure
+      createBatch: adminProcedure
         .input(z.object({
           productId: z.number(),
           variants: z.array(z.object({
@@ -1412,7 +1412,7 @@ export const appRouter = router({
           return { count: rows.length };
         }),
 
-      deleteByProduct: protectedProcedure
+      deleteByProduct: adminProcedure
         .input(z.number())
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
@@ -1424,7 +1424,7 @@ export const appRouter = router({
           return db.delete(productVariants).where(eq(productVariants.productId, input));
         }),
 
-      deleteMany: protectedProcedure
+      deleteMany: adminProcedure
         .input(z.array(z.number()))
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
@@ -1441,7 +1441,7 @@ export const appRouter = router({
     
     // Categories management
     categories: router({
-      list: protectedProcedure.query(async ({ ctx }) => {
+      list: adminProcedure.query(async ({ ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
         const { getDb } = await import("./db");
         const { categories } = await import("../drizzle/schema");
@@ -1450,7 +1450,7 @@ export const appRouter = router({
         return db.select().from(categories);
       }),
       
-	      create: protectedProcedure
+	      create: adminProcedure
 	        .input(z.object({
 	          name: z.string(),
 	          slug: z.string(),
@@ -1468,7 +1468,7 @@ export const appRouter = router({
           return db.insert(categories).values(input);
         }),
       
-	      update: protectedProcedure
+	      update: adminProcedure
 	        .input(z.object({
 	          id: z.number(),
 	          data: z.object({
@@ -1490,7 +1490,7 @@ export const appRouter = router({
           return db.update(categories).set(input.data).where(eq(categories.id, input.id));
         }),
       
-      delete: protectedProcedure
+      delete: adminProcedure
         .input(z.number())
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
@@ -1505,7 +1505,7 @@ export const appRouter = router({
     
     // Settings management
     settings: router({
-      get: protectedProcedure
+      get: adminProcedure
         .input(z.string())
         .query(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
@@ -1513,7 +1513,7 @@ export const appRouter = router({
           return getSetting(input);
         }),
       
-      upsert: protectedProcedure
+      upsert: adminProcedure
         .input(z.object({
           key: z.string(),
           value: z.string(),
@@ -1541,7 +1541,7 @@ export const appRouter = router({
         };
       }),
       
-      setCtaBannerImage: protectedProcedure
+      setCtaBannerImage: adminProcedure
         .input(z.object({
           imageUrl: z.string().url(),
         }))
@@ -1552,7 +1552,7 @@ export const appRouter = router({
           return { success: true };
         }),
       
-      removeCtaBannerImage: protectedProcedure.mutation(async ({ ctx }) => {
+      removeCtaBannerImage: adminProcedure.mutation(async ({ ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
         const { upsertSetting } = await import("./db");
         await upsertSetting("cta_banner_image", "");
@@ -1562,13 +1562,13 @@ export const appRouter = router({
 
     // Orders management
     orders: router({
-      list: protectedProcedure.query(async ({ ctx }) => {
+      list: adminProcedure.query(async ({ ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
         const { getAllOrders } = await import("./db");
         return getAllOrders();
       }),
 
-      stats: protectedProcedure.query(async ({ ctx }) => {
+      stats: adminProcedure.query(async ({ ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
         const { getDb } = await import("./db");
         const { orders } = await import("../drizzle/schema");
@@ -1591,7 +1591,7 @@ export const appRouter = router({
         };
       }),
       
-	      updateStatus: protectedProcedure
+	      updateStatus: adminProcedure
 	        .input(z.object({
 	          orderId: z.number(),
 	          status: z.enum(["pending", "paid", "processing", "completed", "cancelled", "refunded"]),
@@ -1766,7 +1766,7 @@ export const appRouter = router({
           return { success: true };
         }),
 
-      delete: protectedProcedure
+      delete: adminProcedure
         .input(z.number())
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
@@ -1775,7 +1775,7 @@ export const appRouter = router({
           return { success: true };
         }),
 
-      deleteAll: protectedProcedure
+      deleteAll: adminProcedure
         .mutation(async ({ ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
           const { getDb } = await import("./db");
@@ -1789,7 +1789,7 @@ export const appRouter = router({
           return { success: true };
         }),
 
-      generateInvoice: protectedProcedure
+      generateInvoice: adminProcedure
         .input(z.object({
           orderNumber: z.string(),
         }))
@@ -1811,7 +1811,7 @@ export const appRouter = router({
           };
         }),
 
-      sendInvoiceEmail: protectedProcedure
+      sendInvoiceEmail: adminProcedure
         .input(z.object({
           orderNumber: z.string(),
           customerEmail: z.string().email(),
@@ -1868,7 +1868,7 @@ export const appRouter = router({
           return { success: true };
         }),
 
-    uploadProof: protectedProcedure
+    uploadProof: adminProcedure
       .input(z.object({
         fileData: z.string().min(1).max(MAX_PROOF_BASE64_LENGTH),
         fileName: z.string().min(1).max(255),
@@ -1887,7 +1887,7 @@ export const appRouter = router({
     
     // Banners management
     banners: router({
-      list: protectedProcedure.query(async ({ ctx }) => {
+      list: adminProcedure.query(async ({ ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
         const { getDb } = await import("./db");
         const { banners } = await import("../drizzle/schema");
@@ -1896,7 +1896,7 @@ export const appRouter = router({
         return db.select().from(banners);
       }),
       
-      create: protectedProcedure
+      create: adminProcedure
         .input(z.object({
           title: z.string(),
           imageUrl: z.string(),
@@ -1914,7 +1914,7 @@ export const appRouter = router({
           return db.insert(banners).values(input);
         }),
       
-      update: protectedProcedure
+      update: adminProcedure
         .input(z.object({
           id: z.number(),
           data: z.object({
@@ -1936,7 +1936,7 @@ export const appRouter = router({
           return db.update(banners).set(input.data).where(eq(banners.id, input.id));
         }),
       
-      delete: protectedProcedure
+      delete: adminProcedure
         .input(z.number())
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
@@ -1951,7 +1951,7 @@ export const appRouter = router({
     
     // Popups management
     popups: router({
-      list: protectedProcedure.query(async ({ ctx }) => {
+      list: adminProcedure.query(async ({ ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
         const { getDb } = await import("./db");
         const { popups } = await import("../drizzle/schema");
@@ -1960,7 +1960,7 @@ export const appRouter = router({
         return db.select().from(popups);
       }),
       
-      create: protectedProcedure
+      create: adminProcedure
         .input(z.object({
           title: z.string(),
           description: z.string().optional(),
@@ -1977,7 +1977,7 @@ export const appRouter = router({
           return db.insert(popups).values(input);
         }),
       
-      update: protectedProcedure
+      update: adminProcedure
         .input(z.object({
           id: z.number(),
           data: z.object({
@@ -1998,7 +1998,7 @@ export const appRouter = router({
           return db.update(popups).set(input.data).where(eq(popups.id, input.id));
         }),
       
-      delete: protectedProcedure
+      delete: adminProcedure
         .input(z.number())
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
@@ -2421,7 +2421,7 @@ export const appRouter = router({
       return db.select().from(socialLinks).orderBy(asc(socialLinks.order));
     }),
 
-    create: protectedProcedure
+    create: adminProcedure
       .input(z.object({
         platform: z.string(),
         url: z.string().url(),
@@ -2454,7 +2454,7 @@ export const appRouter = router({
         }
       }),
 
-    update: protectedProcedure
+    update: adminProcedure
       .input(z.object({
         id: z.number(),
         platform: z.string().optional(),
@@ -2478,7 +2478,7 @@ export const appRouter = router({
     }
   }),
 
-    delete: protectedProcedure
+    delete: adminProcedure
       .input(z.number())
       .mutation(async ({ input, ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
@@ -2576,7 +2576,7 @@ export const appRouter = router({
         return { success: true };
       }),
 
-    update: protectedProcedure
+    update: adminProcedure
       .input(z.object({
         id: z.number(),
         title: z.string(),
@@ -2670,7 +2670,7 @@ export const appRouter = router({
         return { success: true, message: "Post enviado para revisão!" };
       }),
 
-    delete: protectedProcedure
+    delete: adminProcedure
       .input(z.number())
       .mutation(async ({ input, ctx }) => {
         const { getDb } = await import("./db");
@@ -2683,7 +2683,7 @@ export const appRouter = router({
         return { success: true };
       }),
 
-    approvePost: protectedProcedure
+    approvePost: adminProcedure
       .input(z.number())
       .mutation(async ({ input, ctx }) => {
         if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
@@ -2699,7 +2699,7 @@ export const appRouter = router({
         return { success: true };
       }),
 
-    rejectPost: protectedProcedure
+    rejectPost: adminProcedure
       .input(z.object({ id: z.number(), reason: z.string().max(500).optional() }))
       .mutation(async ({ input, ctx }) => {
         if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
@@ -2715,7 +2715,7 @@ export const appRouter = router({
         return { success: true };
       }),
 
-    toggleVisibility: protectedProcedure
+    toggleVisibility: adminProcedure
       .input(z.object({
         id: z.number(),
         isPublished: z.number(),
@@ -2839,7 +2839,7 @@ export const appRouter = router({
         return { success: true };
       }),
 
-    setViews: protectedProcedure
+    setViews: adminProcedure
       .input(z.object({
         id: z.number(),
         viewCount: z.number().min(0),
@@ -2856,7 +2856,7 @@ export const appRouter = router({
         return { success: true };
       }),
 
-    setLikes: protectedProcedure
+    setLikes: adminProcedure
       .input(z.object({
         id: z.number(),
         likeCount: z.number().min(0),
@@ -2930,7 +2930,7 @@ export const appRouter = router({
         return commentsWithReplies;
       }),
 
-    getCommentsByStatus: protectedProcedure
+    getCommentsByStatus: adminProcedure
       .input(z.object({ postId: z.number().optional(), status: z.enum(["pending", "approved", "all"]).default("pending") }))
       .query(async ({ input, ctx }) => {
         if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
@@ -2946,7 +2946,7 @@ export const appRouter = router({
         return db.select().from(blogComments).where(conditions.length ? and(...conditions) : undefined).orderBy(desc(blogComments.createdAt));
       }),
 
-    approveComment: protectedProcedure
+    approveComment: adminProcedure
       .input(z.number())
       .mutation(async ({ input, ctx }) => {
         if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
@@ -2959,7 +2959,7 @@ export const appRouter = router({
         return { success: true };
       }),
 
-    deleteComment: protectedProcedure
+    deleteComment: adminProcedure
       .input(z.number())
       .mutation(async ({ input, ctx }) => {
         if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
@@ -2972,7 +2972,7 @@ export const appRouter = router({
         return { success: true };
       }),
 
-    approveCommentsBatch: protectedProcedure
+    approveCommentsBatch: adminProcedure
       .input(z.object({ ids: z.array(z.number()).min(1).max(200) }))
       .mutation(async ({ input, ctx }) => {
         if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
@@ -2985,7 +2985,7 @@ export const appRouter = router({
         return { success: true, count: input.ids.length };
       }),
 
-    deleteCommentsBatch: protectedProcedure
+    deleteCommentsBatch: adminProcedure
       .input(z.object({ ids: z.array(z.number()).min(1).max(200) }))
       .mutation(async ({ input, ctx }) => {
         if (ctx.user?.role !== "admin") throw new Error("Unauthorized");
@@ -3113,7 +3113,7 @@ export const appRouter = router({
       };
     }),
     
-    getSettings: protectedProcedure.query(async ({ ctx }) => {
+    getSettings: adminProcedure.query(async ({ ctx }) => {
       if (ctx.user.role !== "admin") throw new Error("Unauthorized");
       const { getDb } = await import("./db");
       const { salesCounterSettings } = await import("../drizzle/schema");
@@ -3124,7 +3124,7 @@ export const appRouter = router({
       return settings[0] || { id: 0, baseCount: 0, isAutomatic: 1, displayPeriod: "today" };
     }),
     
-    updateSettings: protectedProcedure
+    updateSettings: adminProcedure
       .input(z.object({
         baseCount: z.number(),
         isAutomatic: z.number(),
@@ -3162,7 +3162,7 @@ export const appRouter = router({
   }),
 
   adminAffiliates: router({
-    listWithdrawals: protectedProcedure.query(async ({ ctx }) => {
+    listWithdrawals: adminProcedure.query(async ({ ctx }) => {
       if (ctx.user.role !== "admin") throw new Error("Unauthorized");
       const { getDb } = await import("./db");
       const { affiliateWithdrawals, users } = await import("../drizzle/schema");
@@ -3189,7 +3189,7 @@ export const appRouter = router({
       .orderBy(desc(affiliateWithdrawals.createdAt));
     }),
 
-    updateWithdrawalStatus: protectedProcedure
+    updateWithdrawalStatus: adminProcedure
       .input(z.object({
         id: z.number(),
         status: z.enum(["completed", "rejected"]),
@@ -3213,7 +3213,7 @@ export const appRouter = router({
         return db.update(affiliateWithdrawals).set({ status: input.status }).where(eq(affiliateWithdrawals.id, input.id));
       }),
 
-    listAffiliates: protectedProcedure.query(async ({ ctx }) => {
+    listAffiliates: adminProcedure.query(async ({ ctx }) => {
       if (ctx.user.role !== "admin") throw new Error("Unauthorized");
       const { getDb } = await import("./db");
       const { users } = await import("../drizzle/schema");
@@ -3227,7 +3227,7 @@ export const appRouter = router({
         .orderBy(desc(users.affiliateBalance));
     }),
 
-    getAffiliateDetail: protectedProcedure
+    getAffiliateDetail: adminProcedure
       .input(z.object({ affiliateId: z.number() }))
       .query(async ({ input, ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
@@ -3297,7 +3297,7 @@ export const appRouter = router({
         };
       }),
 
-    listCommissions: protectedProcedure.query(async ({ ctx }) => {
+    listCommissions: adminProcedure.query(async ({ ctx }) => {
       if (ctx.user.role !== "admin") throw new Error("Unauthorized");
       const { getDb } = await import("./db");
       const { affiliateCommissions, users, orders } = await import("../drizzle/schema");
@@ -3324,7 +3324,7 @@ export const appRouter = router({
       .orderBy(desc(affiliateCommissions.createdAt));
     }),
 
-    getStats: protectedProcedure.query(async ({ ctx }) => {
+    getStats: adminProcedure.query(async ({ ctx }) => {
       if (ctx.user.role !== "admin") throw new Error("Unauthorized");
       const { getDb } = await import("./db");
       const { affiliateWithdrawals, affiliateCommissions, users, orders } = await import("../drizzle/schema");
@@ -3458,7 +3458,7 @@ freefire: router({
   }),
   
   // Remover ID salvo
-  removeId: protectedProcedure
+  removeId: adminProcedure
     .input(z.number())
     .mutation(async ({ input, ctx }) => {
       const { deleteFreeFireId } = await import("./db");
@@ -3473,13 +3473,13 @@ freefire: router({
 }), // Fecha o router do freefire
 
   marketing: router({
-    listCampaignTemplates: protectedProcedure.query(async ({ ctx }) => {
+    listCampaignTemplates: adminProcedure.query(async ({ ctx }) => {
       if (ctx.user.role !== "admin") throw new Error("Unauthorized");
       const { EMAIL_TEMPLATE_PRESETS } = await import("./_core/emailTemplates");
       return EMAIL_TEMPLATE_PRESETS;
     }),
 
-    generateDraft: protectedProcedure
+    generateDraft: adminProcedure
       .input(z.object({
         audience: z.enum(["marketing", "affiliate"]).default("marketing"),
         objective: z.string().trim().min(5).max(500),
@@ -3493,7 +3493,7 @@ freefire: router({
         return generateMarketingDraft({ ...input, language: "pt-AO" });
       }),
 
-    sendCampaign: protectedProcedure
+    sendCampaign: adminProcedure
       .input(z.object({
         emails: z.array(z.string().email()).min(1).max(200),
         subject: z.string().trim().min(1).max(120),
@@ -3522,7 +3522,7 @@ freefire: router({
         return { requested: input.emails.length, authorized: recipients.length, sent: results.filter((item) => item.success).length, failed: results.filter((item) => !item.success).length, results };
       }),
 
-    previewCampaign: protectedProcedure
+    previewCampaign: adminProcedure
       .input(z.object({
         subject: z.string().trim().min(1).max(120),
         preheader: z.string().trim().max(180).optional(),
@@ -3540,7 +3540,7 @@ freefire: router({
         return { html: renderGeneratedMarketingCampaignHTML(data, input.generatedHtml), text: generateMarketingCampaignText(data) };
       }),
 
-    authorizeAllEmails: protectedProcedure.mutation(async ({ ctx }) => {
+    authorizeAllEmails: adminProcedure.mutation(async ({ ctx }) => {
       if (ctx.user.role !== "admin") throw new Error("Unauthorized");
       const { getAllLeads, setManualLeadEmailPermission } = await import("./db_marketing");
       const leads = await getAllLeads();
@@ -3558,13 +3558,13 @@ freefire: router({
       return { requested: unique.size, created, updated };
     }),
 
-    getLeads: protectedProcedure.query(async ({ ctx }) => {
+    getLeads: adminProcedure.query(async ({ ctx }) => {
       if (ctx.user.role !== "admin") throw new Error("Unauthorized");
       const { getAllLeads } = await import("./db_marketing");
       return getAllLeads();
     }),
 
-    importContacts: protectedProcedure
+    importContacts: adminProcedure
       .input(z.array(z.object({
         name: z.string().trim().max(255).optional(),
         email: z.string().trim().max(320).optional(),
@@ -3578,7 +3578,7 @@ freefire: router({
         return importManualLeads(input);
       }),
 
-      setEmailPermission: protectedProcedure
+      setEmailPermission: adminProcedure
         .input(z.object({ email: z.string().email(), name: z.string().trim().max(255).optional(), permission: z.enum(["subscribed", "permission_required"]) }))
         .mutation(async ({ input, ctx }) => {
           if (ctx.user.role !== "admin") throw new Error("Unauthorized");
@@ -3586,7 +3586,7 @@ freefire: router({
           return setManualLeadEmailPermission(input.email, input.permission, input.name);
         }),
 
-      deleteContact: protectedProcedure
+      deleteContact: adminProcedure
       .input(z.object({ id: z.string().regex(/^manual_\d+$/) }))
       .mutation(async ({ input, ctx }) => {
         if (ctx.user.role !== "admin") throw new Error("Unauthorized");
