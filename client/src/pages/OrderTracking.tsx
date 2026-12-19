@@ -470,12 +470,7 @@ export default function OrderTracking() {
                         </div>
                       )}
 
-                      {order.adminNotes && (
-                        <div className="bg-blue-50 dark:bg-blue-950 p-3 rounded">
-                          <p className="text-sm text-muted-foreground">Notas do Admin</p>
-                          <p className="text-sm">{order.adminNotes}</p>
-                        </div>
-                      )}
+
                     </CardContent>
                   </Card>
 
