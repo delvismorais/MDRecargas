@@ -109,7 +109,7 @@ export async function sendOrderCreatedWhatsappMessage(payload: OrderCreatedWhats
   }
 
   const parameters = [
-    payload.customerName.trim().split(/\s+)[0] || "Cliente",
+    payload.customerName.trim().split(/\s+/)[0] || "Cliente",
     payload.orderNumber,
     payload.status,
     payload.totalAmount,
