@@ -769,10 +769,17 @@ export const appRouter = router({
       }),
 
     getByNumber: publicProcedure
-      .input(z.string())
+      .input(z.object({
+        orderNumber: z.string().trim().min(4).max(50),
+        customerPhone: z.string().trim().min(6).max(50),
+      }))
       .query(async ({ input }) => {
-        const { getOrderByNumberWithItems } = await import("./db");
-        return getOrderByNumberWithItems(input);
+        const { getOrderByNumber, getOrderByNumberWithItems } = await import("./db");
+        const order = await getOrderByNumber(input.orderNumber);
+        if (!order) return null;
+        const normalizePhone = (value: string) => value.replace(/\\D/g, "");
+        if (normalizePhone(order.customerPhone) !== normalizePhone(input.customerPhone)) return null;
+        return getOrderByNumberWithItems(input.orderNumber);
       }),
 
     submitProof: publicProcedure
@@ -787,7 +794,8 @@ export const appRouter = router({
         const { getOrderByNumber, getOrderWithItems, attachPaymentProof } = await import("./db");
         const order = await getOrderByNumber(input.orderNumber.trim());
         if (!order) throw new Error("Pedido não encontrado.");
-        if (["completed", "cancelled", "refunded"].includes(order.status)) throw new Error("Este pedido já não aceita comprovativos.");
+        if (order.status !== "pending") throw new Error("Este pedido já não aceita comprovativos.");
+        if (order.proofUrl || order.proofUploadedAt) throw new Error("Já recebemos o comprovativo deste pedido. Aguarde a validação da equipa.");
 
         const normalizePhone = (value: string) => value.replace(/\D/g, "");
         if (normalizePhone(order.customerPhone) !== normalizePhone(input.customerPhone)) {
@@ -806,11 +814,11 @@ export const appRouter = router({
           const { generateEmailSubject, generateEmailHTML } = await import("./_core/emailTemplates");
           await sendEmail({
             to: refreshed.customerEmail,
-            subject: generateEmailSubject("paid", refreshed.orderNumber),
+            subject: generateEmailSubject("pending", refreshed.orderNumber),
             html: generateEmailHTML({
               customerName: refreshed.customerName,
               orderNumber: refreshed.orderNumber,
-              status: "paid",
+              status: "pending",
               totalAmount: refreshed.totalAmount,
               paymentMethod: refreshed.paymentMethod,
               paymentReference: refreshed.paymentReference,
@@ -828,7 +836,7 @@ export const appRouter = router({
 	          }).catch((error) => console.error("[Orders] E-mail após comprovativo:", error));
         }
 
-        return { success: true, orderNumber: order.orderNumber, status: "paid", proofUrl: url };
+        return { success: true, orderNumber: order.orderNumber, status: "pending", proofUrl: url };
       }),
   }),
 
