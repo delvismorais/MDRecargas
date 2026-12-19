@@ -279,8 +279,9 @@ export default function OrderTracking() {
       title: `Acompanhar Pedido | ${APP_TITLE}`,
       description: 'Acompanhe o status do seu pedido em tempo real. Digite o número do seu pedido para ver todos os detalhes.',
       image: DEFAULT_SEO_CONFIG.image,
-      url: window.location.href,
+      url: `${window.location.origin}${window.location.pathname}`,
       type: 'website',
+      noindex: true,
       keywords: [...(DEFAULT_SEO_CONFIG.keywords || []), 'acompanhar', 'pedido', 'rastreamento'],
     });
   }, []);
