@@ -3374,7 +3374,8 @@ freefire: router({
       })
     )
     .mutation(async ({ input }) => {
-      const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY || "54cc698c6fmsha4d668072f274e8p1e18fbjsna98bccaf9a77";
+      const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY?.trim() || "";
+      if (!RAPIDAPI_KEY) throw new Error("Serviço de verificação temporariamente indisponível.");
       const RAPIDAPI_HOST = "check-id-game1.p.rapidapi.com";
       const url = `https://${RAPIDAPI_HOST}/api/game/free-fire-global-2?id=${encodeURIComponent(input.uid)}`;
 
@@ -3458,7 +3459,7 @@ freefire: router({
   }),
   
   // Remover ID salvo
-  removeId: adminProcedure
+  removeId: protectedProcedure
     .input(z.number())
     .mutation(async ({ input, ctx }) => {
       const { deleteFreeFireId } = await import("./db");
