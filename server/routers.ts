@@ -1283,44 +1283,50 @@ export const appRouter = router({
         }),
       
 	      uploadImage: adminProcedure
-	        .input(z.object({
-	          fileData: z.string(),
-	          fileName: z.string(),
-	          mimeType: z.string(),
-	        }))
-	        .mutation(async ({ input, ctx }) => {
-	          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-	          const { storagePut } = await import("./storage");
-	          
-	          const buffer = Buffer.from(input.fileData, "base64");
-	          const timestamp = Date.now();
-	          const random = Math.floor(Math.random() * 10000);
-	          const fileKey = `products/${timestamp}-${random}-${input.fileName}`;
-	          
-	          const { url } = await storagePut(fileKey, buffer, input.mimeType);
-	          return { url, fileKey };
-	        }),
-	      
-	      // Nova rota para upload de imagens adicionais e vídeos (reutiliza a lógica de upload)
-	      uploadAdditionalMedia: adminProcedure
-	        .input(z.object({
-	          fileData: z.string(),
-	          fileName: z.string(),
-	          mimeType: z.string(),
-	        }))
-	        .mutation(async ({ input, ctx }) => {
-	          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
-	          const { storagePut } = await import("./storage");
-	          
-	          const buffer = Buffer.from(input.fileData, "base64");
-	          const timestamp = Date.now();
-	          const random = Math.floor(Math.random() * 10000);
-	          const fileKey = `products/additional/${timestamp}-${random}-${input.fileName}`;
-	          
-	          const { url } = await storagePut(fileKey, buffer, input.mimeType);
-	          return { url, fileKey };
-	        }),
-    }),
+        .input(z.object({
+          fileData: z.string().min(1).max(MAX_PROOF_BASE64_LENGTH),
+          fileName: z.string().trim().min(1).max(255),
+          mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { storagePut } = await import("./storage");
+          const buffer = decodeProofUpload(input.fileData, input.mimeType);
+          const safeName = sanitizeUploadFilename(input.fileName);
+          const timestamp = Date.now();
+          const random = Math.floor(Math.random() * 10000);
+          const fileKey = `products/${timestamp}-${random}-${safeName}`;
+          const { url } = await storagePut(fileKey, buffer, input.mimeType);
+          return { url, fileKey };
+        }),
+
+      uploadAdditionalMedia: adminProcedure
+        .input(z.object({
+          fileData: z.string().min(1).max(14_000_000),
+          fileName: z.string().trim().min(1).max(255),
+          mimeType: z.enum(["image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm"]),
+        }))
+        .mutation(async ({ input, ctx }) => {
+          if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+          const { storagePut } = await import("./storage");
+          const buffer = Buffer.from(input.fileData, "base64");
+          if (!buffer.length || buffer.length > 10 * 1024 * 1024 || buffer.toString("base64") !== input.fileData) {
+            throw new Error("Ficheiro inválido ou acima do limite de 10 MB.");
+          }
+          if (input.mimeType.startsWith("image/")) {
+            decodeProofUpload(input.fileData, input.mimeType);
+          } else if (input.mimeType === "video/mp4") {
+            if (buffer.length < 12 || buffer.toString("ascii", 4, 8) !== "ftyp") throw new Error("O conteúdo não é um vídeo MP4 válido.");
+          } else if (input.mimeType === "video/webm") {
+            if (buffer.length < 4 || !buffer.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))) throw new Error("O conteúdo não é um vídeo WebM válido.");
+          }
+          const safeName = sanitizeUploadFilename(input.fileName);
+          const timestamp = Date.now();
+          const random = Math.floor(Math.random() * 10000);
+          const fileKey = `products/additional/${timestamp}-${random}-${safeName}`;
+          const { url } = await storagePut(fileKey, buffer, input.mimeType);
+          return { url, fileKey };
+        }),    }),
 
     // Product Variants management
     variants: router({
