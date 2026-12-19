@@ -109,7 +109,9 @@ export default function OrderTracking() {
   const orderNumberFromUrl = params?.orderNumber;
   
   const [orderNumber, setOrderNumber] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
   const [searchNumber, setSearchNumber] = useState("");
+  const [searchPhone, setSearchPhone] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
 
   // Carregar o pedido automaticamente quando a página carrega com um parâmetro de URL
@@ -134,9 +136,10 @@ export default function OrderTracking() {
     }
   }, [match, orderNumberFromUrl]);
 
-  const { data: order, isLoading, error } = trpc.orders.getByNumber.useQuery(searchNumber || "", {
-    enabled: !!searchNumber && searchNumber.trim() !== "" && searchNumber !== ":orderNumber",
-  });
+  const { data: order, isLoading, error } = trpc.orders.getByNumber.useQuery(
+    { orderNumber: searchNumber || "", customerPhone: searchPhone || "" },
+    { enabled: !!searchNumber && !!searchPhone && searchNumber !== ":orderNumber" },
+  );
 
   const { data: notifications } = trpc.notifications.getByOrderId.useQuery(order?.id || 0, {
     enabled: !!order?.id,
@@ -275,9 +278,12 @@ export default function OrderTracking() {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (orderNumber.trim()) {
-      setSearchNumber(orderNumber.trim());
+    if (!orderNumber.trim() || !customerPhone.trim()) {
+      toast.error("Informe o número do pedido e o telefone usado na compra.");
+      return;
     }
+    setSearchNumber(orderNumber.trim());
+    setSearchPhone(customerPhone.trim());
   };
 
   const currentStatus = order ? (statusMeta[order.status] || statusMeta.pending) : statusMeta.pending;
@@ -323,6 +329,17 @@ export default function OrderTracking() {
                     placeholder="Ex: MD1734535890123"
                     value={orderNumber}
                     onChange={(e) => setOrderNumber(e.target.value)}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="customerPhone">Telefone usado na compra</Label>
+                  <Input
+                    id="customerPhone"
+                    type="tel"
+                    placeholder="Ex: 923 000 000"
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
                     required
                   />
                 </div>
