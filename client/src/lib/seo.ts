@@ -10,6 +10,7 @@ export interface SEOConfig {
   url?: string;
   type?: string;
   keywords?: string[];
+  noindex?: boolean;
 }
 
 /**
@@ -28,7 +29,8 @@ export function generateSEOHTML({
   image, 
   url, 
   type = 'website',
-  keywords = []
+  keywords = [],
+  noindex = false,
 }: SEOConfig): string {
   // Sanitizar valores para evitar XSS
   const sanitize = (str: string) => {
@@ -51,6 +53,7 @@ export function generateSEOHTML({
     <title>${sanitizedTitle}</title>
     <meta name="description" content="${sanitizedDescription}">
     <meta name="keywords" content="${sanitizedKeywords}">
+    ${noindex ? '<meta name="robots" content="noindex,nofollow">' : ""}
     <link rel="canonical" href="${sanitizedUrl}">
 
     <!-- Open Graph -->
@@ -105,6 +108,19 @@ export function setSEOTags(config: SEOConfig) {
       document.head.appendChild(canonicalMeta);
     }
     canonicalMeta.setAttribute('href', config.url);
+  }
+
+  // Controla a indexação das páginas privadas/de acompanhamento.
+  let robotsMeta = document.querySelector('meta[name="robots"]');
+  if (config.noindex) {
+    if (!robotsMeta) {
+      robotsMeta = document.createElement("meta");
+      robotsMeta.setAttribute("name", "robots");
+      document.head.appendChild(robotsMeta);
+    }
+    robotsMeta.setAttribute("content", "noindex,nofollow");
+  } else if (robotsMeta) {
+    robotsMeta.remove();
   }
 
   // Open Graph
