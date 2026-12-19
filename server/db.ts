@@ -406,10 +406,11 @@ export async function getOrderByNumberWithItems(orderNumber: string) {
   // SOLUÇÃO DEFINITIVA CONTRA ITEM FANTASMA:
   // Mapeamento explícito de campos permitidos da tabela orders.
   const rawOrder = order[0] as any;
+  // Allowlist: fields intentionally required by public order tracking and invoice pages.
+  // Never expose internal ownership IDs, storage keys, raw upload metadata or admin-only accounting fields.
   const cleanOrder = {
     id: rawOrder.id,
     orderNumber: rawOrder.orderNumber,
-    userId: rawOrder.userId,
     customerName: rawOrder.customerName,
     customerEmail: rawOrder.customerEmail,
     customerPhone: rawOrder.customerPhone,
@@ -418,20 +419,10 @@ export async function getOrderByNumberWithItems(orderNumber: string) {
     status: rawOrder.status,
     paymentReference: rawOrder.paymentReference,
     proofUrl: rawOrder.proofUrl,
-    proofFileKey: rawOrder.proofFileKey,
-    proofFileName: rawOrder.proofFileName,
-    proofMimeType: rawOrder.proofMimeType,
-    proofUploadedAt: rawOrder.proofUploadedAt,
     notes: rawOrder.notes,
     adminNotes: rawOrder.adminNotes,
-    affiliateCode: rawOrder.affiliateCode,
     pointsUsed: rawOrder.pointsUsed || 0,
     affiliateBalanceUsed: rawOrder.affiliateBalanceUsed || 0,
-    pointsAwarded: rawOrder.pointsAwarded || 0,
-    benefitsReverted: rawOrder.benefitsReverted || 0,
-    deliveryAddress: rawOrder.deliveryAddress,
-    shippingCost: rawOrder.shippingCost,
-    deliveryDate: rawOrder.deliveryDate,
     createdAt: rawOrder.createdAt,
     updatedAt: rawOrder.updatedAt,
   };
