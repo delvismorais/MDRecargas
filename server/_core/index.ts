@@ -46,6 +46,7 @@ async function startServer() {
   app.use("/api/trpc/auth.requestPasswordReset", createRateLimitMiddleware({ enabled: true, maxRequests: 10, windowMs: 15 * 60_000 }));
   app.use("/api/trpc/orders.getByNumber", createRateLimitMiddleware({ enabled: true, maxRequests: 20, windowMs: 5 * 60_000 }));
   app.use("/api/trpc/orders.submitProof", createRateLimitMiddleware({ enabled: true, maxRequests: 8, windowMs: 10 * 60_000 }));
+  app.use("/api/trpc/upload.uploadImage", createRateLimitMiddleware({ enabled: true, maxRequests: 20, windowMs: 10 * 60_000 }));
   app.use("/api/trpc", createRateLimitMiddleware({ enabled: ENV.rateLimitEnabled }));
   if (ENV.healthCheckEnabled) {
     const healthPath = ENV.healthCheckPath.startsWith("/") ? ENV.healthCheckPath : `/${ENV.healthCheckPath}`;
