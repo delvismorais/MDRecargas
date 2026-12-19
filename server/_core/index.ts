@@ -41,9 +41,9 @@ async function startServer() {
   app.use(createSuspiciousPathMiddleware());
   app.use(createCorsMiddleware(parseCorsAllowedOrigins(ENV.corsAllowedOrigins)));
   // Limites específicos para operações sensíveis, além do limite geral da API.
-  app.use("/api/trpc/auth.login", createRateLimitMiddleware({ enabled: true, maxRequests: 10, windowMs: 15 * 60_000 }));
-  app.use("/api/trpc/auth.register", createRateLimitMiddleware({ enabled: true, maxRequests: 8, windowMs: 15 * 60_000 }));
-  app.use("/api/trpc/auth.requestPasswordReset", createRateLimitMiddleware({ enabled: true, maxRequests: 5, windowMs: 15 * 60_000 }));
+  app.use("/api/trpc/auth.login", createRateLimitMiddleware({ enabled: true, maxRequests: 30, windowMs: 15 * 60_000 }));
+  app.use("/api/trpc/auth.register", createRateLimitMiddleware({ enabled: true, maxRequests: 20, windowMs: 15 * 60_000 }));
+  app.use("/api/trpc/auth.requestPasswordReset", createRateLimitMiddleware({ enabled: true, maxRequests: 10, windowMs: 15 * 60_000 }));
   app.use("/api/trpc/orders.getByNumber", createRateLimitMiddleware({ enabled: true, maxRequests: 20, windowMs: 5 * 60_000 }));
   app.use("/api/trpc/orders.submitProof", createRateLimitMiddleware({ enabled: true, maxRequests: 8, windowMs: 10 * 60_000 }));
   app.use("/api/trpc", createRateLimitMiddleware({ enabled: ENV.rateLimitEnabled }));
@@ -64,7 +64,7 @@ async function startServer() {
   app.use(express.static("public"));
   const server = createServer(app);
   // Configure body parser with larger size limit for file uploads
-  app.use(express.json({ limit: "12mb" }));
+  app.use(express.json({ limit: "15mb" }));
   app.use(express.urlencoded({ limit: "12mb", extended: false, parameterLimit: 100 }));
   app.post("/api/internal/recovery/run", async (req, res) => {
     if (!ENV.recoveryCronSecret || req.get("x-recovery-secret") !== ENV.recoveryCronSecret) {
