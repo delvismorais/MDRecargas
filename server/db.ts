@@ -420,7 +420,6 @@ export async function getOrderByNumberWithItems(orderNumber: string) {
     paymentReference: rawOrder.paymentReference,
     proofUrl: rawOrder.proofUrl,
     notes: rawOrder.notes,
-    adminNotes: rawOrder.adminNotes,
     pointsUsed: rawOrder.pointsUsed || 0,
     affiliateBalanceUsed: rawOrder.affiliateBalanceUsed || 0,
     createdAt: rawOrder.createdAt,
