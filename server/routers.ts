@@ -777,7 +777,7 @@ export const appRouter = router({
         const { getOrderByNumber, getOrderByNumberWithItems } = await import("./db");
         const order = await getOrderByNumber(input.orderNumber);
         if (!order) return null;
-        const normalizePhone = (value: string) => value.replace(/\\D/g, "");
+        const normalizePhone = (value: string) => value.replace(/\D/g, "");
         if (normalizePhone(order.customerPhone) !== normalizePhone(input.customerPhone)) return null;
         return getOrderByNumberWithItems(input.orderNumber);
       }),
