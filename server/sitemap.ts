@@ -183,7 +183,7 @@ function renderSitemapPage(groups: { title: string; description: string; entries
 }
 
 export function registerSitemapRoute(app: Express) {
-  app.get("/mapa-do-site", async (_req, res) => {
+  app.get("/sitemap", (_req, res) => res.redirect(301, "/mapa-do-site"));\n\n  app.get("/mapa-do-site", async (_req, res) => {
     try {
       const db = await getDb();
       if (!db) throw new Error("Database not available");
