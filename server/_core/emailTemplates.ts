@@ -236,6 +236,7 @@ export function generateAccountWelcomeHTML(name?: string | null): string {
 
 export function generateEmailText(data: EmailTemplateData): string {
   const state = STATUS[data.status] || STATUS.pending;
+  const trackingUrl = data.trackingUrl?.trim() || `${SITE_URL}/pedido/${encodeURIComponent(data.orderNumber)}`;
   const items = data.items || [];
   const itemsText = items.length
     ? items
@@ -259,6 +260,7 @@ export function generateEmailText(data: EmailTemplateData): string {
     data.customIntro || state.description,
     data.customMessage || "",
     `Método de pagamento: ${humanizePaymentMethod(data.paymentMethod)}`,
+    data.customerPhone ? `Telefone usado na compra: ${data.customerPhone}` : "",
     data.paymentReference ? `Referência de pagamento: ${data.paymentReference}` : "",
     "",
     "ITENS DO PEDIDO",
@@ -266,7 +268,7 @@ export function generateEmailText(data: EmailTemplateData): string {
     "",
     `TOTAL: ${formatPrice(data.totalAmount)}`,
     "",
-    `Acompanhe o pedido: ${SITE_URL}/pedido/${data.orderNumber}`,
+    `Acompanhe o pedido: ${trackingUrl}`,
     "Suporte: recargas@morasio.online | WhatsApp: +244 973 929 712",
   ]
     .filter(Boolean)
