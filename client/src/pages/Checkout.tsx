@@ -65,6 +65,7 @@ export default function Checkout() {
     customerName: "",
     customerEmail: "",
     customerPhone: "",
+    whatsappOptIn: false,
     paymentMethod: "express" as PaymentMethod,
     notes: "",
     usePoints: 0,
@@ -381,6 +382,7 @@ export default function Checkout() {
         customerName: formData.customerName,
         customerEmail: formData.customerEmail || undefined,
         customerPhone: formData.customerPhone,
+        whatsappOptIn: formData.whatsappOptIn,
         totalAmount: orderSubtotal,
         paymentMethod: formData.paymentMethod,
         notes: formData.notes || undefined,
@@ -461,7 +463,8 @@ export default function Checkout() {
       } else {
         message += `O pedido não requer pagamento adicional nem envio de comprovativo.\n`;
       }
-      const trackingLink = `${window.location.origin}/pedido/${result.orderNumber}`;
+      const trackingQuery = result.trackingToken ? `?trackingToken=${encodeURIComponent(result.trackingToken)}` : "";
+      const trackingLink = `${window.location.origin}/pedido/${encodeURIComponent(result.orderNumber)}${trackingQuery}`;
       message += `\n🔗 *Acompanhe seu pedido:* ${trackingLink}`;
 
       setWhatsappMessage(message);
@@ -474,7 +477,7 @@ export default function Checkout() {
 
       // A etapa seguinte mostra as instruções do método escolhido e recebe o comprovativo.
       // O WhatsApp continua opcional e é iniciado pelo próprio cliente.
-      window.location.href = `/sucesso?orderNumber=${result.orderNumber}&customerName=${encodeURIComponent(formData.customerName)}&autoPaid=${autoPaid ? "1" : "0"}&msg=${encodeURIComponent(message)}`;
+      window.location.href = `/sucesso?orderNumber=${encodeURIComponent(result.orderNumber)}&customerName=${encodeURIComponent(formData.customerName)}&autoPaid=${autoPaid ? "1" : "0"}&trackingToken=${encodeURIComponent(result.trackingToken || "")}&msg=${encodeURIComponent(message)}`;
 
       toast.success("Pedido criado com sucesso!");
     } catch (error: any) {
@@ -571,6 +574,12 @@ export default function Checkout() {
                       <Label htmlFor="customerEmail" className="text-sm">E-mail (Opcional)</Label>
                       <Input id="customerEmail" type="email" value={formData.customerEmail} onChange={(e) => setFormData({ ...formData, customerEmail: e.target.value })} placeholder="seu@email.com" className="mt-1" />
                     </div>
+                    <label className="flex items-start gap-3 border border-black/10 bg-white/70 p-3 text-xs leading-5 text-black/65">
+                      <input type="checkbox" checked={formData.whatsappOptIn}
+                        onChange={(e) => setFormData({ ...formData, whatsappOptIn: e.target.checked })}
+                        className="mt-1 h-4 w-4 shrink-0 accent-[#24824d]" />
+                      <span>Autorizo receber notificações automáticas sobre este pedido por WhatsApp. Esta autorização é apenas para atualizações da compra e não inclui publicidade.</span>
+                    </label>
                   </CardContent>
                 </Card>
 
