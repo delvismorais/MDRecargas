@@ -3607,16 +3607,17 @@ freefire: router({
   upload: router({
     uploadImage: protectedProcedure
       .input(z.object({
-        fileData: z.string(),
-        fileName: z.string(),
-        mimeType: z.string(),
+        fileData: z.string().min(1).max(MAX_PROOF_BASE64_LENGTH),
+        fileName: z.string().trim().min(1).max(255),
+        mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]),
       }))
-      .mutation(async ({ input, ctx }) => {
+      .mutation(async ({ input }) => {
         const { storagePut } = await import("./storage");
-        const buffer = Buffer.from(input.fileData, "base64");
+        const buffer = decodeProofUpload(input.fileData, input.mimeType);
+        const safeName = sanitizeUploadFilename(input.fileName);
         const timestamp = Date.now();
         const random = Math.floor(Math.random() * 10000);
-        const fileKey = `uploads/${timestamp}-${random}-${input.fileName}`;
+        const fileKey = `uploads/${timestamp}-${random}-${safeName}`;
         
         const { url } = await storagePut(fileKey, buffer, input.mimeType);
         return { url, fileKey };
