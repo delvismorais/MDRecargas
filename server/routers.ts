@@ -1160,6 +1160,7 @@ export const appRouter = router({
             customerName: order.customerName,
             customerEmail: order.customerEmail,
             customerPhone: order.customerPhone,
+            trackingUrl: buildOrderTrackingUrl(order.orderNumber, createOrderTrackingToken(order.id, order.orderNumber)),
             orderNumber: order.orderNumber,
             status: order.status,
             totalAmount: order.totalAmount,
