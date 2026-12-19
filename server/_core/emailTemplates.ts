@@ -487,7 +487,8 @@ export function generateInvoiceEmailHTML(data: InvoiceTemplateData): string {
   const issueDate = formatIssueDate(data.issuedAt);
   const orderNumber = escapeHtml(data.orderNumber);
   const customerName = escapeHtml(data.customerName || "Cliente");
-  const trackingUrl = `${SITE_URL}/pedido/${encodeURIComponent(data.orderNumber)}`;
+  const trackingUrl = data.trackingUrl?.trim() || `${SITE_URL}/pedido/${encodeURIComponent(data.orderNumber)}`;
+  const safeTrackingUrl = escapeHtml(trackingUrl);
 
   const lineItems = items.length
     ? items.map((item) => {
@@ -569,7 +570,7 @@ export function generateInvoiceEmailHTML(data: InvoiceTemplateData): string {
           </td></tr></table>
         </td></tr>
         <tr><td class="invoice-pad" style="padding:0 40px 32px;text-align:center;">
-          <a href="${trackingUrl}" style="display:inline-block;padding:14px 20px;background:#171717;border-radius:8px;font-family:Arial,sans-serif;font-size:12px;font-weight:800;letter-spacing:.6px;color:#f5b721;text-decoration:none;">CONSULTAR PEDIDO ONLINE</a>
+          <a href="${safeTrackingUrl}" style="display:inline-block;padding:14px 20px;background:#171717;border-radius:8px;font-family:Arial,sans-serif;font-size:12px;font-weight:800;letter-spacing:.6px;color:#f5b721;text-decoration:none;">CONSULTAR PEDIDO ONLINE</a>
           <p style="margin:20px 0 0;font-family:Arial,sans-serif;font-size:10px;line-height:16px;color:#847e75;">Este é um resumo comercial do seu pedido. Para apoio, responda a este e-mail ou contacte ${escapeHtml(company.phone)}.</p>
         </td></tr>
       </table>
