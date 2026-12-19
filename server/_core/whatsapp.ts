@@ -66,6 +66,89 @@ export async function sendWhatsappMessage({
   }
 }
 
+
+type OrderCreatedWhatsappPayload = {
+  to: string;
+  customerName: string;
+  orderNumber: string;
+  status: string;
+  totalAmount: string;
+  trackingUrl: string;
+};
+
+function normalizeWhatsAppNumber(value: string): string | null {
+  let digits = value.replace(/\\D/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  // Números nacionais angolanos têm 9 dígitos; acrescentar o indicativo 244.
+  if (digits.length === 9 && digits.startsWith("9")) digits = `244${digits}`;
+  if (!/^\\d{10,15}$/.test(digits)) return null;
+  return digits;
+}
+
+/**
+ * Notificação transacional para novos pedidos.
+ * A Meta exige um template aprovado para iniciar uma conversa fora da janela de 24 horas.
+ * Template esperado: 5 parâmetros de corpo, na ordem definida em GUIA_CONFIGURACAO_WABA.md.
+ */
+export async function sendOrderCreatedWhatsappMessage(payload: OrderCreatedWhatsappPayload): Promise<boolean> {
+  const templateName = ENV.whatsappOrderTemplateName;
+  const languageCode = ENV.whatsappOrderTemplateLanguage || "pt_PT";
+  const recipient = normalizeWhatsAppNumber(payload.to);
+
+  if (!ENV.whatsappPhoneNumberId || !ENV.whatsappAccessToken) {
+    console.warn("[WhatsApp] Credenciais WABA não configuradas; notificação do cliente ignorada.");
+    return false;
+  }
+  if (!templateName) {
+    console.warn("[WhatsApp] WHATSAPP_ORDER_TEMPLATE_NAME não configurado; notificação do cliente ignorada.");
+    return false;
+  }
+  if (!recipient) {
+    console.warn("[WhatsApp] Telefone do cliente inválido para envio internacional.");
+    return false;
+  }
+
+  const parameters = [
+    payload.customerName.trim().split(/\\s+/)[0] || "Cliente",
+    payload.orderNumber,
+    payload.status,
+    payload.totalAmount,
+    payload.trackingUrl,
+  ].map((text) => ({ type: "text", text: String(text).slice(0, 1024) }));
+
+  try {
+    const response = await fetch(`${WABA_API_BASE_URL}/${ENV.whatsappPhoneNumberId}/messages`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${ENV.whatsappAccessToken}`,
+      },
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        to: recipient,
+        type: "template",
+        template: {
+          name: templateName,
+          language: { code: languageCode },
+          components: [{ type: "body", parameters }],
+        },
+      }),
+    });
+
+    if (!response.ok) {
+      const errorJson = await response.json().catch(() => ({}));
+      console.error(`[WhatsApp] Falha no template transacional (${response.status}):`, errorJson);
+      return false;
+    }
+
+    console.log(`[WhatsApp] Notificação de pedido enviada. Pedido: ${payload.orderNumber}`);
+    return true;
+  } catch (error) {
+    console.error("[WhatsApp] Erro ao enviar template de pedido:", error);
+    return false;
+  }
+}
+
 /**
  * Envia uma mensagem de WhatsApp para o administrador.
  * @param message Conteúdo da mensagem.
