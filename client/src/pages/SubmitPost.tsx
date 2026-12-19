@@ -276,7 +276,7 @@ export default function SubmitPost() {
                     <label className="block text-sm font-medium mb-2">Imagem do Post (Opcional)</label>
                     <DragDropUpload
                       onFileSelect={handleImageSelect}
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/webp"
                       maxSize={5 * 1024 * 1024}
                       label="Arraste a imagem ou clique para selecionar"
                       previewUrl={imagePreview}
