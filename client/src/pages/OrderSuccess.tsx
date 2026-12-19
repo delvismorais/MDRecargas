@@ -105,15 +105,16 @@ export default function OrderSuccess() {
       toast.error("Escolha o comprovativo antes de enviar.");
       return;
     }
-    if (!paymentPhone.trim()) {
-      toast.error("Informe o telefone usado no pedido para validar o comprovativo.");
+    if (!trackingToken && paymentPhone.trim().length < 6) {
+      toast.error("Informe o telefone usado no pedido ou abra o link seguro de acompanhamento.");
       return;
     }
     try {
       const fileData = await readFileAsBase64(proofFile);
       await submitProofMutation.mutateAsync({
         orderNumber,
-        customerPhone: paymentPhone.trim(),
+        customerPhone: paymentPhone.trim().length >= 6 ? paymentPhone.trim() : undefined,
+        trackingToken: trackingToken || undefined,
         fileData,
         fileName: proofFile.name,
         mimeType: proofFile.type as "image/jpeg" | "image/png" | "image/webp" | "application/pdf",
