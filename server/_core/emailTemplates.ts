@@ -17,6 +17,7 @@ export interface EmailTemplateData {
   customerName: string;
   customerEmail?: string | null;
   customerPhone?: string | null;
+  trackingUrl?: string | null;
   orderNumber: string;
   status: string;
   totalAmount: number;
@@ -278,7 +279,8 @@ export function generateEmailHTML(data: EmailTemplateData): string {
   const customerName = escapeHtml(data.customerName || "Cliente");
   const orderNumber = escapeHtml(data.orderNumber);
   const paymentMethod = escapeHtml(humanizePaymentMethod(data.paymentMethod));
-  const trackingUrl = `${SITE_URL}/pedido/${encodeURIComponent(data.orderNumber)}`;
+  const trackingUrl = data.trackingUrl?.trim() || `${SITE_URL}/pedido/${encodeURIComponent(data.orderNumber)}`;
+  const safeTrackingUrl = escapeHtml(trackingUrl);
   const customIntro = data.customIntro?.trim() ? `<p style="margin:0 0 14px;font-family:Arial,sans-serif;font-size:14px;line-height:21px;color:#d9d7df;">${escapeHtml(data.customIntro)}</p>` : "";
   const customMessage = data.customMessage?.trim() ? `<p style="margin:0 0 25px;font-family:Arial,sans-serif;font-size:13px;line-height:20px;color:#aaa9b1;">${escapeHtml(data.customMessage)}</p>` : "";
   const customCtaLabel = escapeHtml(data.customCtaLabel?.trim() || "ACOMPANHAR O MEU PEDIDO");
@@ -404,6 +406,7 @@ export function generateEmailHTML(data: EmailTemplateData): string {
                         <td style="font-family:Arial,sans-serif;font-size:11px;line-height:17px;color:#8f8f98;text-transform:uppercase;letter-spacing:.8px;">Método de pagamento</td>
                         <td align="right" style="font-family:Arial,sans-serif;font-size:13px;line-height:17px;font-weight:700;color:#fbfaf6;">${paymentMethod}</td>
                       </tr>
+                      ${data.customerPhone ? `<tr><td colspan="2" style="padding-top:8px;font-family:Arial,sans-serif;font-size:11px;line-height:17px;color:#8f8f98;">Telefone usado na compra: <strong style="color:#fbfaf6;">${escapeHtml(data.customerPhone)}</strong></td></tr>` : ""}
                     </table>
                   </td>
                 </tr>
@@ -425,7 +428,7 @@ export function generateEmailHTML(data: EmailTemplateData): string {
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 30px;">
                 <tr>
                   <td align="center" style="border-radius:9px;background:#f5b721;">
-                    <a href="${trackingUrl}" style="display:block;padding:17px 22px;font-family:Arial,sans-serif;font-size:14px;font-weight:800;letter-spacing:.7px;color:#171717;text-decoration:none;">${customCtaLabel}</a>
+                    <a href="${safeTrackingUrl}" style="display:block;padding:17px 22px;font-family:Arial,sans-serif;font-size:14px;font-weight:800;letter-spacing:.7px;color:#171717;text-decoration:none;">${customCtaLabel}</a>
                   </td>
                 </tr>
               </table>
