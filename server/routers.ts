@@ -734,7 +734,7 @@ export const appRouter = router({
 
               // 4. E-mail Cliente
               if (fullOrder.customerEmail) {
-		                const emailData = {
+		                const emailData: any = {
 		                  customerName: fullOrder.customerName,
                           customerPhone: fullOrder.customerPhone,
                           trackingUrl,
