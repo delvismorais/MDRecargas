@@ -134,4 +134,28 @@ describe("template de e-mail MD Recargas", () => {
 
     expect(html).toContain("https://recargas.morasio.online/uploads/ff_diamantes_100.png");
   });
+  it("usa o logótipo oficial actual em todas as famílias de e-mail", () => {
+    const logo = "https://recargas.morasio.online/MDLogo-natal.png";
+    const orderData = {
+      customerName: "Cliente MD",
+      orderNumber: "MD-BRAND-001",
+      status: "paid",
+      totalAmount: 125000,
+      paymentMethod: "express",
+    };
+    const templates = [
+      generateEmailHTML(orderData),
+      generateInvoiceEmailHTML(orderData),
+      generateAccountWelcomeHTML("Cliente MD"),
+      generateNewsletterWelcomeHTML("Cliente MD"),
+      generateAffiliateEmailHTML({ recipientName: "Afiliado MD", kind: "welcome" }),
+      generateMarketingCampaignHTML({ subject: "Novidades MD", body: "Novidades da loja.", ctaLabel: "Ver catálogo" }),
+    ];
+
+    for (const html of templates) {
+      expect(html).toContain(logo);
+      expect(html).not.toContain("https://recargas.morasio.online/logo.png");
+    }
+  });
+
 });
