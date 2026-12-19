@@ -972,7 +972,7 @@ export const appRouter = router({
           return { ...draft, prompt, previewHtml: renderGeneratedMarketingCampaignHTML(previewData, draft.html) };
         }),
 
-      upsertEmailTemplate: protectedProcedure
+      upsertEmailTemplate: adminProcedure
         .input(z.object({
           slug: z.string().trim().min(3).max(100),
           name: z.string().trim().min(3).max(160),
@@ -1202,7 +1202,7 @@ export const appRouter = router({
         return getAllProducts();
       }),
       
-      create: protectedProcedure
+      create: adminProcedure
         .input(z.object({
           categoryId: z.number(),
           name: z.string(),
@@ -1234,7 +1234,7 @@ export const appRouter = router({
           return db.insert(products).values(input);
         }),
       
-      update: protectedProcedure
+      update: adminProcedure
         .input(z.object({
           id: z.number(),
           data: z.object({
