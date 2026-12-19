@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateAccountWelcomeHTML, generateAccountWelcomeText, generateEmailHTML, generateEmailText, generateInvoiceEmailHTML, generateNewsletterWelcomeHTML, generateNewsletterWelcomeText, renderGeneratedMarketingCampaignHTML } from "./emailTemplates";
+import { generateAccountWelcomeHTML, generateAccountWelcomeText, generateEmailHTML, generateEmailText, generateInvoiceEmailHTML, generateNewsletterWelcomeHTML, generateNewsletterWelcomeText, generateAffiliateEmailHTML, generateMarketingCampaignHTML, renderGeneratedMarketingCampaignHTML } from "./emailTemplates";
 
 describe("template de e-mail MD Recargas", () => {
   it("renderiza a imagem real do produto quando productImage está disponível", () => {
