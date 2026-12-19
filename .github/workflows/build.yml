@@ -19,14 +19,18 @@ jobs:
         distribution: 'temurin'
         java-version: '17'
 
-    - name: Permitir Gradle
-      run: chmod +x gradlew
-
-    - name: Build APK
-      run: ./gradlew assembleDebug
+    - name: Verificar e compilar APK (se o projeto Android existir)
+      run: |
+        if [ -f gradlew ]; then
+          chmod +x gradlew
+          ./gradlew assembleDebug
+        else
+          echo "Sem gradlew na raiz. Este repositório não contém atualmente um projeto Android Gradle; build APK ignorado."
+        fi
 
     - name: Upload APK
       uses: actions/upload-artifact@v4
+      if: hashFiles('app/build/outputs/apk/debug/app-debug.apk') != ''
       with:
         name: APK-Gerado
         path: app/build/outputs/apk/debug/app-debug.apk
