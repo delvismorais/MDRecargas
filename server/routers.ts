@@ -820,10 +820,13 @@ export const appRouter = router({
     submitProof: publicProcedure
       .input(z.object({
         orderNumber: z.string().min(4).max(50),
-        customerPhone: z.string().min(6).max(50),
+        customerPhone: z.string().trim().min(6).max(50).optional(),
+        trackingToken: z.string().min(20).max(1024).optional(),
         fileData: z.string().min(1).max(MAX_PROOF_BASE64_LENGTH),
         fileName: z.string().min(1).max(255),
         mimeType: z.enum(PROOF_MIME_TYPES),
+      }).refine((value) => Boolean(value.trackingToken || value.customerPhone), {
+        message: "Utilize o link seguro do pedido ou informe o telefone usado na compra.",
       }))
       .mutation(async ({ input }) => {
         const { getOrderByNumber, getOrderWithItems, attachPaymentProof } = await import("./db");
