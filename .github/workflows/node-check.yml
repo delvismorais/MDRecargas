@@ -31,6 +31,9 @@ jobs:
       - name: Gerar build de produção
         run: pnpm build
 
+      - name: Testar tokens seguros de rastreio
+        run: pnpm exec vitest run server/_core/orderTracking.test.ts
+
       # O projeto já tinha problemas de tipagem anteriores a esta alteração.
       # Mantemos o relatório para diagnóstico, sem bloquear o build de produção.
       - name: Diagnóstico TypeScript
