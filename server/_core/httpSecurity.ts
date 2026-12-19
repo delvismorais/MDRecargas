@@ -91,7 +91,7 @@ export function createSecurityHeadersMiddleware(isProduction: boolean) {
 }
 
 const BLOCKED_PROBE_PATH = /(?:^|\/)(?:\.env(?:\.|$)|\.git(?:\/|$)|\.svn(?:\/|$)|wp-admin(?:\/|$)|wp-login\.php$|phpmyadmin(?:\/|$)|xmlrpc\.php$|\.well-known\/\.env)/i;
-const BLOCKED_PATH_PAYLOAD = /(?:\.\.[/\\]|%2e%2e|%00|\\x00)/i;
+const BLOCKED_PATH_PAYLOAD = /(?:\.\.[/\\]|%2e%2e|\x00)/i;
 
 export function createSuspiciousPathMiddleware() {
   return (req: Request, res: Response, next: NextFunction) => {
