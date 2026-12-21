@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildChatGptProductRecords,
   getProductFeedText,
+  normalizeAdditionalImages,
   serializeChatGptProductFeed,
   serializeChatGptProductJsonl,
   type ProductFeedProduct,
@@ -110,5 +111,34 @@ describe("ChatGPT product feed", () => {
   it("provides the selected compressed-feed text format", () => {
     const result = buildChatGptProductRecords([product], "https://recargas.morasio.online");
     expect(getProductFeedText(result.records, "jsonl.gz")).toContain('"title"');
+  });
+
+  it("normalizes additional images stored as arrays, JSON strings or a single URL", () => {
+    expect(normalizeAdditionalImages([" /one.png ", "/two.png"])).toEqual([
+      "/one.png",
+      "/two.png",
+    ]);
+    expect(normalizeAdditionalImages('["/one.png", "/two.png"]')).toEqual([
+      "/one.png",
+      "/two.png",
+    ]);
+    expect(normalizeAdditionalImages('"/one.png"')).toEqual(["/one.png"]);
+    expect(normalizeAdditionalImages("/one.png")).toEqual(["/one.png"]);
+  });
+
+  it("ignores malformed additional image values without breaking the feed", () => {
+    expect(normalizeAdditionalImages({ url: "/one.png" })).toEqual([]);
+    expect(normalizeAdditionalImages("[invalid-json")).toEqual([]);
+
+    const result = buildChatGptProductRecords([{
+      ...product,
+      isDynamic: 0,
+      variants: [],
+      additionalImages: "[invalid-json",
+    }], "https://recargas.morasio.online");
+
+    expect(result.errors).toEqual([]);
+    expect(result.records).toHaveLength(1);
+    expect(result.records[0].additional_image_urls).toBeUndefined();
   });
 });
