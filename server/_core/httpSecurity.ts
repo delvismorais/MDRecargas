@@ -82,7 +82,7 @@ export function createSecurityHeadersMiddleware(isProduction: boolean) {
     res.setHeader("X-Permitted-Cross-Domain-Policies", "none");
     res.setHeader("Permissions-Policy", "camera=(), geolocation=()");
     res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
-    if (_req.path.startsWith("/api/")) res.setHeader("Cache-Control", "no-store");
+    if (_req.path?.startsWith("/api/")) res.setHeader("Cache-Control", "no-store");
     if (isProduction) {
       res.setHeader("Strict-Transport-Security", "max-age=31536000");
     }
