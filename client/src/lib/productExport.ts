@@ -2,6 +2,7 @@ export type ProductFeedVariant = {
   id: number;
   name: string;
   price: number;
+  originalPrice?: number | null;
   description: string | null;
   isActive: number;
 };
@@ -16,6 +17,7 @@ export type ProductFeedProduct = {
   shortDescription: string | null;
   imageUrl: string | null;
   price: number;
+  originalPrice?: number | null;
   additionalImages: string[] | null;
   isActive: number;
   isDynamic: number;
@@ -35,6 +37,8 @@ export type ChatGptProductFeedItem = {
   image_url: string;
   availability: "in_stock" | "out_of_stock" | "pre_order" | "backorder" | "unknown";
   price: string;
+  sale_price?: string;
+  product_category?: string;
   target_countries: string[];
   store_country: string;
   group_id?: string;
@@ -71,6 +75,8 @@ const CSV_COLUMNS: (keyof ChatGptProductFeedItem)[] = [
   "image_url",
   "availability",
   "price",
+  "sale_price",
+  "product_category",
   "target_countries",
   "store_country",
   "is_eligible_search",
@@ -107,6 +113,13 @@ function absoluteHttpUrl(value: string | null | undefined, baseUrl: string): str
 
 function moneyInAoa(minorUnits: number): string {
   return (minorUnits / 100).toFixed(2) + " AOA";
+}
+
+function getPriceFields(currentPrice: number, originalPrice?: number | null): { price: string; sale_price?: string } {
+  if (typeof originalPrice === "number" && originalPrice > currentPrice && currentPrice > 0) {
+    return { price: moneyInAoa(originalPrice), sale_price: moneyInAoa(currentPrice) };
+  }
+  return { price: moneyInAoa(currentPrice) };
 }
 
 function makeItemId(productId: number, variantId?: number): string {
@@ -165,10 +178,6 @@ export function buildChatGptProductRecords(
       .filter((url): url is string => Boolean(url));
 
     const brand = (product.brand?.trim() || product.categoryName?.trim() || "").trim();
-    const description = plainText(
-      product.description || product.shortDescription,
-    ) || "Produto " + product.name + " disponibilizado pela loja " + SELLER_NAME + ". Consulte a página do produto para conhecer os detalhes e as condições de compra.";
-
     const variantsToExport: Array<ProductFeedVariant | undefined> =
       activeVariants.length > 0 ? activeVariants : [undefined];
 
@@ -178,6 +187,10 @@ export function buildChatGptProductRecords(
         : product.name.trim();
       const itemId = makeItemId(product.id, variant?.id);
       const priceMinorUnits = variant?.price ?? product.price;
+      const originalPriceMinorUnits = variant?.originalPrice ?? product.originalPrice;
+      const description = plainText(
+        variant?.description || product.description || product.shortDescription,
+      ) || "Produto " + product.name + " disponibilizado pela loja " + SELLER_NAME + ". Consulte a página do produto para conhecer os detalhes e as condições de compra.";
       const rowLabel = variant ? product.name + " / " + variant.name : product.name;
 
       const rowErrors: string[] = [];
@@ -204,9 +217,11 @@ export function buildChatGptProductRecords(
         url: productUrl!,
         brand,
         seller_name: SELLER_NAME,
+        offer_id: "mdrecargas-offer-" + itemId,
         image_url: imageUrl!,
         availability: "unknown",
-        price: moneyInAoa(priceMinorUnits),
+        ...getPriceFields(priceMinorUnits, originalPriceMinorUnits),
+        product_category: product.categoryName,
         target_countries: TARGET_COUNTRIES,
         store_country: STORE_COUNTRY,
         seller_url: normalizedBaseUrl,
@@ -216,7 +231,7 @@ export function buildChatGptProductRecords(
       if (variant) {
         record.group_id = makeItemId(product.id);
         record.listing_has_variations = true;
-        record.variant_dict = { variante: variant.name };
+        record.variant_dict = { variant: variant.name };
       }
 
       if (additionalImages.length > 0) {
