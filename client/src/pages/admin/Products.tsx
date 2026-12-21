@@ -220,7 +220,7 @@ export default function AdminProducts() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Produtos (" + (products?.length || 0) + ")</CardTitle>
+          <CardTitle>Produtos ({products?.length || 0})</CardTitle>
           <p className="text-sm text-muted-foreground">
             O feed inclui apenas produtos activos e variantes activas. Cada registo contém os campos obrigatórios do esquema de descoberta de produtos da OpenAI.
           </p>
