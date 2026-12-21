@@ -1284,7 +1284,7 @@ export const appRouter = router({
             .orderBy(asc(productVariants.productId), asc(productVariants.sortOrder), asc(productVariants.id)),
         ]);
 
-        const categoryNameById = new Map(categoryRows.map((category) => [category.id, category.name]));
+        const categoryNameById = new Map(categoryRows.map((category) => [category.id, category.name] as const));
         const variantsByProductId = new Map<number, Array<(typeof variantRows)[number]>>();
 
         for (const variant of variantRows) {
