@@ -31,6 +31,9 @@ type FeedStatus = {
   format: string;
   currency: string;
   storeCountry: string;
+  marketSupportedByStandardFeed: boolean;
+  standardMarkets: string[];
+  marketWarning: string;
 };
 
 function formatBytes(bytes: number): string {
@@ -430,9 +433,9 @@ export default function ProductFeedManager() {
             <div className="flex items-center gap-3">
               <div className={
                 "flex h-11 w-11 items-center justify-center rounded-xl " +
-                (status?.valid ? "bg-emerald-500/10 text-emerald-400" : "bg-amber-500/10 text-amber-400")
+                (status?.valid && status.marketSupportedByStandardFeed ? "bg-emerald-500/10 text-emerald-400" : "bg-amber-500/10 text-amber-400")
               }>
-                {status?.valid ? <CheckCircle2 className="h-5 w-5" /> : <ShieldAlert className="h-5 w-5" />}
+                {status?.valid && status.marketSupportedByStandardFeed ? <CheckCircle2 className="h-5 w-5" /> : <ShieldAlert className="h-5 w-5" />}
               </div>
               <div>
                 <h3 className="font-semibold">Estado de validação</h3>
@@ -441,11 +444,17 @@ export default function ProductFeedManager() {
             </div>
             <span className={
               "inline-flex w-fit items-center rounded-full border px-3 py-1.5 text-xs font-semibold " +
-              (status?.valid
+              (status?.valid && status.marketSupportedByStandardFeed
                 ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
                 : "border-amber-500/20 bg-amber-500/10 text-amber-300")
             }>
-              {status?.valid ? "Feed pronto para recolha" : isRefreshing ? "A validar…" : "Requer atenção"}
+              {status?.valid && status.marketSupportedByStandardFeed
+                ? "Feed pronto para recolha"
+                : isRefreshing
+                  ? "A validar…"
+                  : status?.valid && !status.marketSupportedByStandardFeed
+                    ? "Mercado por confirmar"
+                    : "Requer atenção"}
             </span>
           </div>
 
@@ -453,6 +462,19 @@ export default function ProductFeedManager() {
             <div className="mt-5 flex items-center gap-2 text-sm text-zinc-400">
               <Loader2 className="h-4 w-4 animate-spin" />
               A analisar os produtos e a preparar uma amostra do feed…
+            </div>
+          )}
+
+          {status?.marketWarning && (
+            <div className="mt-5 flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] p-4">
+              <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+              <div>
+                <p className="text-sm font-semibold text-amber-200">Mercado e moeda ainda não confirmados</p>
+                <p className="mt-1 text-xs leading-5 text-amber-100/80">{status.marketWarning}</p>
+                <p className="mt-2 text-xs leading-5 text-amber-100/70">
+                  Não alterei Angola para Estados Unidos nem converti os preços para USD: isso publicaria preços e mercado que podem não corresponder à oferta real da MD Recargas.
+                </p>
+              </div>
             </div>
           )}
 
@@ -469,7 +491,7 @@ export default function ProductFeedManager() {
 
           {status?.valid && (
             <p className="mt-4 text-sm leading-6 text-emerald-200/80">
-              O feed foi gerado com sucesso. O URL mantém-se igual e o conteúdo é reconstruído a partir dos produtos activos sempre que o ficheiro é solicitado.
+              Existem {status.recordCount} registo(s) válidos no ficheiro. {status.errors.length > 0 ? "Os produtos com dados inválidos foram excluídos e os restantes continuam disponíveis." : "O URL mantém-se igual e o conteúdo é reconstruído a partir dos produtos activos sempre que o ficheiro é solicitado."}
             </p>
           )}
         </section>
