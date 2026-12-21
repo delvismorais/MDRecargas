@@ -1,79 +1,108 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildActiveProductsExport,
-  serializeDelimitedRows,
-  type ProductExportRecord,
+  buildChatGptProductRecords,
+  getProductFeedText,
+  serializeChatGptProductFeed,
+  serializeChatGptProductJsonl,
+  type ProductFeedProduct,
 } from "./productExport";
 
-const activeProduct: ProductExportRecord = {
-  id: 10,
-  categoryId: 2,
-  categoryName: "Jogos",
-  name: "Pacote, especial",
-  slug: "pacote-especial",
-  description: 'Oferta "limitada"\ncom bónus',
-  shortDescription: null,
-  imageUrl: "https://example.com/image.png",
+const product: ProductFeedProduct = {
+  id: 20,
+  categoryId: 4,
+  categoryName: "Free Fire",
+  name: "Diamantes Free Fire",
+  slug: "diamantes-free-fire",
+  description: "Recarga de diamantes para Free Fire.",
+  shortDescription: "Diamantes para a tua conta.",
+  imageUrl: "/uploads/free-fire.png",
   price: 150000,
-  originalPrice: 180000,
-  bonus: "50 pontos",
-  categoryType: "digital",
-  productSubtype: "digital_game",
-  requiresPlayerId: 1,
-  subCategory: null,
-  shippingCost: 0,
-  additionalImages: ["https://example.com/1.png"],
-  videoUrl: null,
-  isDynamic: 1,
+  additionalImages: ["/uploads/free-fire-2.png"],
   isActive: 1,
-  isFeatured: 0,
-  salesCount: 4,
-  createdAt: new Date("2026-01-01T10:00:00.000Z"),
-  updatedAt: new Date("2026-01-02T10:00:00.000Z"),
+  isDynamic: 1,
   variants: [
-    {
-      id: 21,
-      productId: 10,
-      name: "100 Diamantes",
-      sku: "FF-100",
-      price: 50000,
-      originalPrice: null,
-      description: null,
-      isActive: 1,
-      sortOrder: 0,
-    },
+    { id: 101, name: "100 Diamantes", price: 50000, description: null, isActive: 1 },
+    { id: 102, name: "310 Diamantes", price: 120000, description: null, isActive: 1 },
+    { id: 103, name: "Variante desactivada", price: 0, description: null, isActive: 0 },
   ],
 };
 
-describe("product export", () => {
-  it("escapes CSV delimiters, quotes and line breaks", () => {
-    const output = serializeDelimitedRows(
-      [["Nome", "Descrição"], ["Pacote, especial", 'Oferta "limitada"\nlinha 2']],
-      "csv",
-    );
+describe("ChatGPT product feed", () => {
+  it("includes every required field with the exact schema header names", () => {
+    const result = buildChatGptProductRecords([product], "https://recargas.morasio.online");
+    expect(result.errors).toEqual([]);
+    expect(result.records).toHaveLength(2);
 
-    expect(output).toBe(
-      'Nome,Descrição\r\n"Pacote, especial","Oferta ""limitada""\nlinha 2"',
-    );
+    const record = result.records[0];
+    expect(record).toMatchObject({
+      item_id: "mdrecargas-product-20-variant-101",
+      title: "Diamantes Free Fire - 100 Diamantes",
+      description: "Recarga de diamantes para Free Fire.",
+      url: "https://recargas.morasio.online/produto/diamantes-free-fire",
+      brand: "Free Fire",
+      seller_name: "MD Recargas",
+      image_url: "https://recargas.morasio.online/uploads/free-fire.png",
+      availability: "unknown",
+      price: "500.00 AOA",
+      target_countries: ["AO"],
+      store_country: "AO",
+      group_id: "mdrecargas-product-20",
+      listing_has_variations: true,
+      variant_dict: { variante: "100 Diamantes" },
+    });
   });
 
-  it("uses tab as the TSV delimiter and protects formula-like text", () => {
-    const output = serializeDelimitedRows(
-      [["Nome", "Slug"], ["=HYPERLINK(\"https://example.com\")", "produto"]],
-      "tsv",
-    );
+  it("writes one complete JSON object per line", () => {
+    const result = buildChatGptProductRecords([product], "https://recargas.morasio.online");
+    const text = serializeChatGptProductJsonl(result.records);
+    const lines = text.trim().split("\n");
 
-    expect(output).toContain("'=HYPERLINK");
-    expect(output).toContain("\t");
+    expect(lines).toHaveLength(2);
+    expect(JSON.parse(lines[0]).title).toBe("Diamantes Free Fire - 100 Diamantes");
+    expect(JSON.parse(lines[1]).price).toBe("1200.00 AOA");
   });
 
-  it("exports active products, prices in Kz and their variants", () => {
-    const inactiveProduct = { ...activeProduct, id: 11, isActive: 0, name: "Inactivo" };
-    const output = buildActiveProductsExport([activeProduct, inactiveProduct], "csv");
+  it("uses the OpenAI field names in CSV/TSV headers and quotes CSV cells", () => {
+    const result = buildChatGptProductRecords([{
+      ...product,
+      isDynamic: 0,
+      variants: [],
+      name: "Pacote, especial",
+    }], "https://recargas.morasio.online");
+    const csv = serializeChatGptProductFeed(result.records, "csv.gz");
+    const tsv = serializeChatGptProductFeed(result.records, "tsv.gz");
 
-    expect(output).toContain("Pacote, especial");
-    expect(output).toContain("1500.00");
-    expect(output).toContain("100 Diamantes");
-    expect(output).not.toContain("Inactivo");
+    expect(csv.split("\r\n")[0]).toContain("title");
+    expect(csv.split("\r\n")[0]).toContain("item_id");
+    expect(csv).toContain('"Pacote, especial"');
+    expect(tsv.split("\r\n")[0]).toContain("\t");
+  });
+
+  it("rejects active products missing a valid main image or positive price", () => {
+    const result = buildChatGptProductRecords([{
+      ...product,
+      isDynamic: 0,
+      variants: [],
+      imageUrl: null,
+      price: 0,
+    }], "https://recargas.morasio.online");
+
+    expect(result.records).toHaveLength(0);
+    expect(result.errors.join(" ")).toContain("imagem principal em falta");
+    expect(result.errors.join(" ")).toContain("preço deve ser superior a zero");
+  });
+
+  it("does not export inactive products or disabled variants", () => {
+    const result = buildChatGptProductRecords([
+      { ...product, isActive: 0 },
+    ], "https://recargas.morasio.online");
+
+    expect(result.records).toHaveLength(0);
+    expect(result.errors).toEqual([]);
+  });
+
+  it("provides the selected compressed-feed text format", () => {
+    const result = buildChatGptProductRecords([product], "https://recargas.morasio.online");
+    expect(getProductFeedText(result.records, "jsonl.gz")).toContain('"title"');
   });
 });
