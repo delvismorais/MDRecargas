@@ -224,6 +224,9 @@ export default function AdminProducts() {
           <p className="text-sm text-muted-foreground">
             O feed inclui apenas produtos activos e variantes activas. Cada registo contém os campos obrigatórios do esquema de descoberta de produtos da OpenAI.
           </p>
+          <p className="text-xs text-muted-foreground">
+            A marca é preenchida com o nome da categoria do produto. Confirma que as categorias correspondem às marcas reais; a disponibilidade é enviada como unknown porque o catálogo não mantém stock por produto.
+          </p>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">
