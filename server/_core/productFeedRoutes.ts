@@ -60,6 +60,8 @@ function getCookie(req: Request, name: string): string | undefined {
 }
 
 function hasValidSession(req: Request): boolean {
+  if (!hasFeedCredentialsConfigured()) return false;
+
   const token = getCookie(req, SESSION_COOKIE);
   if (!token) return false;
 
