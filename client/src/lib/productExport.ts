@@ -97,7 +97,7 @@ const columns: ExportColumn[] = [
  * por folhas de cálculo, mantendo os valores numéricos como números.
  */
 function protectSpreadsheetText(value: string): string {
-  return /^[\\u0000-\\u0020]*[=+\\-@]/.test(value) ? `'${value}` : value;
+  return /^[\u0000-\u0020]*[=+\-@]/.test(value) ? "'" + value : value;
 }
 
 function serializeCell(value: unknown, delimiter: string): string {
@@ -120,10 +120,10 @@ function serializeCell(value: unknown, delimiter: string): string {
   if (
     textValue.includes(delimiter) ||
     textValue.includes('"') ||
-    textValue.includes("\\n") ||
-    textValue.includes("\\r")
+    textValue.includes("\n") ||
+    textValue.includes("\r")
   ) {
-    return `"${textValue.replace(/"/g, '""')}"`;
+    return '"' + textValue.replace(/"/g, '""') + '"';
   }
 
   return textValue;
@@ -137,10 +137,10 @@ export function serializeDelimitedRows(
   rows: readonly (readonly unknown[])[],
   format: ProductExportFormat,
 ): string {
-  const delimiter = format === "csv" ? "," : "\\t";
+  const delimiter = format === "csv" ? "," : "\t";
   return rows
     .map((row) => row.map((value) => serializeCell(value, delimiter)).join(delimiter))
-    .join("\\r\\n");
+    .join("\r\n");
 }
 
 /** Constrói a exportação apenas com produtos activos. */
