@@ -13,6 +13,7 @@ import { verifyEmailService } from "./email";
 import { ENV } from "./env";
 import { runPendingOrderRecovery } from "./orderRecovery";
 import { createCorsMiddleware, createRateLimitMiddleware, parseCorsAllowedOrigins, createSecurityHeadersMiddleware, createSuspiciousPathMiddleware } from "./httpSecurity";
+import { registerProductFeedRoutes } from "./productFeedRoutes";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -79,6 +80,9 @@ async function startServer() {
       return res.status(500).json({ success: false, error: "Recovery failed" });
     }
   });
+
+  // Gestor autenticado e Hosted URL público do feed de produtos.
+  registerProductFeedRoutes(app);
 
   // OAuth callback under /api/oauth/callback
   registerOAuthRoutes(app);
