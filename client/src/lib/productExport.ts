@@ -1,16 +1,12 @@
-export type ProductExportVariant = {
+export type ProductFeedVariant = {
   id: number;
-  productId: number;
   name: string;
-  sku: string | null;
   price: number;
-  originalPrice: number | null;
   description: string | null;
   isActive: number;
-  sortOrder: number;
 };
 
-export type ProductExportRecord = {
+export type ProductFeedProduct = {
   id: number;
   categoryId: number;
   categoryName: string;
@@ -20,101 +16,239 @@ export type ProductExportRecord = {
   shortDescription: string | null;
   imageUrl: string | null;
   price: number;
-  originalPrice: number | null;
-  bonus: string | null;
-  categoryType: string;
-  productSubtype: string;
-  requiresPlayerId: number;
-  subCategory: string | null;
-  shippingCost: number;
   additionalImages: string[] | null;
-  videoUrl: string | null;
-  isDynamic: number;
   isActive: number;
-  isFeatured: number;
-  salesCount: number;
-  createdAt: Date | string;
-  updatedAt: Date | string;
-  variants: ProductExportVariant[];
+  isDynamic: number;
+  variants: ProductFeedVariant[];
+  brand?: string | null;
 };
 
-export type ProductExportFormat = "csv" | "tsv";
+export type ProductFeedFormat = "jsonl.gz" | "csv.gz" | "tsv.gz";
 
-type ExportColumn = {
-  header: string;
-  value: (product: ProductExportRecord) => unknown;
+export type ChatGptProductFeedItem = {
+  item_id: string;
+  title: string;
+  description: string;
+  url: string;
+  brand: string;
+  seller_name: string;
+  image_url: string;
+  availability: "in_stock" | "out_of_stock" | "pre_order" | "backorder" | "unknown";
+  price: string;
+  target_countries: string[];
+  store_country: string;
+  group_id?: string;
+  listing_has_variations?: boolean;
+  variant_dict?: Record<string, string>;
+  offer_id?: string;
+  seller_url?: string;
+  additional_image_urls?: string[];
+  is_eligible_search?: boolean;
 };
 
-const toKwanza = (minorUnits: number | null) =>
-  minorUnits === null ? "" : (minorUnits / 100).toFixed(2);
+export type ProductFeedBuildResult = {
+  records: ChatGptProductFeedItem[];
+  errors: string[];
+  skippedProducts: number;
+};
 
-const formatDate = (value: Date | string) =>
-  value instanceof Date ? value.toISOString() : value;
+const SELLER_NAME = "MD Recargas";
+const STORE_COUNTRY = "AO";
+const TARGET_COUNTRIES = ["AO"];
 
-const columns: ExportColumn[] = [
-  { header: "ID", value: (product) => product.id },
-  { header: "Nome", value: (product) => product.name },
-  { header: "Slug", value: (product) => product.slug },
-  { header: "Categoria", value: (product) => product.categoryName },
-  { header: "ID da categoria", value: (product) => product.categoryId },
-  { header: "Descrição", value: (product) => product.description },
-  { header: "Descrição curta", value: (product) => product.shortDescription },
-  { header: "Tipo de categoria", value: (product) => product.categoryType },
-  { header: "Subtipo do produto", value: (product) => product.productSubtype },
-  { header: "Preço (Kz)", value: (product) => toKwanza(product.price) },
-  { header: "Preço original (Kz)", value: (product) => toKwanza(product.originalPrice) },
-  { header: "Bónus", value: (product) => product.bonus },
-  { header: "Custo de envio (Kz)", value: (product) => toKwanza(product.shippingCost) },
-  { header: "Exige ID de jogador", value: (product) => product.requiresPlayerId === 1 ? "Sim" : "Não" },
-  { header: "Produto dinâmico", value: (product) => product.isDynamic === 1 ? "Sim" : "Não" },
-  { header: "Destaque", value: (product) => product.isFeatured === 1 ? "Sim" : "Não" },
-  { header: "Estado", value: (product) => product.isActive === 1 ? "Activo" : "Inactivo" },
-  { header: "Total de vendas", value: (product) => product.salesCount },
-  { header: "Imagem principal (URL)", value: (product) => product.imageUrl },
-  { header: "Imagens adicionais (JSON)", value: (product) => JSON.stringify(product.additionalImages ?? []) },
-  { header: "Vídeo (URL)", value: (product) => product.videoUrl },
-  {
-    header: "Variantes (JSON)",
-    value: (product) => JSON.stringify(
-      product.variants.map((variant) => ({
-        id: variant.id,
-        nome: variant.name,
-        sku: variant.sku,
-        precoKz: toKwanza(variant.price),
-        precoOriginalKz: toKwanza(variant.originalPrice),
-        descricao: variant.description,
-        activo: variant.isActive === 1,
-        ordem: variant.sortOrder,
-      })),
-    ),
-  },
-  { header: "Criado em", value: (product) => formatDate(product.createdAt) },
-  { header: "Actualizado em", value: (product) => formatDate(product.updatedAt) },
+const CSV_COLUMNS: (keyof ChatGptProductFeedItem)[] = [
+  "item_id",
+  "group_id",
+  "listing_has_variations",
+  "variant_dict",
+  "offer_id",
+  "title",
+  "description",
+  "url",
+  "brand",
+  "seller_name",
+  "seller_url",
+  "image_url",
+  "availability",
+  "price",
+  "target_countries",
+  "store_country",
+  "is_eligible_search",
+  "additional_image_urls",
 ];
 
+function plainText(value: string | null | undefined): string {
+  return (value ?? "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|li|h[1-6])>/gi, "\n")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function absoluteHttpUrl(value: string | null | undefined, baseUrl: string): string | undefined {
+  if (!value?.trim()) return undefined;
+
+  try {
+    const url = new URL(value.trim(), baseUrl);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
+    return url.toString();
+  } catch {
+    return undefined;
+  }
+}
+
+function moneyInAoa(minorUnits: number): string {
+  return (minorUnits / 100).toFixed(2) + " AOA";
+}
+
+function makeItemId(productId: number, variantId?: number): string {
+  return variantId === undefined
+    ? "mdrecargas-product-" + productId
+    : "mdrecargas-product-" + productId + "-variant-" + variantId;
+}
+
 /**
- * Neutraliza conteúdo textual que poderia ser interpretado como fórmula
- * por folhas de cálculo, mantendo os valores numéricos como números.
+ * Constrói registos no esquema estável de descoberta de produtos da OpenAI.
+ * A categoria é usada como marca quando o registo ainda não tem uma marca
+ * específica, por isso as categorias devem identificar correctamente a marca.
  */
-function protectSpreadsheetText(value: string): string {
-  return /^[\u0000-\u0020]*[=+\-@]/.test(value) ? "'" + value : value;
+export function buildChatGptProductRecords(
+  products: readonly ProductFeedProduct[],
+  baseUrl: string,
+): ProductFeedBuildResult {
+  const records: ChatGptProductFeedItem[] = [];
+  const errors: string[] = [];
+  let skippedProducts = 0;
+
+  let normalizedBaseUrl: string;
+  try {
+    const parsedBaseUrl = new URL(baseUrl);
+    if (parsedBaseUrl.protocol !== "https:" && parsedBaseUrl.protocol !== "http:") {
+      throw new Error("URL base inválida.");
+    }
+    normalizedBaseUrl = parsedBaseUrl.origin;
+  } catch {
+    return {
+      records: [],
+      errors: ["Não foi possível determinar o endereço público da loja."],
+      skippedProducts: 0,
+    };
+  }
+
+  for (const product of products) {
+    if (product.isActive !== 1) continue;
+
+    const activeVariants = (product.variants ?? []).filter((variant) => variant.isActive === 1);
+    const hasVariantRecords = (product.variants ?? []).length > 0;
+
+    if ((product.isDynamic === 1 || hasVariantRecords) && activeVariants.length === 0) {
+      errors.push(product.name + ": não tem variantes activas para exportar.");
+      skippedProducts += 1;
+      continue;
+    }
+
+    const productUrl = absoluteHttpUrl(
+      "/produto/" + encodeURIComponent(product.slug),
+      normalizedBaseUrl,
+    );
+    const imageUrl = absoluteHttpUrl(product.imageUrl, normalizedBaseUrl);
+    const additionalImages = (product.additionalImages ?? [])
+      .map((url) => absoluteHttpUrl(url, normalizedBaseUrl))
+      .filter((url): url is string => Boolean(url));
+
+    const brand = (product.brand?.trim() || product.categoryName?.trim() || "").trim();
+    const description = plainText(
+      product.description || product.shortDescription,
+    ) || "Produto " + product.name + " disponibilizado pela loja " + SELLER_NAME + ". Consulte a página do produto para conhecer os detalhes e as condições de compra.";
+
+    const variantsToExport: Array<ProductFeedVariant | undefined> =
+      activeVariants.length > 0 ? activeVariants : [undefined];
+
+    for (const variant of variantsToExport) {
+      const title = variant
+        ? (product.name + " - " + variant.name).trim()
+        : product.name.trim();
+      const itemId = makeItemId(product.id, variant?.id);
+      const priceMinorUnits = variant?.price ?? product.price;
+      const rowLabel = variant ? product.name + " / " + variant.name : product.name;
+
+      const rowErrors: string[] = [];
+      if (!title) rowErrors.push("título vazio");
+      if (title.length > 150) rowErrors.push("título superior a 150 caracteres");
+      if (!description) rowErrors.push("descrição vazia");
+      if (description.length > 5000) rowErrors.push("descrição superior a 5.000 caracteres");
+      if (!productUrl) rowErrors.push("URL do produto inválida");
+      if (!brand) rowErrors.push("marca em falta (preenche a categoria com a marca real)");
+      if (!imageUrl) rowErrors.push("imagem principal em falta ou URL inválida");
+      if (!Number.isFinite(priceMinorUnits) || priceMinorUnits <= 0) {
+        rowErrors.push("preço deve ser superior a zero");
+      }
+
+      if (rowErrors.length > 0) {
+        errors.push(rowLabel + ": " + rowErrors.join(", ") + ".");
+        continue;
+      }
+
+      const record: ChatGptProductFeedItem = {
+        item_id: itemId,
+        title,
+        description,
+        url: productUrl!,
+        brand,
+        seller_name: SELLER_NAME,
+        image_url: imageUrl!,
+        availability: "unknown",
+        price: moneyInAoa(priceMinorUnits),
+        target_countries: TARGET_COUNTRIES,
+        store_country: STORE_COUNTRY,
+        seller_url: normalizedBaseUrl,
+        is_eligible_search: true,
+      };
+
+      if (variant) {
+        record.group_id = makeItemId(product.id);
+        record.listing_has_variations = true;
+        record.variant_dict = { variante: variant.name };
+      }
+
+      if (additionalImages.length > 0) {
+        record.additional_image_urls = additionalImages;
+      }
+
+      records.push(record);
+    }
+  }
+
+  return { records, errors, skippedProducts };
 }
 
 function serializeCell(value: unknown, delimiter: string): string {
   let textValue = "";
 
-  if (value instanceof Date) {
-    textValue = value.toISOString();
-  } else if (value === null || value === undefined) {
+  if (value === null || value === undefined) {
     textValue = "";
   } else if (typeof value === "object") {
     textValue = JSON.stringify(value);
+  } else if (typeof value === "boolean") {
+    textValue = value ? "true" : "false";
   } else {
     textValue = String(value);
   }
 
-  if (typeof value === "string") {
-    textValue = protectSpreadsheetText(textValue);
+  // Prevent spreadsheet formula execution without changing numeric values.
+  if (
+    typeof value === "string" &&
+    /^[\u0000-\u0020]*[=+\-@]/.test(textValue)
+  ) {
+    textValue = "'" + textValue;
   }
 
   if (
@@ -129,30 +263,31 @@ function serializeCell(value: unknown, delimiter: string): string {
   return textValue;
 }
 
-/**
- * Produz linhas CSV ou TSV com separadores, aspas e quebras de linha
- * escapados segundo as regras dos formatos.
- */
-export function serializeDelimitedRows(
-  rows: readonly (readonly unknown[])[],
-  format: ProductExportFormat,
+export function serializeChatGptProductFeed(
+  records: readonly ChatGptProductFeedItem[],
+  format: Exclude<ProductFeedFormat, "jsonl.gz">,
 ): string {
-  const delimiter = format === "csv" ? "," : "\t";
-  return rows
-    .map((row) => row.map((value) => serializeCell(value, delimiter)).join(delimiter))
-    .join("\r\n");
-}
-
-/** Constrói a exportação apenas com produtos activos. */
-export function buildActiveProductsExport(
-  products: readonly ProductExportRecord[],
-  format: ProductExportFormat,
-): string {
-  const activeProducts = products.filter((product) => product.isActive === 1);
-  const header = columns.map((column) => column.header);
-  const rows = activeProducts.map((product) =>
-    columns.map((column) => column.value(product)),
+  const delimiter = format === "csv.gz" ? "," : "\t";
+  const header = CSV_COLUMNS.map((column) => column).join(delimiter);
+  const rows = records.map((record) =>
+    CSV_COLUMNS.map((column) => serializeCell(record[column], delimiter)).join(delimiter),
   );
 
-  return serializeDelimitedRows([header, ...rows], format);
+  return [header, ...rows].join("\r\n") + "\r\n";
+}
+
+/** Um objecto JSON completo por linha, como exigido pelo formato JSONL. */
+export function serializeChatGptProductJsonl(
+  records: readonly ChatGptProductFeedItem[],
+): string {
+  return records.map((record) => JSON.stringify(record)).join("\n") + "\n";
+}
+
+export function getProductFeedText(
+  records: readonly ChatGptProductFeedItem[],
+  format: ProductFeedFormat,
+): string {
+  return format === "jsonl.gz"
+    ? serializeChatGptProductJsonl(records)
+    : serializeChatGptProductFeed(records, format);
 }
