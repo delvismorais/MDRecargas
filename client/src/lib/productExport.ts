@@ -18,7 +18,7 @@ export type ProductFeedProduct = {
   imageUrl: string | null;
   price: number;
   originalPrice?: number | null;
-  additionalImages: string[] | null;
+  additionalImages?: unknown;
   isActive: number;
   isDynamic: number;
   variants: ProductFeedVariant[];
@@ -111,6 +111,42 @@ function absoluteHttpUrl(value: string | null | undefined, baseUrl: string): str
   }
 }
 
+/**
+ * A coluna JSON additionalImages pode chegar já descodificada como array,
+ * como texto JSON (legado) ou como uma única URL. Normaliza todos esses
+ * formatos sem permitir que um valor inesperado interrompa a exportação.
+ */
+export function normalizeAdditionalImages(value: unknown, depth = 0): string[] {
+  if (depth > 3 || value === null || value === undefined) return [];
+
+  if (Array.isArray(value)) {
+    return value.flatMap((entry) => {
+      if (typeof entry !== "string") return [];
+      const normalized = entry.trim();
+      return normalized ? [normalized] : [];
+    });
+  }
+
+  if (typeof value !== "string") return [];
+
+  const text = value.trim();
+  if (!text) return [];
+
+  // Compatibilidade com strings JSON, incluindo arrays serializados duas vezes.
+  if (text.startsWith("[") || text.startsWith('"')) {
+    try {
+      const parsed: unknown = JSON.parse(text);
+      if (parsed !== value) return normalizeAdditionalImages(parsed, depth + 1);
+    } catch {
+      // JSON inválido: não o tratamos como URL nem falhamos a exportação.
+      return [];
+    }
+  }
+
+  // Compatibilidade com registos antigos que guardaram uma única URL em texto.
+  return [text];
+}
+
 function moneyInAoa(minorUnits: number): string {
   return (minorUnits / 100).toFixed(2) + " AOA";
 }
@@ -173,7 +209,7 @@ export function buildChatGptProductRecords(
       normalizedBaseUrl,
     );
     const imageUrl = absoluteHttpUrl(product.imageUrl, normalizedBaseUrl);
-    const additionalImages = (product.additionalImages ?? [])
+    const additionalImages = normalizeAdditionalImages(product.additionalImages)
       .map((url) => absoluteHttpUrl(url, normalizedBaseUrl))
       .filter((url): url is string => Boolean(url));
 
