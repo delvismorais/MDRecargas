@@ -1245,6 +1245,60 @@ export const appRouter = router({
         const { getAllProducts } = await import("./db");
         return getAllProducts();
       }),
+      exportActive: adminProcedure.query(async ({ ctx }) => {
+        if (ctx.user.role !== "admin") throw new Error("Unauthorized");
+
+        const { getDb } = await import("./db");
+        const { products, categories, productVariants } = await import("../drizzle/schema");
+        const { eq, inArray, asc } = await import("drizzle-orm");
+        const db = await getDb();
+
+        if (!db) {
+          throw new Error("Base de dados indisponível. Não foi possível exportar os produtos.");
+        }
+
+        const activeProducts = await db
+          .select()
+          .from(products)
+          .where(eq(products.isActive, 1))
+          .orderBy(asc(products.name), asc(products.id));
+
+        if (activeProducts.length === 0) return [];
+
+        const [categoryRows, variantRows] = await Promise.all([
+          db.select({ id: categories.id, name: categories.name }).from(categories),
+          db
+            .select({
+              id: productVariants.id,
+              productId: productVariants.productId,
+              name: productVariants.name,
+              sku: productVariants.sku,
+              price: productVariants.price,
+              originalPrice: productVariants.originalPrice,
+              description: productVariants.description,
+              isActive: productVariants.isActive,
+              sortOrder: productVariants.sortOrder,
+            })
+            .from(productVariants)
+            .where(inArray(productVariants.productId, activeProducts.map((product) => product.id)))
+            .orderBy(asc(productVariants.productId), asc(productVariants.sortOrder), asc(productVariants.id)),
+        ]);
+
+        const categoryNameById = new Map(categoryRows.map((category) => [category.id, category.name]));
+        const variantsByProductId = new Map<number, Array<(typeof variantRows)[number]>>();
+
+        for (const variant of variantRows) {
+          const productVariantsList = variantsByProductId.get(variant.productId) ?? [];
+          productVariantsList.push(variant);
+          variantsByProductId.set(variant.productId, productVariantsList);
+        }
+
+        return activeProducts.map((product) => ({
+          ...product,
+          categoryName: categoryNameById.get(product.categoryId) ?? "",
+          variants: variantsByProductId.get(product.id) ?? [],
+        }));
+      }),
       
       create: adminProcedure
         .input(z.object({
