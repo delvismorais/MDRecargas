@@ -21,7 +21,7 @@ const product: ProductFeedProduct = {
   isActive: 1,
   isDynamic: 1,
   variants: [
-    { id: 101, name: "100 Diamantes", price: 50000, description: null, isActive: 1 },
+    { id: 101, name: "100 Diamantes", price: 50000, originalPrice: 60000, description: null, isActive: 1 },
     { id: 102, name: "310 Diamantes", price: 120000, description: null, isActive: 1 },
     { id: 103, name: "Variante desactivada", price: 0, description: null, isActive: 0 },
   ],
@@ -43,12 +43,15 @@ describe("ChatGPT product feed", () => {
       seller_name: "MD Recargas",
       image_url: "https://recargas.morasio.online/uploads/free-fire.png",
       availability: "unknown",
-      price: "500.00 AOA",
+      price: "600.00 AOA",
+      sale_price: "500.00 AOA",
+      product_category: "Free Fire",
+      offer_id: "mdrecargas-offer-mdrecargas-product-20-variant-101",
       target_countries: ["AO"],
       store_country: "AO",
       group_id: "mdrecargas-product-20",
       listing_has_variations: true,
-      variant_dict: { variante: "100 Diamantes" },
+      variant_dict: { variant: "100 Diamantes" },
     });
   });
 
@@ -60,6 +63,7 @@ describe("ChatGPT product feed", () => {
     expect(lines).toHaveLength(2);
     expect(JSON.parse(lines[0]).title).toBe("Diamantes Free Fire - 100 Diamantes");
     expect(JSON.parse(lines[1]).price).toBe("1200.00 AOA");
+    expect(JSON.parse(lines[0]).sale_price).toBe("500.00 AOA");
   });
 
   it("uses the OpenAI field names in CSV/TSV headers and quotes CSV cells", () => {
