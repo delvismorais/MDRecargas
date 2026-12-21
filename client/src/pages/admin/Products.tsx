@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { trpc } from "@/lib/trpc";
 import { formatPrice } from "@/const";
 import { toast } from "sonner";
-import { Plus, Edit2, Trash2, Eye, EyeOff, Loader2, Download, FileSpreadsheet, FileText } from "lucide-react";
+import { Plus, Edit2, Trash2, Eye, EyeOff, Loader2, FileSpreadsheet, FileText } from "lucide-react";
 import ProductForm from "@/components/admin/ProductForm";
 import { buildActiveProductsExport, type ProductExportFormat } from "@/lib/productExport";
 
@@ -40,7 +40,7 @@ export default function AdminProducts() {
 
       const content = buildActiveProductsExport(activeProducts, format);
       const mimeType = format === "csv" ? "text/csv;charset=utf-8" : "text/tab-separated-values;charset=utf-8";
-      const blob = new Blob(["\\uFEFF", content], { type: mimeType });
+      const blob = new Blob(["\uFEFF", content], { type: mimeType });
       const downloadUrl = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       const timestamp = new Date().toISOString().replace(/[:.]/g, "-").replace("T", "_").slice(0, 19);
