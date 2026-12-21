@@ -17,6 +17,7 @@ const product: ProductFeedProduct = {
   shortDescription: "Diamantes para a tua conta.",
   imageUrl: "/uploads/free-fire.png",
   price: 150000,
+  originalPrice: 200000,
   additionalImages: ["/uploads/free-fire-2.png"],
   isActive: 1,
   isDynamic: 1,
@@ -64,6 +65,7 @@ describe("ChatGPT product feed", () => {
     expect(JSON.parse(lines[0]).title).toBe("Diamantes Free Fire - 100 Diamantes");
     expect(JSON.parse(lines[1]).price).toBe("1200.00 AOA");
     expect(JSON.parse(lines[0]).sale_price).toBe("500.00 AOA");
+    expect(JSON.parse(lines[1]).sale_price).toBeUndefined();
   });
 
   it("uses the OpenAI field names in CSV/TSV headers and quotes CSV cells", () => {
