@@ -13,7 +13,7 @@ export const ENV = {
   orderTrackingTokenSecret: process.env.ORDER_TRACKING_TOKEN_SECRET?.trim() || process.env.APP_SECRET_KEY?.trim() || process.env.JWT_SECRET?.trim() || "",
   databaseUrl: process.env.DATABASE_URL ?? "",
   appName: process.env.APP_NAME?.trim() || "MD Recargas",
-  publicSiteUrl: process.env.PUBLIC_SITE_URL?.trim().replace(/\\/+$/, "") || "https://recargas.morasio.online",
+  publicSiteUrl: (process.env.PUBLIC_SITE_URL?.trim() || "https://recargas.morasio.online").replace(/\/+$/, ""),
   productFeedUsername: process.env.PRODUCT_FEED_USERNAME?.trim() || "",
   productFeedPassword: process.env.PRODUCT_FEED_PASSWORD || "",
   productFeedSessionSecret: process.env.PRODUCT_FEED_SESSION_SECRET?.trim() || "",
