@@ -101,11 +101,11 @@ export async function createChatGptProductFeedSnapshot(
 
   const feed = buildChatGptProductRecords(feedProducts, baseUrl);
 
-  if (feed.errors.length > 0 || feed.records.length === 0) {
+  if (feed.records.length === 0) {
     return {
       buffer: null,
       productCount: activeProducts.length,
-      recordCount: feed.records.length,
+      recordCount: 0,
       skippedProducts: feed.skippedProducts,
       errors: feed.errors.length > 0
         ? feed.errors
@@ -115,6 +115,8 @@ export async function createChatGptProductFeedSnapshot(
     };
   }
 
+  // Publica os registos válidos mesmo quando alguns produtos precisam de correcção.
+  // Um único produto incompleto não deve bloquear todo o catálogo.
   const jsonl = serializeChatGptProductJsonl(feed.records);
   const buffer = await gzip(Buffer.from(jsonl, "utf8"));
 
