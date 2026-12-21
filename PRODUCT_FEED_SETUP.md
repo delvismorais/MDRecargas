@@ -61,3 +61,6 @@ Não alteres os valores para `US`/`USD` só para ultrapassar a validação: isso
 ## Catálogo parcial
 
 Se alguns produtos tiverem campos inválidos, o feed passa a incluir apenas os registos válidos e a página privada lista os produtos excluídos. Assim, um único produto sem imagem ou preço válido não bloqueia os restantes. Se nenhum registo for válido, o endpoint devolve indisponibilidade até os dados serem corrigidos.
+
+
+Depois de a OpenAI confirmar por escrito que o feed da tua conta aceita Angola e AOA, podes adicionar `PRODUCT_FEED_MARKET_CONFIRMED=true` nas variáveis do Render. Não actives esta variável apenas para esconder o aviso; exige confirmação do suporte ou da equipa comercial da OpenAI. Sem confirmação, a página mantém o aviso de mercado.
