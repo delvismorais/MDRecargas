@@ -187,7 +187,7 @@ export function buildChatGptProductRecords(
         : product.name.trim();
       const itemId = makeItemId(product.id, variant?.id);
       const priceMinorUnits = variant?.price ?? product.price;
-      const originalPriceMinorUnits = variant?.originalPrice ?? product.originalPrice;
+      const originalPriceMinorUnits = variant ? variant.originalPrice : product.originalPrice;
       const description = plainText(
         variant?.description || product.description || product.shortDescription,
       ) || "Produto " + product.name + " disponibilizado pela loja " + SELLER_NAME + ". Consulte a página do produto para conhecer os detalhes e as condições de compra.";
