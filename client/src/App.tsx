@@ -55,6 +55,7 @@ import AdminEmailGenerator from "@/pages/admin/AdminEmailGenerator";
 import AdminMarketing from "@/pages/admin/Marketing";
 import OrderSuccess from "@/pages/OrderSuccess";
 import PublicInvoiceDownload from "@/pages/PublicInvoiceDownload";
+import ProductFeedManager from "@/pages/ProductFeedManager";
 import SiteMotionLayer from "@/components/SiteMotionLayer";
 import PublicExperience from "@/components/PublicExperience";
 import ScrollToTop from "@/components/ScrollToTop";
@@ -114,6 +115,7 @@ function Router() {
       <Route path={"/privacidade"} component={Privacy} />
       <Route path={"/termos"} component={Terms} />
       <Route path={"/suporte"} component={Support} />
+      <Route path={"/admin/product-feed"} component={ProductFeedManager} />
       <Route path={"/baixar-fatura"} component={PublicInvoiceDownload} />
       <Route path={"/:orderNumber/fatura"} component={PublicInvoiceDownload} />
       <Route path={"/test-toast"} component={TestToast} />
