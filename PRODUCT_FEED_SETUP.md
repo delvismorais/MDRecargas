@@ -48,3 +48,16 @@ A senha da área privada nunca é usada para descarregar o feed. O endpoint púb
 - Limite de cinco tentativas de login por IP em cada janela de 15 minutos.
 - O feed público devolve Gzip e um ETag para permitir validação em cache.
 - Se existirem produtos activos com campos obrigatórios inválidos, o endpoint não publica um feed parcial: devolve erro e a área privada apresenta os problemas encontrados.
+
+
+## Estado do mercado Angola
+
+O feed está configurado com `target_countries: ["AO"]`, `store_country: "AO"` e preços em `AOA`, para não falsear o mercado real da loja.
+
+A documentação estável actual do formato partilhado da OpenAI indica que os mercados comuns são `US`, `CA` e `MX`, e que o upload padrão usa `US` independentemente dos valores de geo tagging. Mercados e moedas adicionais só devem ser usados depois de confirmação da OpenAI para a conta/feed. Por isso, a página de gestão apresenta este aviso e não declara o feed pronto para o mercado padrão enquanto Angola não estiver confirmada.
+
+Não alteres os valores para `US`/`USD` só para ultrapassar a validação: isso pode publicar no mercado errado e mostrar preços que não correspondem ao preço cobrado pela MD Recargas.
+
+## Catálogo parcial
+
+Se alguns produtos tiverem campos inválidos, o feed passa a incluir apenas os registos válidos e a página privada lista os produtos excluídos. Assim, um único produto sem imagem ou preço válido não bloqueia os restantes. Se nenhum registo for válido, o endpoint devolve indisponibilidade até os dados serem corrigidos.
