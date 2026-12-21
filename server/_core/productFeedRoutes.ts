@@ -199,9 +199,11 @@ export function registerProductFeedRoutes(app: Express): void {
         authenticated: true,
         feedUrl: new URL(FEED_PATH, baseUrl).toString(),
         valid: snapshot.errors.length === 0 && snapshot.recordCount > 0,
-        marketSupportedByStandardFeed: false,
+        marketSupportedByStandardFeed: ENV.productFeedMarketConfirmed,
         standardMarkets: ["US", "CA", "MX"],
-        marketWarning: "O catálogo está configurado para Angola (AO/AOA). A documentação estável da OpenAI indica que o formato partilhado actualmente representa US, CA e MX e que os uploads padrão usam US. Só deves voltar a enviar AO/AOA depois de a OpenAI confirmar que esse mercado e moeda estão activados para a tua conta.",
+        marketWarning: ENV.productFeedMarketConfirmed
+          ? ""
+          : "O catálogo está configurado para Angola (AO/AOA). A documentação estável da OpenAI indica que o formato partilhado actualmente representa US, CA e MX e que os uploads padrão usam US. Só deves marcar Angola como confirmada depois de a OpenAI confirmar por escrito que esse mercado e moeda estão activados para a tua conta.",
         productCount: snapshot.productCount,
         recordCount: snapshot.recordCount,
         skippedProducts: snapshot.skippedProducts,
