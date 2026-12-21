@@ -17,6 +17,7 @@ export const ENV = {
   productFeedUsername: process.env.PRODUCT_FEED_USERNAME?.trim() || "",
   productFeedPassword: process.env.PRODUCT_FEED_PASSWORD || "",
   productFeedSessionSecret: process.env.PRODUCT_FEED_SESSION_SECRET?.trim() || "",
+  productFeedMarketConfirmed: /^(1|true|yes|sim)$/i.test(process.env.PRODUCT_FEED_MARKET_CONFIRMED || ""),
   appEnv: process.env.APP_ENV?.trim() || process.env.NODE_ENV || "development",
   healthCheckEnabled: !/^(0|false|no)$/i.test(process.env.HEALTH_CHECK_ENABLED || "true"),
   healthCheckPath: process.env.HEALTH_CHECK_PATH?.trim() || "/api/health",
