@@ -199,6 +199,9 @@ export function registerProductFeedRoutes(app: Express): void {
         authenticated: true,
         feedUrl: new URL(FEED_PATH, baseUrl).toString(),
         valid: snapshot.errors.length === 0 && snapshot.recordCount > 0,
+        marketSupportedByStandardFeed: false,
+        standardMarkets: ["US", "CA", "MX"],
+        marketWarning: "O catálogo está configurado para Angola (AO/AOA). A documentação estável da OpenAI indica que o formato partilhado actualmente representa US, CA e MX e que os uploads padrão usam US. Só deves voltar a enviar AO/AOA depois de a OpenAI confirmar que esse mercado e moeda estão activados para a tua conta.",
         productCount: snapshot.productCount,
         recordCount: snapshot.recordCount,
         skippedProducts: snapshot.skippedProducts,
@@ -226,7 +229,7 @@ export function registerProductFeedRoutes(app: Express): void {
       const baseUrl = getPublicBaseUrl();
       const snapshot = await createChatGptProductFeedSnapshot(baseUrl);
 
-      if (!snapshot.buffer || snapshot.errors.length > 0 || snapshot.recordCount === 0) {
+      if (!snapshot.buffer || snapshot.recordCount === 0) {
         res.status(503).set("Cache-Control", "no-store").json({
           error: "O feed está temporariamente indisponível ou contém dados que precisam de correcção.",
         });
@@ -248,6 +251,7 @@ export function registerProductFeedRoutes(app: Express): void {
         ETag: etag,
         "Last-Modified": new Date(snapshot.generatedAt).toUTCString(),
         "X-Product-Feed-Records": String(snapshot.recordCount),
+        "X-Product-Feed-Warnings": String(snapshot.errors.length),
       });
       res.send(snapshot.buffer);
     } catch (error) {
