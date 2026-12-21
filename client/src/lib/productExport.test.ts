@@ -11,7 +11,7 @@ const activeProduct: ProductExportRecord = {
   categoryName: "Jogos",
   name: "Pacote, especial",
   slug: "pacote-especial",
-  description: 'Oferta "limitada"\\ncom bónus',
+  description: 'Oferta "limitada"\ncom bónus',
   shortDescription: null,
   imageUrl: "https://example.com/image.png",
   price: 150000,
@@ -48,12 +48,12 @@ const activeProduct: ProductExportRecord = {
 describe("product export", () => {
   it("escapes CSV delimiters, quotes and line breaks", () => {
     const output = serializeDelimitedRows(
-      [["Nome", "Descrição"], ["Pacote, especial", 'Oferta "limitada"\\nlinha 2']],
+      [["Nome", "Descrição"], ["Pacote, especial", 'Oferta "limitada"\nlinha 2']],
       "csv",
     );
 
     expect(output).toBe(
-      'Nome,Descrição\\r\\n"Pacote, especial","Oferta ""limitada""\\nlinha 2"',
+      'Nome,Descrição\r\n"Pacote, especial","Oferta ""limitada""\nlinha 2"',
     );
   });
 
@@ -64,7 +64,7 @@ describe("product export", () => {
     );
 
     expect(output).toContain("'=HYPERLINK");
-    expect(output).toContain("\\t");
+    expect(output).toContain("\t");
   });
 
   it("exports active products, prices in Kz and their variants", () => {
