@@ -10,7 +10,7 @@ import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { pool } from "../db";
 import { verifyEmailService } from "./email";
-import { ENV } from "./env";
+import { ENV, validateSecurityEnvironment } from "./env";
 import { runPendingOrderRecovery } from "./orderRecovery";
 import { createCorsMiddleware, createRateLimitMiddleware, parseCorsAllowedOrigins, createSecurityHeadersMiddleware, createSuspiciousPathMiddleware } from "./httpSecurity";
 import { registerProductFeedRoutes } from "./productFeedRoutes";
@@ -35,6 +35,13 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 }
 
 async function startServer() {
+  validateSecurityEnvironment();
+  if (ENV.rateLimitEnabled && (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN)) {
+    console.warn(
+      "[Security] Rate limit está em modo local. Configure UPSTASH_REDIS_REST_URL e UPSTASH_REDIS_REST_TOKEN para partilhar limites entre instâncias."
+    );
+  }
+
   const app = express();
   app.set("trust proxy", ENV.trustProxyHops);
   app.disable("x-powered-by");
@@ -55,11 +62,11 @@ async function startServer() {
       try {
         const { getDb, pool } = await import("../db");
         const db = await getDb();
-        if (!db || !pool) return res.status(503).json({ status: "degraded", checks: { database: "unavailable" } });
+        if (!db || !pool) return res.status(503).json({ status: "unavailable" });
         await pool.query("SELECT 1");
-        return res.status(200).json({ status: "ok", checks: { application: "ok", database: "ok" } });
+        return res.status(200).json({ status: "ok" });
       } catch {
-        return res.status(503).json({ status: "degraded", checks: { application: "ok", database: "unavailable" } });
+        return res.status(503).json({ status: "unavailable" });
       }
     });
   }
