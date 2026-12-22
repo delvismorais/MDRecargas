@@ -464,9 +464,6 @@ export default function AdminInvoices() {
                       </div>
                     </div>
                   </div>
-                  </div>
-                )}
-                  </div>
                 )}
               </CardContent>
             </Card>
