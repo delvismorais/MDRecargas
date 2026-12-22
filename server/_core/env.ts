@@ -9,7 +9,7 @@ const trustProxyHops = Number.isInteger(parsedTrustProxyHops) && parsedTrustProx
 
 export const ENV = {
   appId: process.env.VITE_APP_ID ?? "",
-  cookieSecret: process.env.APP_SECRET_KEY || process.env.JWT_SECRET || "",
+  cookieSecret: process.env.APP_SECRET_KEY?.trim() || process.env.JWT_SECRET?.trim() || "",
   orderTrackingTokenSecret: process.env.ORDER_TRACKING_TOKEN_SECRET?.trim() || process.env.APP_SECRET_KEY?.trim() || process.env.JWT_SECRET?.trim() || "",
   databaseUrl: process.env.DATABASE_URL ?? "",
   appName: process.env.APP_NAME?.trim() || "MD Recargas",
@@ -73,3 +73,38 @@ export const ENV = {
   adminWhatsappNumber: process.env.ADMIN_WHATSAPP_NUMBER ?? "",
   TELCOSMS_API_KEY: process.env.TELCOSMS_API_KEY ?? "",
 };
+
+
+/**
+ * Falha cedo em produção se a chave que assina sessões JWT estiver ausente
+ * ou for demasiado curta. A chave de tracking mantém o fallback legado para
+ * não invalidar links de pedidos já enviados, mas recomenda uma chave própria.
+ */
+export function validateSecurityEnvironment(): void {
+  if (!ENV.isProduction) return;
+
+  if (Buffer.byteLength(ENV.cookieSecret, "utf8") < 32) {
+    throw new Error(
+      "[Security] APP_SECRET_KEY ou JWT_SECRET deve estar configurado com pelo menos 32 bytes em produção."
+    );
+  }
+
+  const dedicatedTrackingSecret = process.env.ORDER_TRACKING_TOKEN_SECRET?.trim();
+  if (dedicatedTrackingSecret && Buffer.byteLength(dedicatedTrackingSecret, "utf8") < 32) {
+    throw new Error(
+      "[Security] ORDER_TRACKING_TOKEN_SECRET deve ter pelo menos 32 bytes."
+    );
+  }
+
+  if (!dedicatedTrackingSecret) {
+    console.warn(
+      "[Security] ORDER_TRACKING_TOKEN_SECRET não definido. O tracking ainda usa o segredo de sessão por compatibilidade; configure uma chave dedicada para separar os riscos."
+    );
+  }
+
+  if (!ENV.recoveryCronSecret) {
+    console.warn(
+      "[Security] RECOVERY_CRON_SECRET não configurado. O endpoint interno de recuperação permanecerá desativado."
+    );
+  }
+}
