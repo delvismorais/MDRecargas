@@ -108,7 +108,7 @@ export function createRateLimitMiddleware({ enabled, maxRequests = 300, windowMs
       return applyLocalLimit(localKey, now, res, next);
     }
 
-    const redisKey = `mdrecargas:ratelimit:${encodeURIComponent(route)}:${encodeURIComponent(clientIp)}`;
+    const redisKey = `mdrecargas:ratelimit:${encodeURIComponent(route)}:${maxRequests}:${windowMs}:${encodeURIComponent(clientIp)}`;
     const requestId = randomUUID();
 
     void fetch(redisUrl, {
