@@ -128,13 +128,13 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
     const data = await readResponseJson(response);
     const rejected = Array.isArray(data.rejected) ? data.rejected : [];
     if (!response.ok || rejected.length > 0) {
-      console.error('[Email] Erro Resend API:', data);
+      console.error('[Email] Resend rejeitou o envio.', { status: response.status, rejectedCount: rejected.length });
       return false;
     }
 
     return true;
   } catch (error) {
-    console.error('[Email] Falha crítica na requisição ao Resend:', error);
+    console.error('[Email] Falha de rede na requisição ao Resend.', { errorName: error instanceof Error ? error.name : 'UnknownError' });
     return false;
   }
 }
