@@ -123,6 +123,7 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
         'Authorization': `Bearer ${apiKey}`,
       },
       body: JSON.stringify(buildEmailBody(options)),
+      signal: AbortSignal.timeout(15_000),
     });
 
     const data = await readResponseJson(response);
@@ -158,6 +159,7 @@ export async function sendEmailDetailed(options: EmailOptions): Promise<Detailed
         'Authorization': `Bearer ${apiKey}`,
       },
       body: JSON.stringify(buildEmailBody(options)),
+      signal: AbortSignal.timeout(15_000),
     });
 
     const data = await readResponseJson(response);
@@ -216,6 +218,7 @@ export async function checkEmailService() {
   try {
     const response = await (globalThis as any).fetch('https://api.resend.com/domains', {
       headers: { 'Authorization': `Bearer ${apiKey}` },
+      signal: AbortSignal.timeout(15_000),
     });
     const data = await readResponseJson(response);
     if (response.status === 401 || response.status === 403) {
