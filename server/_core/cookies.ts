@@ -1,8 +1,8 @@
 import type { CookieOptions, Request } from "express";
 
 /**
- * req.secure respeita a configuração "trust proxy" do Express.
- * Não confiar diretamente em X-Forwarded-Proto enviado pelo cliente.
+ * Em produção o cookie é sempre Secure, mesmo quando o TLS termina no proxy.
+ * Em desenvolvimento, respeita req.secure e a configuração trust proxy do Express.
  */
 export function getSessionCookieOptions(
   req: Request
@@ -11,6 +11,6 @@ export function getSessionCookieOptions(
     httpOnly: true,
     path: "/",
     sameSite: "lax",
-    secure: req.secure,
+    secure: process.env.NODE_ENV === "production" || req.secure,
   };
 }
