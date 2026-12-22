@@ -177,6 +177,11 @@ function drawPageBase(doc: jsPDF, orderNumber: string, continuation = false) {
   doc.setLineWidth(0.25);
   doc.rect(8, 8, 194, 281, "S");
 
+  if (!continuation) {
+    doc.setFillColor(...SOFT_BRAND);
+    doc.rect(9, 11, 192, 49, "F");
+  }
+
   doc.setFillColor(...RED);
   doc.rect(8, 8, 194, 2, "F");
   doc.setFillColor(...ORANGE);
