@@ -112,7 +112,6 @@ export const appRouter = router({
         });
         const delivery = await deliverPasswordResetCode({
           email: user.email,
-          phone: user.phone,
           firstName: user.firstName || user.name,
           code,
         });
