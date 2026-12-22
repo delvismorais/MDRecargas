@@ -10,69 +10,8 @@ import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { FileText, Loader2, Search, Mail, MessageSquare, Eye, Download, Upload, Image as ImageIcon, Trash2 } from "lucide-react";
 import { formatPrice } from "@/const";
-import { jsPDF } from "jspdf";
-import autoTable from "jspdf-autotable";
 import { getItemIdLabel, getItemIdValue } from "@/lib/invoiceHelpers";
-
-/**
- * Normaliza texto para ser compatível com a fonte Helvetica do jsPDF.
- * Remove acentos e caracteres especiais que causam corrompimento no PDF.
- */
-function safeText(text: string | null | undefined): string {
-  if (!text) return "";
-  return text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "") // Remove diacríticos
-    .replace(/[\u2014\u2013]/g, "-") // Em dash / en dash -> hífen
-    .replace(/[\u2018\u2019]/g, "'") // Aspas curvas simples
-    .replace(/[\u201C\u201D]/g, '"') // Aspas curvas duplas
-    .replace(/[^\x00-\x7F]/g, "?"); // Qualquer outro char não-ASCII
-}
-
-/**
- * Separa o productName em produto base e variante.
- * Ex: "JOGOS PS4/PS5 \u2014 Battlefield 6" -> { base: "JOGOS PS4/PS5", variant: "Battlefield 6" }
- */
-function splitProductName(productName: string): { base: string; variant: string | null } {
-  const dashIdx = productName.indexOf(" \u2014 ");
-  if (dashIdx !== -1) {
-    return {
-      base: productName.substring(0, dashIdx).trim(),
-      variant: productName.substring(dashIdx + 3).trim(),
-    };
-  }
-  const hyphenIdx = productName.indexOf(" - ");
-  if (hyphenIdx !== -1) {
-    return {
-      base: productName.substring(0, hyphenIdx).trim(),
-      variant: productName.substring(hyphenIdx + 3).trim(),
-    };
-  }
-  return { base: productName, variant: null };
-}
-
-/**
- * Função auxiliar para converter imagem para JPEG com qualidade reduzida
- * Reduz significativamente o tamanho do arquivo PDF
- */
-const compressImage = (base64: string, quality: number = 0.7): Promise<string> => {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = img.width;
-      canvas.height = img.height;
-      const ctx = canvas.getContext("2d");
-      if (ctx) {
-        ctx.drawImage(img, 0, 0);
-        resolve(canvas.toDataURL("image/jpeg", quality));
-      } else {
-        resolve(base64);
-      }
-    };
-    img.src = base64;
-  });
-};
+import { generateInvoicePdf } from "@/lib/invoicePdf";
 
 const STATUS_MAP: Record<string, string> = {
   completed: "Concluído",
@@ -104,27 +43,6 @@ export default function AdminInvoices() {
       setCompanyLogo(getLogoSetting.data);
     }
   }, [getLogoSetting.data]);
-
-  const loadImage = (url: string): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.crossOrigin = "Anonymous";
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        canvas.width = img.width;
-        canvas.height = img.height;
-        const ctx = canvas.getContext("2d");
-        if (ctx) {
-          ctx.drawImage(img, 0, 0);
-          resolve(canvas.toDataURL("image/png"));
-        } else {
-          reject(new Error("Could not get canvas context"));
-        }
-      };
-      img.onerror = () => reject(new Error(`Failed to load image: ${url}`));
-      img.src = url;
-    });
-  };
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -209,172 +127,27 @@ export default function AdminInvoices() {
     if (!previewData) return;
 
     setIsGenerating(true);
-
     try {
       const { order, company } = previewData;
-      // Otimizações: usar formato A4, compressão de imagem e redução de qualidade
-      const doc = new jsPDF({
-        orientation: "portrait",
-        unit: "mm",
-        format: "a4",
-        compress: true // Ativa compressão de conteúdo
-      });
 
-      const primaryColor: [number, number, number] = [245, 183, 33];
-      const inkColor: [number, number, number] = [23, 23, 23];
-      const mutedColor: [number, number, number] = [111, 108, 101];
-
-      doc.setFillColor(...inkColor);
-      doc.rect(0, 0, 210, 52, "F");
-
-      const logoToUse = companyLogo || company.logo;
-
-      if (logoToUse) {
-        try {
-          let logoBase64 = await loadImage(logoToUse);
-          // Comprimir logo para JPEG com qualidade reduzida
-          logoBase64 = await compressImage(logoBase64, 0.6);
-          doc.addImage(logoBase64, "JPEG", 20, 12, 25, 25, undefined, "FAST");
-        } catch {
-          doc.setFontSize(22);
-          doc.setTextColor(...primaryColor);
-          doc.text(company.name, 20, 25);
-        }
-      }
-
-      doc.setFontSize(10);
-      doc.setTextColor(238, 235, 228);
-      doc.text(safeText(company.name), 50, 15);
-      doc.text(`NIF: ${safeText(company.nif)}`, 50, 20);
-      doc.text(safeText(company.email), 50, 25);
-      doc.text(safeText(company.phone), 50, 30);
-      doc.text(safeText(company.address), 50, 35);
-      doc.text("Site: https://recargas.morasio.online", 50, 40);
-
-      doc.setFontSize(20);
-      doc.setTextColor(...primaryColor);
-      doc.text("FATURA", 150, 25);
-      doc.setFontSize(10);
-      doc.text(`N.º ${order.orderNumber}`, 150, 32);
-      doc.setFontSize(8);
-      doc.setTextColor(214, 210, 200);
-      doc.text(`Emitida em ${new Date(order.createdAt).toLocaleDateString("pt-AO")}`, 150, 39);
-
-      doc.setFontSize(10);
-      doc.setTextColor(31, 41, 55);
-      doc.setFont("helvetica", "bold");
-      doc.text("DADOS DO CLIENTE", 20, 65);
-      doc.setFont("helvetica", "normal");
-      doc.text(`Nome: ${safeText(order.customerName)}`, 20, 72);
-      doc.text(`Telefone: ${safeText(order.customerPhone)}`, 20, 77);
-
-      if (order.customerEmail) {
-        doc.text(`Email: ${safeText(order.customerEmail)}`, 20, 82);
-      }
-
-      doc.setFont("helvetica", "bold");
-      doc.text("DETALHES DA FATURA", 130, 65);
-      doc.setFont("helvetica", "normal");
-      doc.text(`Data: ${new Date(order.createdAt).toLocaleDateString("pt-AO")}`, 130, 72);
-
-      const estadoTraduzido = STATUS_MAP[orderStatus] || orderStatus;
-      doc.text(`Estado: ${safeText(estadoTraduzido).toUpperCase()}`, 130, 77);
-      doc.text(`Pagamento: ${safeText(order.paymentMethod || "Não informado").toUpperCase()}`, 130, 82);
-      if (order.paymentReference) {
-        doc.setFont("helvetica", "bold");
-        doc.setTextColor(...primaryColor);
-        doc.text(`Referência: ${safeText(order.paymentReference)}`, 130, 87);
-        doc.setFont("helvetica", "normal");
-        doc.setTextColor(31, 41, 55);
-      }
-
-      // Tabela de itens - separar produto base de variante para exibicao limpa
-      const firstItem = order.items[0] as any;
-      const idLabel = getItemIdLabel(firstItem?.productSubtype, firstItem?.categoryType);
-
-      const tableData = order.items.map((item: any) => {
-        const { base, variant } = splitProductName(item.productName || "");
-        const productCell = variant
-          ? `${safeText(base)}\n  > ${safeText(variant)}`
-          : safeText(base);
-        return [
-          "",
-          productCell,
-          safeText(getItemIdValue(item)),
-          item.quantity,
-          formatPrice(item.productPrice),
-          formatPrice(item.productPrice * item.quantity)
-        ];
-      });
-
-      autoTable(doc, {
-        startY: 95,
-        head: [["", "Produto / Variedade", safeText(idLabel), "Qtd", "Preco Unit.", "Total"]],
-        body: tableData,
-        headStyles: { fillColor: primaryColor, textColor: [255, 255, 255], fontSize: 9 },
-        columnStyles: {
-          0: { cellWidth: 18 },
-          1: { cellWidth: 70 },
-          2: { cellWidth: 35 },
-          3: { cellWidth: 12, halign: "center" },
-          4: { cellWidth: 28, halign: "right" },
-          5: { cellWidth: 28, halign: "right" },
+      await generateInvoicePdf({
+        order,
+        company: {
+          ...company,
+          logo: companyLogo || company.logo || "/logo.png",
         },
-        bodyStyles: { minCellHeight: 22, valign: "middle", fontSize: 9, overflow: "linebreak" },
-        styles: { font: "helvetica", cellPadding: 3 },
+        status: orderStatus,
       });
 
-      const table = (doc as any).lastAutoTable;
-
-      for (let i = 0; i < order.items.length; i++) {
-        const item = order.items[i];
-
-        if (item.productImage) {
-          try {
-            let imgData = await loadImage(item.productImage);
-            // Comprimir imagem para JPEG com qualidade reduzida
-            imgData = await compressImage(imgData, 0.5);
-            const cell = table.body[i].cells[0];
-
-            const imgSize = 16;
-            const imgX = cell.x + 2;
-            const imgY = cell.y + (cell.height - imgSize) / 2;
-
-            doc.addImage(imgData, "JPEG", imgX, imgY, imgSize, imgSize, undefined, "FAST");
-          } catch {}
-        }
-      }
-
-      doc.setFontSize(14);
-      doc.setFont("helvetica", "bold");
-      doc.setTextColor(...primaryColor);
-      doc.text("TOTAL:", 130, table.finalY + 15);
-      doc.text(formatPrice(order.totalAmount), 190, table.finalY + 15, { align: "right" });
-
-      doc.setFontSize(10);
-      doc.setFont("helvetica", "normal");
-      doc.setTextColor(...mutedColor);
-      doc.text("Consulte o estado do seu pedido em:", 20, table.finalY + 30);
-
-      doc.setTextColor(...primaryColor);
-      doc.text(`https://recargas.morasio.online/acompanhar-pedido?orderNumber=${order.orderNumber}`, 20, table.finalY + 36);
-
-      const pageHeight = doc.internal.pageSize.getHeight();
-      const pageWidth = doc.internal.pageSize.getWidth();
-
-      doc.setFontSize(9);
-      doc.setTextColor(150, 150, 150);
-      doc.text("MD Recargas · Resumo comercial do pedido · Suporte: recargas@morasio.online", pageWidth / 2, pageHeight - 10, { align: "center" });
-
-      doc.save(`Fatura_${order.orderNumber}.pdf`);
-
-      toast.success("Fatura baixada!");
-    } catch {
-      toast.error("Erro ao gerar PDF.");
+      toast.success("Fatura baixada com sucesso!");
+    } catch (error) {
+      console.error("Erro ao gerar PDF da fatura:", error);
+      toast.error("Erro ao gerar PDF. Tente novamente.");
     } finally {
       setIsGenerating(false);
     }
   };
+
 
   const handleSendWhatsApp = () => {
     if (!previewData) return;
@@ -543,99 +316,156 @@ export default function AdminInvoices() {
                   </div>
                 ) : (
 
-                  <div className="w-full max-w-2xl mx-auto p-8 bg-white shadow-lg my-8 border rounded-sm">
-
-                    <div className="flex justify-between items-start mb-8">
-
-                      <div className="flex gap-4 items-center">
-
-                        {companyLogo || previewData.company.logo ? (
-                          <img src={companyLogo || previewData.company.logo} className="h-12 w-12 object-contain" />
-                        ) : (
-                          <div className="h-12 w-12 bg-slate-100 rounded flex items-center justify-center text-[10px] text-slate-400">SEM LOGO</div>
-                        )}
-
-                        <div>
-                          <h2 className="font-bold text-xl text-blue-600">{previewData.company.name}</h2>
-                          <p className="text-xs text-slate-500">NIF: {previewData.company.nif}</p>
-                        </div>
-
+                  <div className="w-full max-w-3xl mx-auto my-6 p-3 sm:p-5">
+                    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                      <div className="flex h-1.5">
+                        <div className="w-2/3 bg-red-600" />
+                        <div className="flex-1 bg-orange-400" />
                       </div>
 
-                      <div className="text-right">
-                        <h1 className="text-2xl font-bold text-slate-800">FATURA</h1>
-                        <p className="text-sm text-slate-500">Nº {previewData.order.orderNumber}</p>
-                      </div>
+                      <div className="bg-[#fff7f3] px-5 py-6 sm:px-7">
+                        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex min-w-0 items-center gap-4">
+                            <div className="flex h-20 w-44 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white p-2">
+                              <img
+                                src={companyLogo || previewData.company.logo || "/logo.png"}
+                                alt="Logotipo da MD Recargas"
+                                className="max-h-16 max-w-full object-contain"
+                              />
+                            </div>
+                            <div className="min-w-0 space-y-1 text-xs text-slate-600">
+                              <h2 className="text-base font-bold text-slate-900">{previewData.company.name}</h2>
+                              <p>NIF: {previewData.company.nif}</p>
+                              <p>{previewData.company.email}</p>
+                              <p>{previewData.company.phone}</p>
+                              <p>{previewData.company.address}</p>
+                              <p className="font-medium text-red-600">recargas.morasio.online</p>
+                            </div>
+                          </div>
 
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-8 mb-8 text-sm">
-
-                      <div>
-                        <h4 className="font-bold text-slate-700 mb-2 border-b pb-1 uppercase">Cliente</h4>
-                        <p><strong>Nome:</strong> {previewData.order.customerName}</p>
-                        <p><strong>Tel:</strong> {previewData.order.customerPhone}</p>
-                      </div>
-
-                      <div>
-                        <h4 className="font-bold text-slate-700 mb-2 border-b pb-1 uppercase">Detalhes</h4>
-                        <p><strong>Data:</strong> {new Date(previewData.order.createdAt).toLocaleDateString("pt-AO")}</p>
-                        <p><strong>Estado:</strong> <span className="uppercase text-blue-600 font-bold">{STATUS_MAP[orderStatus]}</span></p>
-                      </div>
-
-                    </div>
-
-                    <table className="w-full text-sm mb-8">
-                      <thead>
-                        <tr className="bg-slate-100 text-slate-700">
-                          <th className="p-2 text-left">Item</th>
-                          <th className="p-2 text-center">Qtd</th>
-                          <th className="p-2 text-right">Preço</th>
-                          <th className="p-2 text-center w-10"></th>
-                        </tr>
-                      </thead>
-
-                      <tbody>
-                        {previewData.order.items.map((item: any, idx: number) => (
-                          <tr key={idx} className="border-b group">
-                            <td className="p-2 flex items-center gap-2">
-                              {item.productImage && <img src={item.productImage} className="h-8 w-8 rounded object-cover" />}
-                              <div>
-                                <p className="font-medium">{item.productName}</p>
-                                <p className="text-xs text-slate-500">{item.gameName}</p>
-                                {item.playerId && (
-                                  <p className="text-xs text-slate-400">
-                                    <span className="font-medium">{getItemIdLabel(item.productSubtype, item.categoryType)}:</span> {getItemIdValue(item)}
-                                  </p>
-                                )}
-                              </div>
-                            </td>
-                            <td className="p-2 text-center">{item.quantity}</td>
-                            <td className="p-2 text-right">{formatPrice(item.productPrice * item.quantity)}</td>
-                            <td className="p-2 text-center">
-                              <Button 
-                                variant="ghost" 
-                                size="icon" 
-                                className="h-8 w-8 text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
-                                onClick={() => handleRemoveItem(idx)}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-
-                    <div className="flex justify-end">
-                      <div className="w-48">
-                        <div className="flex justify-between text-lg font-bold text-blue-600 border-t pt-2">
-                          <span>TOTAL:</span>
-                          <span>{formatPrice(previewData.order.totalAmount)}</span>
+                          <div className="sm:min-w-36 sm:text-right">
+                            <p className="text-xs font-bold uppercase tracking-[0.18em] text-red-600">Documento comercial</p>
+                            <h1 className="mt-1 text-3xl font-black tracking-tight text-slate-900">FATURA</h1>
+                            <p className="mt-1 text-sm font-semibold text-slate-700">N.º {previewData.order.orderNumber}</p>
+                            <p className="mt-1 text-xs text-slate-500">
+                              Emitida em {new Date(previewData.order.createdAt).toLocaleDateString("pt-AO")}
+                            </p>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
+                      <div className="grid gap-3 px-5 py-5 text-sm sm:grid-cols-2 sm:px-7">
+                        <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+                          <h4 className="mb-3 border-b border-slate-200 pb-2 text-xs font-bold uppercase tracking-wide text-red-600">
+                            Dados do cliente
+                          </h4>
+                          <p className="mb-1"><strong>Nome:</strong> {previewData.order.customerName}</p>
+                          <p className="mb-1"><strong>Telefone:</strong> {previewData.order.customerPhone}</p>
+                          {previewData.order.customerEmail && (
+                            <p className="break-all"><strong>Email:</strong> {previewData.order.customerEmail}</p>
+                          )}
+                        </div>
+
+                        <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+                          <h4 className="mb-3 border-b border-slate-200 pb-2 text-xs font-bold uppercase tracking-wide text-red-600">
+                            Detalhes da fatura
+                          </h4>
+                          <p className="mb-1"><strong>Data:</strong> {new Date(previewData.order.createdAt).toLocaleDateString("pt-AO")}</p>
+                          <p className="mb-1">
+                            <strong>Estado:</strong>
+                            <span className="ml-1 inline-flex rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-800">
+                              {STATUS_MAP[orderStatus] || orderStatus}
+                            </span>
+                          </p>
+                          <p className="mb-1"><strong>Pagamento:</strong> {previewData.order.paymentMethod || "Não informado"}</p>
+                          {previewData.order.paymentReference && (
+                            <p><strong>Referência:</strong> {previewData.order.paymentReference}</p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="px-5 pb-5 sm:px-7">
+                        <div className="overflow-x-auto rounded-lg border border-slate-200">
+                          <table className="w-full min-w-[640px] text-sm">
+                            <thead className="bg-red-600 text-white">
+                              <tr>
+                                <th className="p-3 text-left font-semibold">Produto / Variedade</th>
+                                <th className="p-3 text-left font-semibold">Identificação</th>
+                                <th className="p-3 text-center font-semibold">Qtd</th>
+                                <th className="p-3 text-right font-semibold">Preço Unit.</th>
+                                <th className="p-3 text-right font-semibold">Total</th>
+                                <th className="w-10 p-2" />
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {previewData.order.items.map((item: any, idx: number) => (
+                                <tr key={idx} className="border-t border-slate-100 even:bg-slate-50/70">
+                                  <td className="p-3">
+                                    <div className="flex items-center gap-3">
+                                      {item.productImage && (
+                                        <img src={item.productImage} alt="" className="h-10 w-10 shrink-0 rounded-md border border-slate-200 bg-white object-contain p-0.5" />
+                                      )}
+                                      <div>
+                                        <p className="font-semibold text-slate-800">{item.productName}</p>
+                                        <p className="text-xs text-slate-500">{item.gameName}</p>
+                                      </div>
+                                    </div>
+                                  </td>
+                                  <td className="p-3 text-xs text-slate-600">
+                                    {item.playerId ? (
+                                      <>
+                                        <span className="font-semibold">{getItemIdLabel(item.productSubtype, item.categoryType)}:</span>
+                                        <span className="ml-1 break-all">{getItemIdValue(item)}</span>
+                                      </>
+                                    ) : "—"}
+                                  </td>
+                                  <td className="p-3 text-center">{item.quantity}</td>
+                                  <td className="p-3 text-right whitespace-nowrap">{formatPrice(item.productPrice)}</td>
+                                  <td className="p-3 text-right font-semibold whitespace-nowrap">{formatPrice(item.productPrice * item.quantity)}</td>
+                                  <td className="p-2 text-center">
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-8 w-8 text-red-500"
+                                      onClick={() => handleRemoveItem(idx)}
+                                      aria-label="Remover item da fatura"
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+
+                        <div className="mt-5 flex justify-end">
+                          <div className="flex min-w-64 items-center justify-between gap-6 rounded-lg bg-[#fff1ed] px-5 py-4">
+                            <span className="text-sm font-bold uppercase tracking-wide text-slate-800">Total</span>
+                            <span className="text-xl font-black text-red-600">{formatPrice(previewData.order.totalAmount)}</span>
+                          </div>
+                        </div>
+
+                        <div className="mt-6 rounded-lg border border-slate-100 bg-slate-50/70 p-4 text-xs">
+                          <p className="font-semibold text-slate-700">Acompanhe o estado do seu pedido:</p>
+                          <a
+                            href={`https://recargas.morasio.online/acompanhar-pedido?orderNumber=${previewData.order.orderNumber}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mt-1 inline-block break-all font-medium text-red-600 underline underline-offset-2"
+                          >
+                            recargas.morasio.online/acompanhar-pedido?orderNumber={previewData.order.orderNumber}
+                          </a>
+                        </div>
+                      </div>
+
+                      <div className="border-t border-slate-100 px-5 py-4 text-center text-xs text-slate-400 sm:px-7">
+                        MD Recargas · Resumo comercial do pedido · Suporte: recargas@morasio.online
+                      </div>
+                    </div>
+                  </div>
+                  </div>
+                )}
                   </div>
                 )}
               </CardContent>
