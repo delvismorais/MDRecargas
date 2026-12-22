@@ -14,6 +14,8 @@ import { randomUUID } from "node:crypto";
 import { decodeProofUpload, MAX_PROOF_BASE64_LENGTH, PROOF_MIME_TYPES, sanitizeUploadFilename } from "./_core/uploadValidation";
 import { createOrderTrackingToken, verifyOrderTrackingToken, buildOrderTrackingUrl } from "./_core/orderTracking";
 
+const BCRYPT_SALT_ROUNDS = 12;
+
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
@@ -146,7 +148,7 @@ export const appRouter = router({
         const user = await getUserById(tokenRecord.userId);
         if (!user || user.email?.toLowerCase() !== normalizedEmail) throw new Error("Não foi possível validar a conta.");
         const bcrypt = await import("bcryptjs");
-        const hashedPassword = await bcrypt.hash(input.password, 12);
+        const hashedPassword = await bcrypt.hash(input.password, BCRYPT_SALT_ROUNDS);
         await updateUser(user.id, { password: hashedPassword });
         await invalidatePasswordResetTokensForUser(user.id);
         return { success: true } as const;
@@ -171,7 +173,7 @@ export const appRouter = router({
         
         if (input.password !== input.confirmPassword) throw new Error("Senhas nao correspondem");
         
-        const hashedPassword = await bcrypt.hash(input.password, 10);
+        const hashedPassword = await bcrypt.hash(input.password, BCRYPT_SALT_ROUNDS);
         
         const result = await createUser({
           openId: `local_${normalizedEmail}`,
