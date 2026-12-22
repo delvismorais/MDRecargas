@@ -56,7 +56,7 @@ export function verifyOrderTrackingToken(
   const supplied = Buffer.from(suppliedSignature);
   const verificationSecrets = secret
     ? [secret]
-    : Array.from(new Set([ENV.orderTrackingTokenSecret, ENV.cookieSecret].filter(Boolean)));
+    : Array.from(new Set([ENV.orderTrackingTokenSecret, ENV.orderTrackingLegacyTokenSecret, ENV.cookieSecret].filter(Boolean)));
 
   const signatureIsValid = verificationSecrets.some((candidateSecret) => {
     const expected = Buffer.from(sign(encodedPayload, candidateSecret));
