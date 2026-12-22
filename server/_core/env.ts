@@ -11,6 +11,7 @@ export const ENV = {
   appId: process.env.VITE_APP_ID ?? "",
   cookieSecret: process.env.APP_SECRET_KEY?.trim() || process.env.JWT_SECRET?.trim() || "",
   orderTrackingTokenSecret: process.env.ORDER_TRACKING_TOKEN_SECRET?.trim() || process.env.APP_SECRET_KEY?.trim() || process.env.JWT_SECRET?.trim() || "",
+  orderTrackingLegacyTokenSecret: process.env.ORDER_TRACKING_TOKEN_LEGACY_SECRET?.trim() || "",
   databaseUrl: process.env.DATABASE_URL ?? "",
   appName: process.env.APP_NAME?.trim() || "MD Recargas",
   publicSiteUrl: (process.env.PUBLIC_SITE_URL?.trim() || "https://recargas.morasio.online").replace(/\/+$/, ""),
