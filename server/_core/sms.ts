@@ -18,7 +18,7 @@ export async function saveTelcoSmsApiKey(apiKey: string, balanceKey?: string): P
     });
     return true;
   } catch (error) {
-    console.error("[SMS] Failed to save TelcoSMS API keys:", error);
+    console.error("[SMS] Falha ao guardar a configuração TelcoSMS.", { errorName: error instanceof Error ? error.name : "UnknownError" });
     return false;
   }
 }
