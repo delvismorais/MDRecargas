@@ -56,7 +56,7 @@ export default function Login() {
       await requestPasswordResetMutation.mutateAsync({ email });
       setRecoveryData((current) => ({ ...current, email }));
       setMode("reset");
-      toast.success("Se o e-mail estiver cadastrado, o código foi enviado por e-mail e SMS.");
+      toast.success("Se o e-mail estiver cadastrado, o código foi enviado por e-mail.");
     } catch (error: any) {
       toast.error(getFriendlyErrorMessage(error, "Não foi possível solicitar o código agora."));
     } finally {
@@ -111,8 +111,8 @@ export default function Login() {
             <CardTitle className="flex items-center gap-2 text-2xl"><KeyRound className="h-6 w-6 text-red-600" /> Recuperar senha</CardTitle>
             <CardDescription>
               {isReset
-                ? "Insira o código de seis dígitos recebido por e-mail e SMS e defina uma nova senha."
-                : "Informe o e-mail cadastrado. Enviaremos um código de uso único por e-mail e para o telefone associado à conta."}
+                ? "Insira o código de seis dígitos recebido por e-mail e defina uma nova senha."
+                : "Informe o e-mail cadastrado. Enviaremos um código de uso único para esse endereço."}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -127,7 +127,7 @@ export default function Login() {
               </form>
             ) : (
               <form onSubmit={handleResetPassword} className="space-y-4">
-                <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900"><Mail className="mr-1 inline h-4 w-4" /> Código enviado para os canais cadastrados. Não partilhe este código com ninguém.</div>
+                <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900"><Mail className="mr-1 inline h-4 w-4" /> Código enviado para o endereço de e-mail indicado. Não partilhe este código com ninguém.</div>
                 <div className="space-y-2"><Label htmlFor="reset-email">E-mail da conta</Label><Input id="reset-email" type="email" value={recoveryData.email} onChange={(event) => setRecoveryData({ ...recoveryData, email: event.target.value })} disabled={isLoading} autoComplete="email" /></div>
                 <div className="space-y-2"><Label htmlFor="reset-token">Código de 6 dígitos</Label><Input id="reset-token" inputMode="numeric" maxLength={6} value={recoveryData.token} onChange={(event) => setRecoveryData({ ...recoveryData, token: event.target.value.replace(/\D/g, "").slice(0, 6) })} placeholder="123456" disabled={isLoading} autoComplete="one-time-code" /></div>
                 <div className="space-y-2"><Label htmlFor="reset-password">Nova senha</Label><Input id="reset-password" type="password" minLength={8} value={recoveryData.password} onChange={(event) => setRecoveryData({ ...recoveryData, password: event.target.value })} placeholder="Mínimo de 8 caracteres" disabled={isLoading} autoComplete="new-password" /></div>
