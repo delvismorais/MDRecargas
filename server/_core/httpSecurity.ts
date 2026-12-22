@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
 
 export function parseCorsAllowedOrigins(raw: string): string[] {
@@ -40,13 +41,39 @@ interface WindowCounter {
   resetAt: number;
 }
 
+const UPSTASH_RATE_LIMIT_SCRIPT = [
+  "local key = KEYS[1]",
+  "local now = tonumber(ARGV[1])",
+  "local windowMs = tonumber(ARGV[2])",
+  "local maxRequests = tonumber(ARGV[3])",
+  "local requestId = ARGV[4]",
+  "redis.call('ZREMRANGEBYSCORE', key, '-inf', now - windowMs)",
+  "local count = redis.call('ZCARD', key)",
+  "if count >= maxRequests then",
+  "  local oldest = redis.call('ZRANGE', key, 0, 0, 'WITHSCORES')",
+  "  local resetAt = now + windowMs",
+  "  if oldest[2] then resetAt = tonumber(oldest[2]) + windowMs end",
+  "  return {0, 0, resetAt}",
+  "end",
+  "redis.call('ZADD', key, now, requestId)",
+  "redis.call('PEXPIRE', key, windowMs)",
+  "return {1, maxRequests - count - 1, now + windowMs}",
+].join("\n");
+
+function sendRateLimitResponse(res: Response, resetAt: number, now: number) {
+  res.setHeader("Retry-After", String(Math.max(1, Math.ceil((resetAt - now) / 1000))));
+  return res.status(429).json({
+    error: "Limite de requisições excedido. Tente novamente mais tarde.",
+  });
+}
+
 export function createRateLimitMiddleware({ enabled, maxRequests = 300, windowMs = 60_000 }: RateLimitOptions) {
   const clients = new Map<string, WindowCounter>();
-  return (req: Request, res: Response, next: NextFunction) => {
-    if (!enabled) return next();
+  const redisUrl = process.env.UPSTASH_REDIS_REST_URL?.trim().replace(/\/+$/, "");
+  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  let redisWarningLogged = false;
 
-    const now = Date.now();
-    const key = req.ip || req.socket.remoteAddress || "unknown";
+  const applyLocalLimit = (key: string, now: number, res: Response, next: NextFunction) => {
     let counter = clients.get(key);
     if (!counter || counter.resetAt <= now) {
       counter = { count: 0, resetAt: now + windowMs };
@@ -62,10 +89,69 @@ export function createRateLimitMiddleware({ enabled, maxRequests = 300, windowMs
 
     counter.count += 1;
     if (counter.count > maxRequests) {
-      res.setHeader("Retry-After", String(Math.max(1, Math.ceil((counter.resetAt - now) / 1000))));
-      return res.status(429).json({ error: "Limite de requisições excedido. Tente novamente mais tarde." });
+      return sendRateLimitResponse(res, counter.resetAt, now);
     }
-    next();
+    return next();
+  };
+
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (!enabled) return next();
+
+    const now = Date.now();
+    const clientIp = req.ip || req.socket.remoteAddress || "unknown";
+    const route = (req.originalUrl || req.path || "/").split("?")[0];
+    const localKey = `${route}:${clientIp}`;
+
+    // Sem credenciais Redis, mantém o modo local para não bloquear o site.
+    // Em produção, configurar Upstash para partilhar limites entre instâncias.
+    if (!redisUrl || !redisToken) {
+      return applyLocalLimit(localKey, now, res, next);
+    }
+
+    const redisKey = `mdrecargas:ratelimit:${encodeURIComponent(route)}:${encodeURIComponent(clientIp)}`;
+    const requestId = randomUUID();
+
+    void fetch(redisUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${redisToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify([
+        "EVAL",
+        UPSTASH_RATE_LIMIT_SCRIPT,
+        "1",
+        redisKey,
+        String(now),
+        String(windowMs),
+        String(maxRequests),
+        requestId,
+      ]),
+      signal: AbortSignal.timeout(2500),
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`Upstash HTTP ${response.status}`);
+        const payload = await response.json() as { result?: unknown };
+        if (!Array.isArray(payload.result) || payload.result.length < 3) {
+          throw new Error("Resposta inválida do serviço de rate limit.");
+        }
+
+        const allowed = Number(payload.result[0]) === 1;
+        const resetAt = Number(payload.result[2]) || now + windowMs;
+        if (!allowed) return sendRateLimitResponse(res, resetAt, now);
+        return next();
+      })
+      .catch((error: unknown) => {
+        if (!redisWarningLogged) {
+          const errorName = error instanceof Error ? error.name : "UnknownError";
+          console.error(
+            "[Security] Upstash indisponível; fallback de rate limit local ativado.",
+            { errorName }
+          );
+          redisWarningLogged = true;
+        }
+        return applyLocalLimit(localKey, Date.now(), res, next);
+      });
   };
 }
 
@@ -79,12 +165,28 @@ export function createSecurityHeadersMiddleware(isProduction: boolean) {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "DENY");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-    res.setHeader("X-Permitted-Cross-Domain-Policies", "none");
     res.setHeader("Permissions-Policy", "camera=(), geolocation=()");
     res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
     if (_req.path?.startsWith("/api/")) res.setHeader("Cache-Control", "no-store");
     if (isProduction) {
       res.setHeader("Strict-Transport-Security", "max-age=31536000");
+      res.setHeader(
+        "Content-Security-Policy",
+        [
+          "default-src 'self'",
+          "base-uri 'self'",
+          "object-src 'none'",
+          "frame-ancestors 'none'",
+          "form-action 'self' https:",
+          "script-src 'self' https://accounts.google.com https://analytics.ahrefs.com",
+          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+          "font-src 'self' data: https://fonts.gstatic.com",
+          "img-src 'self' data: blob: https:",
+          "connect-src 'self' https://accounts.google.com https://*.googleapis.com https://analytics.ahrefs.com",
+          "frame-src https://accounts.google.com",
+          "upgrade-insecure-requests",
+        ].join("; ")
+      );
     }
     next();
   };
