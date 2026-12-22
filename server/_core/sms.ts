@@ -49,16 +49,16 @@ export async function sendSms(phoneNumber: string, messageBody: string): Promise
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`[SMS] Failed to send SMS: ${response.status} - ${errorText}`);
+      await response.text(); // consumir o corpo sem o registar: pode conter dados sensíveis.
+      console.error(`[SMS] Falha no envio. HTTP ${response.status}.`);
       return false;
     }
 
     const data = await response.json();
-    console.log("[SMS] SMS sent successfully:", data);
+    console.log("[SMS] SMS enviado com sucesso.");
     return true;
   } catch (error) {
-    console.error("[SMS] Error sending SMS:", error);
+    console.error("[SMS] Erro de rede ao enviar SMS.", { errorName: error instanceof Error ? error.name : "UnknownError" });
     return false;
   }
 }
@@ -100,13 +100,13 @@ export async function checkSmsBalance(): Promise<SmsBalance | null> {
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`[SMS] Failed to check balance: ${response.status} - ${errorText}`);
+      await response.text(); // consumir o corpo sem o registar.
+      console.error(`[SMS] Falha ao consultar saldo. HTTP ${response.status}.`);
       return null;
     }
 
     const data: SmsBalance = await response.json();
-    console.log("[SMS] Balance check successful:", data);
+    console.log("[SMS] Consulta de saldo concluída com sucesso.");
     return data;
   } catch (error) {
     console.error("[SMS] Error checking balance:", error);
