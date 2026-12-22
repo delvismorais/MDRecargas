@@ -45,21 +45,25 @@ export function verifyOrderTrackingToken(
   token: string | undefined,
   orderId: number,
   orderNumber: string,
-  secret = ENV.orderTrackingTokenSecret,
+  secret?: string,
 ): boolean {
-  if (!token || !secret || token.length > 1024) return false;
+  if (!token || token.length > 1024) return false;
 
   const parts = token.split(".");
   if (parts.length !== 2) return false;
 
   const [encodedPayload, suppliedSignature] = parts;
-  const expectedSignature = sign(encodedPayload, secret);
   const supplied = Buffer.from(suppliedSignature);
-  const expected = Buffer.from(expectedSignature);
+  const verificationSecrets = secret
+    ? [secret]
+    : Array.from(new Set([ENV.orderTrackingTokenSecret, ENV.cookieSecret].filter(Boolean)));
 
-  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
-    return false;
-  }
+  const signatureIsValid = verificationSecrets.some((candidateSecret) => {
+    const expected = Buffer.from(sign(encodedPayload, candidateSecret));
+    return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+  });
+
+  if (!signatureIsValid) return false;
 
   try {
     const payload = JSON.parse(Buffer.from(encodedPayload, "base64url").toString("utf8")) as TrackingTokenPayload;
