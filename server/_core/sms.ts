@@ -100,6 +100,7 @@ export async function checkSmsBalance(): Promise<SmsBalance | null> {
       headers: {
         "Content-Type": "application/json",
       },
+      signal: AbortSignal.timeout(15_000),
     });
 
     if (!response.ok) {
