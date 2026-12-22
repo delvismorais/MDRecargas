@@ -100,6 +100,16 @@ export function validateSecurityEnvironment(): void {
     console.warn(
       "[Security] ORDER_TRACKING_TOKEN_SECRET não definido. O tracking ainda usa o segredo de sessão por compatibilidade; configure uma chave dedicada para separar os riscos."
     );
+  } else if (dedicatedTrackingSecret === ENV.cookieSecret) {
+    console.warn(
+      "[Security] ORDER_TRACKING_TOKEN_SECRET está igual ao segredo de sessão. Utilize duas chaves independentes."
+    );
+  }
+
+  if (ENV.trustProxyHops === 0) {
+    console.warn(
+      "[Security] TRUST_PROXY_HOPS=0. Se o serviço estiver atrás do proxy do Render/Cloudflare, confirme a cadeia de proxies e configure o número correto de saltos para que req.ip identifique corretamente os clientes."
+    );
   }
 
   if (!ENV.recoveryCronSecret) {
