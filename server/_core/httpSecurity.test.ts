@@ -73,6 +73,10 @@ describe("baseline security middleware", () => {
     expect(res.setHeader).toHaveBeenCalledWith("X-Content-Type-Options", "nosniff");
     expect(res.setHeader).toHaveBeenCalledWith("X-Frame-Options", "DENY");
     expect(res.setHeader).toHaveBeenCalledWith("Strict-Transport-Security", expect.stringContaining("max-age=31536000"));
+    const cspCall = res.setHeader.mock.calls.find((call: unknown[]) => call[0] === "Content-Security-Policy");
+    expect(cspCall?.[1]).toContain("default-src 'self'");
+    expect(cspCall?.[1]).toContain("object-src 'none'");
+    expect(cspCall?.[1]).toContain("frame-ancestors 'none'");
     expect(next).toHaveBeenCalledOnce();
   });
 
