@@ -46,19 +46,21 @@ export async function sendSms(phoneNumber: string, messageBody: string): Promise
         "Content-Type": "application/json",
       },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(15_000),
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`[SMS] Failed to send SMS: ${response.status} - ${errorText}`);
+      // Não registar o corpo devolvido pelo fornecedor: pode conter dados pessoais.
+      console.warn(`[SMS] Falha no envio. HTTP ${response.status}.`);
       return false;
     }
 
-    const data = await response.json();
-    console.log("[SMS] SMS sent successfully:", data);
+    // O fornecedor pode devolver dados do destinatário; não os guardar nos logs.
+    await response.text().catch(() => "");
+    console.log("[SMS] Envio aceite pelo fornecedor.");
     return true;
-  } catch (error) {
-    console.error("[SMS] Error sending SMS:", error);
+  } catch {
+    console.error("[SMS] Falha de rede ou timeout no envio.");
     return false;
   }
 }
@@ -89,7 +91,8 @@ export async function checkSmsBalance(): Promise<SmsBalance | null> {
     return null;
   }
 
-  const url = `https://telcosms.co.ao/check_balance?api_key=${keyToUse}`;
+  // A API actual da TelcoSMS exige a chave na query string. Nunca registar este URL.
+  const url = `https://telcosms.co.ao/check_balance?api_key=${encodeURIComponent(keyToUse)}`;
 
   try {
     const response = await fetch(url, {
@@ -97,19 +100,19 @@ export async function checkSmsBalance(): Promise<SmsBalance | null> {
       headers: {
         "Content-Type": "application/json",
       },
+      signal: AbortSignal.timeout(15_000),
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`[SMS] Failed to check balance: ${response.status} - ${errorText}`);
+      console.warn(`[SMS] Falha ao consultar saldo. HTTP ${response.status}.`);
       return null;
     }
 
     const data: SmsBalance = await response.json();
-    console.log("[SMS] Balance check successful:", data);
+    console.log("[SMS] Consulta de saldo concluída.");
     return data;
-  } catch (error) {
-    console.error("[SMS] Error checking balance:", error);
+  } catch {
+    console.error("[SMS] Falha de rede ao consultar saldo.");
     return null;
   }
 }
@@ -130,7 +133,7 @@ export async function notifyOrderStatusSms(phoneNumber: string, orderNumber: str
   // Garantir que não exceda 70 caracteres (segurança extra)
   const finalMessage = message.substring(0, 70);
   
-  console.log(`[SMS] Sending auto notification for order ${orderNumber} to ${phoneNumber}`);
+  console.log(`[SMS] A enviar notificação automática do pedido ${orderNumber}.`);
   return sendSms(phoneNumber, finalMessage);
 }
 

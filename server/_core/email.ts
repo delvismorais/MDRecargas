@@ -123,18 +123,20 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
         'Authorization': `Bearer ${apiKey}`,
       },
       body: JSON.stringify(buildEmailBody(options)),
+      signal: AbortSignal.timeout(15_000),
     });
 
     const data = await readResponseJson(response);
     const rejected = Array.isArray(data.rejected) ? data.rejected : [];
     if (!response.ok || rejected.length > 0) {
-      console.error('[Email] Erro Resend API:', data);
+      // A resposta do fornecedor pode incluir destinatários ou outros dados pessoais.
+      console.error(`[Email] Erro Resend API. HTTP ${response.status}.`);
       return false;
     }
 
     return true;
   } catch (error) {
-    console.error('[Email] Falha crítica na requisição ao Resend:', error);
+    console.error('[Email] Falha de rede ao comunicar com o Resend.');
     return false;
   }
 }
@@ -157,6 +159,7 @@ export async function sendEmailDetailed(options: EmailOptions): Promise<Detailed
         'Authorization': `Bearer ${apiKey}`,
       },
       body: JSON.stringify(buildEmailBody(options)),
+      signal: AbortSignal.timeout(15_000),
     });
 
     const data = await readResponseJson(response);
@@ -215,6 +218,7 @@ export async function checkEmailService() {
   try {
     const response = await (globalThis as any).fetch('https://api.resend.com/domains', {
       headers: { 'Authorization': `Bearer ${apiKey}` },
+      signal: AbortSignal.timeout(15_000),
     });
     const data = await readResponseJson(response);
     if (response.status === 401 || response.status === 403) {
