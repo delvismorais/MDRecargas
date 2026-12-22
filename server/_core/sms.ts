@@ -54,7 +54,7 @@ export async function sendSms(phoneNumber: string, messageBody: string): Promise
       return false;
     }
 
-    const data = await response.json();
+    await response.json();
     console.log("[SMS] SMS enviado com sucesso.");
     return true;
   } catch (error) {
@@ -109,7 +109,7 @@ export async function checkSmsBalance(): Promise<SmsBalance | null> {
     console.log("[SMS] Consulta de saldo concluída com sucesso.");
     return data;
   } catch (error) {
-    console.error("[SMS] Error checking balance:", error);
+    console.error("[SMS] Erro de rede ao consultar saldo.", { errorName: error instanceof Error ? error.name : "UnknownError" });
     return null;
   }
 }
