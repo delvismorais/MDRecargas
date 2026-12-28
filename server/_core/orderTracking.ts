@@ -16,7 +16,12 @@ function hashToken(token: string): string {
   return createHash("sha256").update(token, "utf8").digest("hex");
 }
 export function hashOrderTrackingCode(token: string): string { return hashToken(token); }
-export function generateShortOrderTrackingCode(): string { return SHORT_CODE_SUFFIX(); }
+export function generateShortOrderTrackingCode(): string {
+  let code = SHORT_CODE_SUFFIX();
+  // Não permite confundir um código curto com referências antigas que começam por MD.
+  while (code.slice(0, 2).toUpperCase() === "MD") code = SHORT_CODE_SUFFIX();
+  return code;
+}
 export function isShortOrderTrackingToken(token: string | null | undefined): boolean {
   return typeof token === "string" && SHORT_CODE_PATTERN.test(token);
 }
@@ -32,7 +37,7 @@ async function getTrackingPool() {
         id INT NOT NULL AUTO_INCREMENT,
         orderId INT NOT NULL,
         tokenHash CHAR(64) NOT NULL,
-        expiresAt DATETIME NOT NULL,
+        expiresAt TIMESTAMP NOT NULL,
         createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         PRIMARY KEY (id),
         UNIQUE KEY orderTrackingLinks_tokenHash_uq (tokenHash),
