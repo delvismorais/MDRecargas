@@ -3,8 +3,8 @@ import { customAlphabet } from "nanoid";
 import { ENV } from "./env";
 
 const TOKEN_TTL_SECONDS = 180 * 24 * 60 * 60;
-const SHORT_CODE_SUFFIX = customAlphabet("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ", 6);
-const SHORT_CODE_PATTERN = /^T[A-Za-z0-9]{6}$/;
+const SHORT_CODE_SUFFIX = customAlphabet("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ", 7);
+const SHORT_CODE_PATTERN = /^(?!MD)[A-Za-z0-9]{7}$/i;
 const LEGACY_TOKEN_VERSION = 1;
 type LegacyTrackingTokenPayload = { v: number; orderId: number; orderNumber: string; exp: number };
 let trackingTableReady: Promise<void> | null = null;
@@ -16,7 +16,7 @@ function hashToken(token: string): string {
   return createHash("sha256").update(token, "utf8").digest("hex");
 }
 export function hashOrderTrackingCode(token: string): string { return hashToken(token); }
-export function generateShortOrderTrackingCode(): string { return `T${SHORT_CODE_SUFFIX()}`; }
+export function generateShortOrderTrackingCode(): string { return SHORT_CODE_SUFFIX(); }
 export function isShortOrderTrackingToken(token: string | null | undefined): boolean {
   return typeof token === "string" && SHORT_CODE_PATTERN.test(token);
 }
