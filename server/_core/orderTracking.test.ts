@@ -9,8 +9,9 @@ const secret = "unit-test-order-tracking-secret-with-more-than-32-characters";
 describe("orderTracking", () => {
   it("generates a short, URL-safe code with seven characters", () => {
     const code = generateShortOrderTrackingCode();
-    expect(code).toMatch(/^T[A-Za-z0-9]{6}$/);
+    expect(code).toMatch(/^(?!MD)[A-Za-z0-9]{7}$/i);
     expect(code).toHaveLength(7);
+    expect(code.slice(0, 2).toUpperCase()).not.toBe("MD");
     expect(isShortOrderTrackingToken(code)).toBe(true);
     expect(isShortOrderTrackingToken("MD96301")).toBe(false);
   });
