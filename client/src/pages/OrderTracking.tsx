@@ -125,7 +125,7 @@ export default function OrderTracking() {
     const tokenFromQuery = queryParams.get("trackingToken") || "";
     const pathValue = (match && trackingCodeFromUrl ? decodeURIComponent(trackingCodeFromUrl) : "").trim();
 
-    if (/^T[A-Za-z0-9]{6}$/.test(pathValue)) {
+    if (/^(?!MD)[A-Za-z0-9]{7}$/i.test(pathValue)) {
       setShortTrackingCode(pathValue);
     } else {
       const finalOrderNumber = (pathValue || orderFromQuery).trim();
