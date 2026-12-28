@@ -17,9 +17,10 @@ describe("orderTracking", () => {
   });
 
   it("stores only a SHA-256 digest for a tracking code", () => {
-    const digest = hashOrderTrackingCode("TAbC123");
+    const digest = hashOrderTrackingCode("TAbC123", secret);
     expect(digest).toMatch(/^[a-f0-9]{64}$/);
     expect(digest).not.toContain("TAbC123");
+    expect(digest).not.toBe(hashOrderTrackingCode("TAbC123", "different-test-secret"));
   });
 
   it("builds a clean URL without order numbers or query parameters", () => {
