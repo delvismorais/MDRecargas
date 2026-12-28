@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS orderTrackingLinks (
   orderId INT NOT NULL,
   tokenHash CHAR(64) NOT NULL,
   expiresAt TIMESTAMP NOT NULL,
-  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  createdAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY orderTrackingLinks_tokenHash_uq (tokenHash),
   KEY orderTrackingLinks_orderId_idx (orderId),
