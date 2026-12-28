@@ -12,10 +12,14 @@ let trackingTableReady: Promise<void> | null = null;
 function sign(payload: string, secret: string): string {
   return createHmac("sha256", secret).update(payload).digest("base64url");
 }
-function hashToken(token: string): string {
-  return createHash("sha256").update(token, "utf8").digest("hex");
+function hashToken(token: string, secret = ENV.orderTrackingTokenSecret): string {
+  if (!secret) throw new Error("Configure ORDER_TRACKING_TOKEN_SECRET, APP_SECRET_KEY ou JWT_SECRET.");
+  // HMAC evita que uma cópia isolada da base de dados permita enumerar códigos por força bruta.
+  return createHmac("sha256", secret).update(token, "utf8").digest("hex");
 }
-export function hashOrderTrackingCode(token: string): string { return hashToken(token); }
+export function hashOrderTrackingCode(token: string, secret: string): string {
+  return hashToken(token, secret);
+}
 export function generateShortOrderTrackingCode(): string {
   let code = SHORT_CODE_SUFFIX();
   // Não permite confundir um código curto com referências antigas que começam por MD.
@@ -38,7 +42,7 @@ async function getTrackingPool() {
         orderId INT NOT NULL,
         tokenHash CHAR(64) NOT NULL,
         expiresAt TIMESTAMP NOT NULL,
-        createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        createdAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         PRIMARY KEY (id),
         UNIQUE KEY orderTrackingLinks_tokenHash_uq (tokenHash),
         KEY orderTrackingLinks_orderId_idx (orderId),
