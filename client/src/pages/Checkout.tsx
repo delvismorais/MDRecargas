@@ -463,8 +463,9 @@ export default function Checkout() {
       } else {
         message += `O pedido não requer pagamento adicional nem envio de comprovativo.\n`;
       }
-      const trackingQuery = result.trackingToken ? `?trackingToken=${encodeURIComponent(result.trackingToken)}` : "";
-      const trackingLink = `${window.location.origin}/pedido/${encodeURIComponent(result.orderNumber)}${trackingQuery}`;
+      const trackingLink = result.trackingToken
+        ? `${window.location.origin}/pedido/${encodeURIComponent(result.trackingToken)}`
+        : `${window.location.origin}/acompanhar-pedido`;
       message += `\n🔗 *Acompanhe seu pedido:* ${trackingLink}`;
 
       setWhatsappMessage(message);

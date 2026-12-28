@@ -165,6 +165,23 @@ export const orders = mysqlTable("orders", {
 }));
 
 /**
+ * Opaque short links for customer order tracking. Only the token hash is stored.
+ */
+export const orderTrackingLinks = mysqlTable("orderTrackingLinks", {
+  id: int("id").autoincrement().primaryKey(),
+  orderId: int("orderId").notNull(),
+  tokenHash: varchar("tokenHash", { length: 64 }).notNull(),
+  expiresAt: timestamp("expiresAt").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({
+  tokenHashUniqueIdx: uniqueIndex("orderTrackingLinks_tokenHash_uq").on(table.tokenHash),
+  orderIdIdx: index("orderTrackingLinks_orderId_idx").on(table.orderId),
+  expiresAtIdx: index("orderTrackingLinks_expiresAt_idx").on(table.expiresAt),
+}));
+export type OrderTrackingLink = typeof orderTrackingLinks.$inferSelect;
+export type InsertOrderTrackingLink = typeof orderTrackingLinks.$inferInsert;
+
+/**
  * Affiliate Commissions table
  */
 export const affiliateCommissions = mysqlTable("affiliateCommissions", {

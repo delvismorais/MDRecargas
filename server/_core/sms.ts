@@ -114,22 +114,21 @@ export async function checkSmsBalance(): Promise<SmsBalance | null> {
   }
 }
 
-export async function notifyOrderStatusSms(phoneNumber: string, orderNumber: string, status: "created" | "completed"): Promise<boolean> {
-  let message = "";
-  
-  if (status === "created") {
-    // Ex: Olá, Seu pedido MD12345 foi criado, aguardando pagamento. (61 chars)
-    message = `Ola, Seu pedido ${orderNumber} foi criado, aguardando pagamento.`;
-  } else if (status === "completed") {
-    // Ex: Ola, Seu pedido MD12345 foi concluido com sucesso. Obrigado! (60 chars)
-    message = `Ola, Seu pedido ${orderNumber} foi concluido com sucesso. Obrigado!`;
-  }
+export async function notifyOrderStatusSms(
+  phoneNumber: string,
+  orderNumber: string,
+  status: "created" | "completed",
+  trackingUrl?: string,
+): Promise<boolean> {
+  const statusMessage = status === "created"
+    ? `Pedido ${orderNumber} recebido. Aguardando pagamento.`
+    : `Pedido ${orderNumber} concluido com sucesso. Obrigado!`;
+  const prefix = "MD Recargas: ";
+  const linkMessage = trackingUrl ? ` Acompanhe: ${trackingUrl}` : "";
+  // Preserva sempre o endereço completo; encurta o texto de estado se necessário.
+  const availableStatusLength = Math.max(0, 160 - prefix.length - linkMessage.length);
+  const finalMessage = `${prefix}${statusMessage.slice(0, availableStatusLength)}${linkMessage}`.slice(0, 160);
 
-  if (!message) return false;
-
-  // Garantir que não exceda 70 caracteres (segurança extra)
-  const finalMessage = message.substring(0, 70);
-  
   console.log(`[SMS] Sending auto notification for order ${orderNumber} to ${phoneNumber}`);
   return sendSms(phoneNumber, finalMessage);
 }

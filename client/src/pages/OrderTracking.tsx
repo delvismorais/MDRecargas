@@ -106,42 +106,63 @@ const loadImage = (url: string): Promise<string> => {
 
 export default function OrderTracking() {
   const [, setLocation] = useLocation();
-  const [match, params] = useRoute("/pedido/:orderNumber");
-  const orderNumberFromUrl = params?.orderNumber;
-  
+  const [match, params] = useRoute("/pedido/:trackingCode");
+  const trackingCodeFromUrl = params?.trackingCode;
+
   const [orderNumber, setOrderNumber] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [searchNumber, setSearchNumber] = useState("");
   const [searchPhone, setSearchPhone] = useState("");
   const [trackingToken, setTrackingToken] = useState("");
   const [searchTrackingToken, setSearchTrackingToken] = useState("");
+  const [shortTrackingCode, setShortTrackingCode] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
 
-  // Carrega o pedido usando o token assinado do URL; telefone continua disponível como alternativa manual.
+  // Códigos curtos resolvem o pedido automaticamente. URLs antigas continuam compatíveis.
   useEffect(() => {
     const queryParams = new URLSearchParams(window.location.search);
     const orderFromQuery = queryParams.get("orderNumber") || "";
     const tokenFromQuery = queryParams.get("trackingToken") || "";
-    const finalOrderNumber = (match && orderNumberFromUrl ? decodeURIComponent(orderNumberFromUrl) : orderFromQuery).trim();
+    const pathValue = (match && trackingCodeFromUrl ? decodeURIComponent(trackingCodeFromUrl) : "").trim();
 
-    if (finalOrderNumber) {
-      setOrderNumber(finalOrderNumber);
-      setSearchNumber(finalOrderNumber);
+    if (/^(?!MD)[A-Za-z0-9]{7}$/i.test(pathValue)) {
+      setShortTrackingCode(pathValue);
+    } else {
+      const finalOrderNumber = (pathValue || orderFromQuery).trim();
+      if (finalOrderNumber) {
+        setOrderNumber(finalOrderNumber);
+        setSearchNumber(finalOrderNumber);
+      }
     }
     if (tokenFromQuery) {
       setTrackingToken(tokenFromQuery);
       setSearchTrackingToken(tokenFromQuery);
     }
-  }, [match, orderNumberFromUrl]);
+  }, [match, trackingCodeFromUrl]);
 
-  const { data: order, isLoading, error } = trpc.orders.getByNumber.useQuery(
+  const shortOrderQuery = trpc.orders.resolveTrackingCode.useQuery(
+    { code: shortTrackingCode },
+    { enabled: Boolean(shortTrackingCode), retry: 1 },
+  );
+  const legacyOrderQuery = trpc.orders.getByNumber.useQuery(
     {
       orderNumber: searchNumber || "",
       customerPhone: searchPhone.trim().length >= 6 ? searchPhone : undefined,
       trackingToken: searchTrackingToken || undefined,
     },
-    { enabled: !!searchNumber && (!!searchPhone.trim() || !!searchTrackingToken) && searchNumber !== ":orderNumber" },
+    { enabled: !shortTrackingCode && !!searchNumber && (!!searchPhone.trim() || !!searchTrackingToken) && searchNumber !== ":orderNumber" },
   );
+  const order = shortOrderQuery.data || legacyOrderQuery.data;
+  const isLoading = shortTrackingCode ? shortOrderQuery.isLoading : legacyOrderQuery.isLoading;
+  const error = shortTrackingCode ? shortOrderQuery.error : legacyOrderQuery.error;
+
+  useEffect(() => {
+    if (shortOrderQuery.data) {
+      setOrderNumber(shortOrderQuery.data.orderNumber);
+      setSearchNumber(shortOrderQuery.data.orderNumber);
+      setTrackingToken(shortOrderQuery.data.trackingToken || shortTrackingCode);
+    }
+  }, [shortOrderQuery.data?.id, shortTrackingCode]);
 
   useEffect(() => {
     if (order?.customerPhone) {
@@ -296,6 +317,7 @@ export default function OrderTracking() {
     setSearchNumber(orderNumber.trim());
     setSearchPhone(customerPhone.trim());
     setSearchTrackingToken("");
+    setShortTrackingCode("");
   };
 
   const currentStatus = order ? (statusMeta[order.status] || statusMeta.pending) : statusMeta.pending;
@@ -365,7 +387,7 @@ export default function OrderTracking() {
           </motion.div>
 
           {/* Order Details */}
-          {searchNumber && (
+          {(searchNumber || shortTrackingCode) && (
             <>
               {isLoading ? (
                 <Card>
