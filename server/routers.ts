@@ -12,7 +12,7 @@ import { formatPrice } from "../client/src/const";
 import { runInBackground } from "./_core/background";
 import { randomUUID } from "node:crypto";
 import { decodeProofUpload, MAX_PROOF_BASE64_LENGTH, PROOF_MIME_TYPES, sanitizeUploadFilename } from "./_core/uploadValidation";
-import { createOrderTrackingToken, verifyOrderTrackingToken, buildOrderTrackingUrl } from "./_core/orderTracking";
+import { createOrderTrackingToken, verifyOrderTrackingToken, buildOrderTrackingUrl, resolveOrderTrackingCode, isShortOrderTrackingToken } from "./_core/orderTracking";
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -311,7 +311,7 @@ export const appRouter = router({
     orders: protectedProcedure.query(async ({ ctx }) => {
       const { getUserOrders } = await import("./db");
       const userOrders = await getUserOrders(ctx.user.id);
-      return userOrders.map((order: any) => ({ ...order, trackingToken: createOrderTrackingToken(order.id, order.orderNumber) }));
+      return Promise.all(userOrders.map(async (order: any) => ({ ...order, trackingToken: await createOrderTrackingToken(order.id, order.orderNumber) })));
     }),
 
     affiliate: router({
@@ -665,8 +665,8 @@ export const appRouter = router({
 
           const createdOrder = await getOrderByNumber(orderNumber);
           if (!createdOrder) throw new Error("O pedido foi criado, mas não foi possível recuperar os seus dados.");
-          const trackingToken = createOrderTrackingToken(createdOrder.id, createdOrder.orderNumber);
-          const trackingUrl = buildOrderTrackingUrl(createdOrder.orderNumber, trackingToken);
+          const trackingToken = await createOrderTrackingToken(createdOrder.id, createdOrder.orderNumber);
+          const trackingUrl = buildOrderTrackingUrl(trackingToken);
 
 // As notificações são secundárias: não podem bloquear a resposta de criação do pedido.
 			          runInBackground(async () => {
@@ -689,7 +689,7 @@ export const appRouter = router({
 		              // 1. Notificação SMS
               if (input.customerPhone && !isFullyCoveredByBenefits) {
                 notifications.push(
-                  notifyOrderStatusSms(input.customerPhone, order.orderNumber, "created")
+                  notifyOrderStatusSms(input.customerPhone, order.orderNumber, "created", trackingUrl)
                     .catch(err => console.error("Erro SMS:", err))
                 );
               }
@@ -794,11 +794,22 @@ export const appRouter = router({
         }
       }),
 
+    resolveTrackingCode: publicProcedure
+      .input(z.object({ code: z.string().regex(/^T[A-Za-z0-9]{6}$/, "Código de acompanhamento inválido.") }))
+      .query(async ({ input }) => {
+        const orderId = await resolveOrderTrackingCode(input.code);
+        if (!orderId) return null;
+        const { getOrderWithItems } = await import("./db");
+        const order = await getOrderWithItems(orderId);
+        if (!order) return null;
+        return { ...order, trackingToken: input.code };
+      }),
+
     getByNumber: publicProcedure
       .input(z.object({
         orderNumber: z.string().trim().min(4).max(50),
         customerPhone: z.string().trim().min(6).max(50).optional(),
-        trackingToken: z.string().min(20).max(1024).optional(),
+        trackingToken: z.string().min(7).max(1024).optional(),
       }).refine((value) => Boolean(value.customerPhone || value.trackingToken), {
         message: "Informe o telefone usado na compra ou utilize o link seguro do pedido.",
       }))
@@ -806,7 +817,7 @@ export const appRouter = router({
         const { getOrderByNumber, getOrderByNumberWithItems } = await import("./db");
         const order = await getOrderByNumber(input.orderNumber);
         if (!order) return null;
-        const tokenValid = verifyOrderTrackingToken(input.trackingToken, order.id, order.orderNumber);
+        const tokenValid = await verifyOrderTrackingToken(input.trackingToken, order.id, order.orderNumber);
         if (!tokenValid) {
           if (!input.customerPhone) return null;
           const normalizePhone = (value: string) => value.replace(/\D/g, "");
@@ -814,14 +825,17 @@ export const appRouter = router({
         }
         const fullOrder = await getOrderByNumberWithItems(input.orderNumber);
         if (!fullOrder) return null;
-        return { ...fullOrder, trackingToken: createOrderTrackingToken(order.id, order.orderNumber) };
+        const refreshedTrackingToken = isShortOrderTrackingToken(input.trackingToken)
+          ? input.trackingToken
+          : await createOrderTrackingToken(order.id, order.orderNumber);
+        return { ...fullOrder, trackingToken: refreshedTrackingToken };
       }),
 
     submitProof: publicProcedure
       .input(z.object({
         orderNumber: z.string().min(4).max(50),
         customerPhone: z.string().trim().min(6).max(50).optional(),
-        trackingToken: z.string().min(20).max(1024).optional(),
+        trackingToken: z.string().min(7).max(1024).optional(),
         fileData: z.string().min(1).max(MAX_PROOF_BASE64_LENGTH),
         fileName: z.string().min(1).max(255),
         mimeType: z.enum(PROOF_MIME_TYPES),
@@ -835,7 +849,7 @@ export const appRouter = router({
         if (order.status !== "pending") throw new Error("Este pedido já não aceita comprovativos.");
         if (order.proofUrl || order.proofUploadedAt) throw new Error("Já recebemos o comprovativo deste pedido. Aguarde a validação da equipa.");
 
-        const tokenValid = verifyOrderTrackingToken(input.trackingToken, order.id, order.orderNumber);
+        const tokenValid = await verifyOrderTrackingToken(input.trackingToken, order.id, order.orderNumber);
         if (!tokenValid) {
           const normalizePhone = (value: string) => value.replace(/\D/g, "");
           if (!input.customerPhone || normalizePhone(order.customerPhone) !== normalizePhone(input.customerPhone)) {
@@ -859,7 +873,7 @@ export const appRouter = router({
             html: generateEmailHTML({
               customerName: refreshed.customerName,
               customerPhone: refreshed.customerPhone,
-              trackingUrl: buildOrderTrackingUrl(refreshed.orderNumber, createOrderTrackingToken(refreshed.id, refreshed.orderNumber)),
+              trackingUrl: buildOrderTrackingUrl(await createOrderTrackingToken(refreshed.id, refreshed.orderNumber)),
               orderNumber: refreshed.orderNumber,
               status: "pending",
               totalAmount: refreshed.totalAmount,
@@ -1166,7 +1180,7 @@ export const appRouter = router({
             customerName: order.customerName,
             customerEmail: order.customerEmail,
             customerPhone: order.customerPhone,
-            trackingUrl: buildOrderTrackingUrl(order.orderNumber, createOrderTrackingToken(order.id, order.orderNumber)),
+            trackingUrl: buildOrderTrackingUrl(await createOrderTrackingToken(order.id, order.orderNumber)),
             orderNumber: order.orderNumber,
             status: order.status,
             totalAmount: order.totalAmount,
@@ -1730,11 +1744,13 @@ export const appRouter = router({
 			              if (!order) return;
 
 			              const tasks = [];
+                      const statusTrackingToken = await createOrderTrackingToken(order.id, order.orderNumber);
+                      const statusTrackingUrl = buildOrderTrackingUrl(statusTrackingToken);
 
 			              // 1. Notificação SMS (Conclusão)
 			              if (input.status === "completed" && order.customerPhone) {
 			                const { notifyOrderStatusSms } = await import("./_core/sms");
-			                tasks.push(notifyOrderStatusSms(order.customerPhone, order.orderNumber, "completed").catch(err => console.error("Erro SMS:", err)));
+			                tasks.push(notifyOrderStatusSms(order.customerPhone, order.orderNumber, "completed", statusTrackingUrl).catch(err => console.error("Erro SMS:", err)));
 			              }
 
               // 2. Notificação E-mail Cliente (Template Rico + copy dinâmica)
@@ -1742,7 +1758,7 @@ export const appRouter = router({
 				                const emailData: any = {
 			                  customerName: order.customerName,
                               customerPhone: order.customerPhone,
-                              trackingUrl: buildOrderTrackingUrl(order.orderNumber, createOrderTrackingToken(order.id, order.orderNumber)),
+                              trackingUrl: statusTrackingUrl,
 			                  orderNumber: order.orderNumber,
 			                  status: input.status as any,
 			                  totalAmount: order.totalAmount,
