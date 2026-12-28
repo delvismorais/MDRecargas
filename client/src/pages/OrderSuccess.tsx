@@ -155,7 +155,7 @@ export default function OrderSuccess() {
 
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .32 }} className="mt-7 grid gap-3 sm:grid-cols-3">
             {effectiveWhatsappMessage && <Button onClick={() => { window.location.href = getWhatsAppLink(effectiveWhatsappMessage); }} className="h-14 rounded-none bg-[#24824d] text-[10px] font-black uppercase tracking-[.12em] text-white hover:bg-[#171717]"><MessageCircle className="mr-2 h-4 w-4" /> {isAutoPaid ? "Falar com a equipa" : "Continuar no WhatsApp"}</Button>}
-            <Button onClick={() => setLocation(`/pedido/${encodeURIComponent(orderNumber)}?trackingToken=${encodeURIComponent(order?.trackingToken || trackingToken)}`)} className="md-gold-button h-14 rounded-none text-[10px] font-black uppercase tracking-[.12em]">Acompanhar pedido <ArrowRight className="ml-2 h-4 w-4" /></Button>
+            <Button onClick={() => { const code = order?.trackingToken || trackingToken; setLocation(code ? `/pedido/${encodeURIComponent(code)}` : "/acompanhar-pedido"); }} className="md-gold-button h-14 rounded-none text-[10px] font-black uppercase tracking-[.12em]">Acompanhar pedido <ArrowRight className="ml-2 h-4 w-4" /></Button>
             <Button onClick={() => setLocation("/")} variant="outline" className="h-14 rounded-none border-black/25 text-[10px] font-black uppercase tracking-[.12em] hover:bg-[#171717] hover:text-white"><Home className="mr-2 h-4 w-4" /> Voltar ao início</Button>
           </motion.div>
         </div>
