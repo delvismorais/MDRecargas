@@ -123,8 +123,11 @@ export async function notifyOrderStatusSms(
   const statusMessage = status === "created"
     ? `Pedido ${orderNumber} recebido. Aguardando pagamento.`
     : `Pedido ${orderNumber} concluido com sucesso. Obrigado!`;
+  const prefix = "MD Recargas: ";
   const linkMessage = trackingUrl ? ` Acompanhe: ${trackingUrl}` : "";
-  const finalMessage = `MD Recargas: ${statusMessage}${linkMessage}`.substring(0, 160);
+  // Preserva sempre o endereço completo; encurta o texto de estado se necessário.
+  const availableStatusLength = Math.max(0, 160 - prefix.length - linkMessage.length);
+  const finalMessage = `${prefix}${statusMessage.slice(0, availableStatusLength)}${linkMessage}`.slice(0, 160);
 
   console.log(`[SMS] Sending auto notification for order ${orderNumber} to ${phoneNumber}`);
   return sendSms(phoneNumber, finalMessage);
