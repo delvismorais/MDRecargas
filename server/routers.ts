@@ -795,7 +795,7 @@ export const appRouter = router({
       }),
 
     resolveTrackingCode: publicProcedure
-      .input(z.object({ code: z.string().regex(/^T[A-Za-z0-9]{6}$/, "Código de acompanhamento inválido.") }))
+      .input(z.object({ code: z.string().regex(/^(?!MD)[A-Za-z0-9]{7}$/i, "Código de acompanhamento inválido.") }))
       .query(async ({ input }) => {
         const orderId = await resolveOrderTrackingCode(input.code);
         if (!orderId) return null;
