@@ -11,11 +11,10 @@ import { trpc } from "@/lib/trpc";
 import { formatPrice, APP_TITLE } from "@/const";
 import { Search, Package, CheckCircle, Clock, XCircle, AlertCircle, Download, Loader2, CreditCard, BadgeCheck, PackageCheck, RotateCcw } from "lucide-react";
 import { setSEOTags, DEFAULT_SEO_CONFIG } from "@/lib/seo";
-import { jsPDF } from "jspdf";
-import autoTable from "jspdf-autotable";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { getItemIdLabel, getItemIdValue } from "@/lib/invoiceHelpers";
+import { generateInvoicePdf } from "@/lib/invoicePdf";
 import RecarguinhaHint from "@/components/RecarguinhaHint";
 import { RECARGUINHA_PHRASES } from "@/lib/mascot";
 const statusMeta: Record<string, { label: string; description: string; icon: any; accent: string; panel: string }> = {
@@ -61,47 +60,6 @@ const statusMeta: Record<string, { label: string; description: string; icon: any
     accent: "#667085",
     panel: "border-[#667085]/30 bg-[#667085]/10 text-[#475467]",
   },
-};
-
-const compressImage = (base64: string, quality: number = 0.6): Promise<string> => {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = img.width;
-      canvas.height = img.height;
-      const ctx = canvas.getContext("2d");
-      if (ctx) {
-        ctx.drawImage(img, 0, 0);
-        resolve(canvas.toDataURL("image/jpeg", quality));
-      } else {
-        resolve(base64);
-      }
-    };
-    img.onerror = () => resolve(base64);
-    img.src = base64;
-  });
-};
-
-const loadImage = (url: string): Promise<string> => {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = img.width;
-      canvas.height = img.height;
-      const ctx = canvas.getContext("2d");
-      if (ctx) {
-        ctx.drawImage(img, 0, 0);
-        resolve(canvas.toDataURL("image/png"));
-      } else {
-        reject(new Error("Could not get canvas context"));
-      }
-    };
-    img.onerror = () => reject(new Error(`Failed to load image: ${url}`));
-    img.src = url;
-  });
 };
 
 export default function OrderTracking() {
@@ -182,111 +140,25 @@ export default function OrderTracking() {
     if (!order) return;
     setIsGenerating(true);
     try {
-      const company = companyData?.company || { name: "MD Recargas", nif: "5002678500", email: "recargas@morasio.online", phone: "+244 973 929 712", address: "Luanda, Angola", logo: "" };
-      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
-      const primaryColor: [number, number, number] = [37, 99, 235];
+      const company = companyData?.company || {
+        name: "MD Recargas",
+        nif: "5002678500",
+        email: "recargas@morasio.online",
+        phone: "+244 973 929 712",
+        address: "Luanda, Angola",
+        logo: "/logo.png",
+      };
+      const token = order.trackingToken || trackingToken;
+      const trackingUrl = token
+        ? `${window.location.origin}/pedido/${encodeURIComponent(token)}`
+        : `${window.location.origin}/acompanhar-pedido`;
 
-      doc.setFillColor(249, 250, 251);
-      doc.rect(0, 0, 210, 50, "F");
-
-      if (company.logo) {
-        try {
-          let logoBase64 = await loadImage(company.logo);
-          logoBase64 = await compressImage(logoBase64, 0.6);
-          doc.addImage(logoBase64, "JPEG", 20, 12, 25, 25, undefined, "FAST");
-        } catch {
-          doc.setFontSize(22);
-          doc.setTextColor(...primaryColor);
-          doc.text(company.name, 20, 25);
-        }
-      }
-
-      doc.setFontSize(10);
-      doc.setTextColor(107, 114, 128);
-      doc.text(company.name, 50, 15);
-      doc.text(`NIF: ${company.nif}`, 50, 20);
-      doc.text(company.email, 50, 25);
-      doc.text(company.phone, 50, 30);
-      doc.text(company.address, 50, 35);
-      doc.text("Site: https://recargas.morasio.online", 50, 40);
-
-      doc.setFontSize(20);
-      doc.setTextColor(31, 41, 55);
-      doc.text("FATURA", 150, 25);
-      doc.setFontSize(10);
-      doc.text(`N\u00ba ${order.orderNumber}`, 150, 32);
-
-      doc.setFontSize(10);
-      doc.setFont("helvetica", "bold");
-      doc.text("DADOS DO CLIENTE", 20, 65);
-      doc.setFont("helvetica", "normal");
-      doc.text(`Nome: ${order.customerName}`, 20, 72);
-      doc.text(`Telefone: ${order.customerPhone}`, 20, 77);
-      if (order.customerEmail) {
-        doc.text(`Email: ${order.customerEmail}`, 20, 82);
-      }
-
-      doc.setFont("helvetica", "bold");
-      doc.text("DETALHES DA FATURA", 130, 65);
-      doc.setFont("helvetica", "normal");
-      doc.text(`Data: ${new Date(order.createdAt).toLocaleDateString("pt-AO")}`, 130, 72);
-      const statusLabelsMap: Record<string, string> = { completed: "Conclu\u00eddo", pending: "Pendente", processing: "Processado", paid: "Pago", cancelled: "Cancelado", refunded: "Reembolsado" };
-      const estadoTraduzido = statusLabelsMap[order.status] || order.status;
-      doc.text(`Estado: ${estadoTraduzido.toUpperCase()}`, 130, 77);
-
-      const tableData = (order as any).items?.map((item: any) => [
-        "",
-        `${item.productName}\n${item.gameName}`,
-        getItemIdValue(item),
-        item.quantity.toString(),
-        formatPrice(item.productPrice),
-        formatPrice(item.productPrice * item.quantity)
-      ]) || [];
-
-      // Campo de identificação dinâmico
-      const firstItemPdf = (order as any).items?.[0];
-      const idLabel = getItemIdLabel(firstItemPdf?.productSubtype, firstItemPdf?.categoryType);
-
-      autoTable(doc, {
-        startY: 95,
-        head: [["", "Produto", idLabel, "Qtd", "Preço Unit.", "Total"]],
-        body: tableData,
-        headStyles: { fillColor: primaryColor, textColor: [255, 255, 255] },
-        columnStyles: { 0: { cellWidth: 20 } },
-        bodyStyles: { minCellHeight: 22, valign: "middle" }
+      await generateInvoicePdf({
+        order,
+        company: { ...company, logo: company.logo || "/logo.png" },
+        status: order.status,
+        trackingUrl,
       });
-
-      const table = (doc as any).lastAutoTable;
-      if ((order as any).items) {
-        for (let i = 0; i < (order as any).items.length; i++) {
-          const item = (order as any).items[i];
-          if (item.productImage) {
-            try {
-              let imgData = await loadImage(item.productImage);
-              imgData = await compressImage(imgData, 0.5);
-              const cell = table.body[i].cells[0];
-              const imgSize = 16;
-              const imgX = cell.x + 2;
-              const imgY = cell.y + (cell.height - imgSize) / 2;
-              doc.addImage(imgData, "JPEG", imgX, imgY, imgSize, imgSize, undefined, "FAST");
-            } catch {}
-          }
-        }
-      }
-
-      doc.setFontSize(14);
-      doc.setFont("helvetica", "bold");
-      doc.setTextColor(...primaryColor);
-      doc.text("TOTAL:", 130, table.finalY + 15);
-      doc.text(formatPrice(order.totalAmount), 190, table.finalY + 15, { align: "right" });
-
-      const pageHeight = doc.internal.pageSize.getHeight();
-      const pageWidth = doc.internal.pageSize.getWidth();
-      doc.setFontSize(9);
-      doc.setTextColor(150, 150, 150);
-      doc.text("\u00a9 Fatura Registrada e Processada Pela MD Recargas.", pageWidth / 2, pageHeight - 10, { align: "center" });
-
-      doc.save(`Fatura_${order.orderNumber}.pdf`);
       toast.success("Fatura baixada com sucesso!");
     } catch (error) {
       console.error("Erro ao gerar PDF:", error);
