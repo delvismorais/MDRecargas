@@ -137,6 +137,9 @@ export default function AdminInvoices() {
           logo: companyLogo || company.logo || "/logo.png",
         },
         status: orderStatus,
+        trackingUrl: order.trackingToken
+          ? `${window.location.origin}/pedido/${encodeURIComponent(order.trackingToken)}`
+          : `${window.location.origin}/acompanhar-pedido`,
       });
 
       toast.success("Fatura baixada com sucesso!");
