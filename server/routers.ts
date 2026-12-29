@@ -1931,9 +1931,10 @@ export const appRouter = router({
           if (!order) throw new Error("Pedido não encontrado");
 
           const customLogo = await getSetting("invoice_logo");
+          const trackingToken = await createOrderTrackingToken(order.id, order.orderNumber);
 
           return {
-            order,
+            order: { ...order, trackingToken },
             company: {
               ...COMPANY_INFO,
               logo: customLogo || COMPANY_INFO.logo,

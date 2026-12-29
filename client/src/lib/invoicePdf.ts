@@ -40,6 +40,7 @@ type GenerateInvoicePdfParams = {
   order: InvoiceOrder;
   company: InvoiceCompany;
   status?: string;
+  trackingUrl?: string;
 };
 
 type LoadedImage = {
@@ -266,6 +267,7 @@ export async function generateInvoicePdf({
   order,
   company,
   status,
+  trackingUrl,
 }: GenerateInvoicePdfParams): Promise<void> {
   const doc = new jsPDF({
     orientation: "portrait",
@@ -464,16 +466,27 @@ export async function generateInvoicePdf({
   doc.setTextColor(...RED);
   doc.text(formatPrice(order.totalAmount), 190, totalY + 11, { align: "right" });
 
-  const trackingUrl = `https://recargas.morasio.online/acompanhar-pedido?orderNumber=${encodeURIComponent(order.orderNumber)}`;
+  const fallbackTrackingUrl = "https://recargas.morasio.online/acompanhar-pedido";
+  let safeTrackingUrl = fallbackTrackingUrl;
+  let trackingLabel = "recargas.morasio.online/acompanhar-pedido";
+  try {
+    const parsedTrackingUrl = new URL(trackingUrl || fallbackTrackingUrl);
+    if (parsedTrackingUrl.protocol === "https:" || parsedTrackingUrl.protocol === "http:") {
+      safeTrackingUrl = parsedTrackingUrl.toString();
+      trackingLabel = `${parsedTrackingUrl.host}${parsedTrackingUrl.pathname}`;
+    }
+  } catch {
+    // Usa a página pública de acompanhamento caso não exista um link válido.
+  }
+
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
   doc.setTextColor(...MUTED);
   doc.text("Consulte o estado do seu pedido em:", 16, totalY + 29);
 
   doc.setTextColor(...RED);
-  const trackingLabel = `recargas.morasio.online/acompanhar-pedido?orderNumber=${safeText(order.orderNumber)}`;
-  doc.text(trackingLabel, 16, totalY + 35);
-  doc.link(16, totalY + 30, 178, 7, { url: trackingUrl });
+  doc.text(safeText(trackingLabel), 16, totalY + 35, { maxWidth: 178 });
+  doc.link(16, totalY + 30, 178, 7, { url: safeTrackingUrl });
 
   doc.save(`Fatura_${order.orderNumber}.pdf`);
 }

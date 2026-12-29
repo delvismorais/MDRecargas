@@ -81,6 +81,9 @@ export default function PublicInvoiceDownload() {
         order,
         company: { ...company, logo: company.logo || "/logo.png" },
         status: order.status,
+        trackingUrl: order.trackingToken
+          ? `${window.location.origin}/pedido/${encodeURIComponent(order.trackingToken)}`
+          : `${window.location.origin}/acompanhar-pedido`,
       });
 
       toast.success("Fatura baixada com sucesso!");
